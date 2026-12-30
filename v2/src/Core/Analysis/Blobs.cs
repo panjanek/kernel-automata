@@ -3,7 +3,8 @@ namespace KernelAutomata.Core.Analysis;
 /// <summary>A connected region of matter with everything it encloses, such as a cell and its nucleus. Positions and lengths in pixels.</summary>
 /// <param name="Elongation">Long axis / short axis of the ellipse with the same spread. Misses curled shapes.</param>
 /// <param name="Stretch">
-/// Outline² / (4π area): 1 for a disc, growing with length / width, also for curled worms. Holes are filled first.
+/// Outline² / (4π area): 1 for a disc, growing with length / width, also for curled worms. Holes are filled first, and
+/// thin hairs on a thicker body do not count.
 /// </param>
 /// <param name="Holes">Enclosed empty areas: 1 for a ring or a cell with an empty middle.</param>
 /// <param name="Meshes">Holes much wider than the strands around them: many in a net, none in the beads of a worm.</param>
@@ -27,6 +28,9 @@ public static class BlobFinder
 
     private const double MinimumHole = 4;
 
+    /// <summary>Strands up to about this width are hairs when most of the creature is thicker. World units.</summary>
+    private const double HairWidth = 4;
+
     /// <summary>
     /// Matter inside a hole belongs to the creature around it, unless the hole is this many times larger: then it is
     /// another creature that happens to be inside a loop.
@@ -43,6 +47,7 @@ public static class BlobFinder
     public static BlobMap Find(byte[] matter, int offset, int width, int height, double scale)
     {
         int minimumArea = (int)Math.Ceiling(MinimumArea * scale * scale), minimumHole = (int)Math.Ceiling(MinimumHole * scale * scale);
+        int hair = (int)Math.Round((HairWidth + JoinDistance) * scale / 2);
         var region = Widen(matter, offset, width, height, (int)Math.Round(JoinDistance * scale / 2));
         var pieceAt = new int[width * height]; // index of the piece plus 1
         var pieces = new List<Piece>();
@@ -215,7 +220,41 @@ public static class BlobFinder
             foreach (int i in Enumerable.Range(0, size).Where(i => grid[i] == Hole))
                 inner += (grid[i - 1] == Inside ? 1 : 0) + (grid[i + 1] == Inside ? 1 : 0)
                     + (grid[i - stride] == Inside ? 1 : 0) + (grid[i + stride] == Inside ? 1 : 0);
-            return Summary(edges, edges + inner, size - outside, cells.Count, holes);
+            var summary = Summary(edges, edges + inner, size - outside, cells.Count, holes);
+            return summary.Stretch > Compact ? summary with { Stretch = Math.Min(summary.Stretch, WithoutHairs()) } : summary;
+
+            // A membrane with a gap no longer encloses anything. Following it on both sides would turn a round cell into a worm.
+            double WithoutHairs()
+            {
+                bool[] body = [.. grid.Select(g => g != Outside)];
+                body = Spread(Spread(body, false), true);
+                int left = body.Count(b => b), around = 0;
+                if (left < (size - outside) / 2) return double.PositiveInfinity; // it consists of thin strands
+                for (int i = stride; i < size - stride; i++)
+                    if (body[i])
+                        around += (body[i - 1] ? 0 : 1) + (body[i + 1] ? 0 : 1) + (body[i - stride] ? 0 : 1) + (body[i + stride] ? 0 : 1);
+                return StretchOf(around, left);
+            }
+
+            // every pixel takes the given value if any pixel of the square around it has it
+            bool[] Spread(bool[] from, bool value)
+            {
+                foreach (int step in new[] { 1, stride })
+                {
+                    var to = (bool[])from.Clone();
+                    for (int i = 0; i < size; i++)
+                    {
+                        if (from[i] != value) continue;
+                        for (int d = -hair; d <= hair; d++)
+                        {
+                            int j = i + d * step;
+                            if (j >= 0 && j < size && (step != 1 || j / stride == i / stride)) to[j] = value;
+                        }
+                    }
+                    from = to;
+                }
+                return from;
+            }
 
             int Flood(int from, byte mark, List<(int X, int Y)>? visited = null)
             {
@@ -242,6 +281,8 @@ public static class BlobFinder
             }
         }
     }
+
+    private const double Compact = 1.5; // hairs cannot matter much below
 
     private static double StretchOf(int edges, int area)
     {

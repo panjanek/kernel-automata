@@ -86,10 +86,10 @@ public static class IsolateCommand
         bool passed = best?.Passed == true;
         if (best != null)
         {
-            string name = passed && !recipe.Name.Contains(best.Traits!.Kind) ? $"{recipe.Name}-{best.Traits.Kind}" : recipe.Name;
+            string name = passed && run != null && !recipe.Name.Contains(best.Traits!.Kind) ? $"{recipe.Name}-{best.Traits.Kind}" : recipe.Name;
             best.Recipe.Name = name;
             if (passed) File.WriteAllText(folder.PathOf("creature.json"), RecipeFile.ToJson(best.Recipe));
-            Sheet.Compose([.. best.States.Select((s, i) => ($"{(i == 0 ? "as saved" : $"copy {i}")}: {Say(best.Trials[i])}", Portrait.Of(s, zoom, TileSize, palette)))])
+            Sheet.Compose([.. best.States.Select((s, i) => ($"{(i == 0 ? "as saved" : test.IsSharp(i) ? "sharp copy" : $"copy {i}")}: {Say(best.Trials[i])}", Portrait.Of(s, zoom, TileSize, palette)))])
                 .Save(folder.PathOf("sheet.png"));
         }
         var summary = new

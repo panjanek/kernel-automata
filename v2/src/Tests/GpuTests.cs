@@ -73,6 +73,13 @@ public class GpuTests
     }
 
     [Test]
+    public void LastRepetitionIsSharper()
+    {
+        var hopper = Isolate("from-v1/hoppers", 3).First(t => t.Passed);
+        Assert.That(hopper.States.Select(s => (s.Model.Width, s.Model.Scale)), Is.EqualTo(new[] { (256, 1.0), (256, 1.0), (512, 2.0) }));
+    }
+
+    [Test]
     public void FrozenLatticeDoesNotPass() =>
         Assert.That(Isolate("from-v1/lattice", 2).Any(t => t.Passed), Is.False);
 

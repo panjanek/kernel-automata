@@ -60,6 +60,17 @@ public class AnalysisTests
     }
 
     [Test]
+    public void HairsDoNotMakeABodyLong()
+    {
+        static double R(int x, int y) => Math.Sqrt((x - 64) * (x - 64) + (y - 64) * (y - 64));
+        // a round body holds a thin membrane by a bridge; the membrane has a gap on the other side
+        static bool Cell(int x, int y) => R(x, y) < 18 || R(x, y) is > 30 and < 32 && !(x > 64 && Math.Abs(y - 64) < 5) || x is > 32 and < 48 && Math.Abs(y - 64) < 2;
+        static bool Hair(int x, int y) => R(x, y) is > 30 and < 32 && !(x > 64 && Math.Abs(y - 64) < 5);
+        Assert.That(Find(Cell, 128, 128).Single().Stretch, Is.EqualTo(1).Within(0.1));
+        Assert.That(Find(Hair, 128, 128).Single().Stretch, Is.GreaterThan(5), "alone, a hair is a long thin creature");
+    }
+
+    [Test]
     public void BandAroundTheWorldHasNoPosition()
     {
         var band = Find((_, y) => y is >= 10 and < 20).Single();

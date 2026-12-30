@@ -104,13 +104,13 @@ public sealed class SurvivalTest(Batch batch, int trials = 6)
     }
 
     /// <summary>Second step: the same creature several times, turned and disturbed.</summary>
-    /// <param name="only">Numbers of the repetitions; 0 is undisturbed. Default: all.</param>
+    /// <param name="only">Numbers of the repetitions; 0 is undisturbed, see also <see cref="IsSharp"/>. Default: all.</param>
     public TestedCreature[] Repeat(IReadOnlyList<(Recipe Recipe, Patch Patch, Verdict Settled)> creatures, IReadOnlyList<int>? watched, CancellationToken cancel, int[]? only = null)
     {
         only ??= [.. Enumerable.Range(0, trials)];
         var starts = creatures.Select(c => Alone(c.Recipe, c.Patch)).ToArray();
         var worlds = starts.SelectMany((start, i) => start == null ? [] : only.Select(t => (Index: i, Model: new SimulationModel(t == 0 ? start
-            : Alone(start, creatures[i].Patch, HasDirection(start) ? 0 : t * AngleStep, Disturbance, t)!)))).ToArray();
+            : Alone(start, creatures[i].Patch, HasDirection(start) ? 0 : t * AngleStep, Disturbance, t)!, IsSharp(t) ? 2 : 1)))).ToArray();
         var results = batch.RunFor([.. worlds.Select(w => w.Model)], TrialTime, watched, cancel, 0);
         return [.. creatures.Select((c, i) =>
         {
@@ -125,6 +125,12 @@ public sealed class SurvivalTest(Batch batch, int trials = 6)
             };
         })];
     }
+
+    /// <summary>
+    /// The last repetition has two pixels per unit. Some shapes only live on a coarse grid, for example rings that creep
+    /// along because of rounding.
+    /// </summary>
+    public bool IsSharp(int trial) => trial > 0 && trial == trials - 1;
 
     private const double Crowded = 0.5, SameSize = 1.5, SameKind = 2.5, StillActivity = 0.02, StillSpeed = 0.05;
     private const double WholeTime = 5; // a creature that is in pieces so soon was never one
