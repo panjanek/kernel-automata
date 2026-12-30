@@ -15,10 +15,17 @@ public class AnalysisTests
         return field;
     }
 
+    private static IReadOnlyList<Blob> Find(Func<int, int, bool> inside, int w = W, int h = H)
+    {
+        var matter = new byte[w * h];
+        for (int i = 0; i < matter.Length; i++) matter[i] = inside(i % w, i / w) ? (byte)255 : (byte)0;
+        return BlobFinder.Find(matter, 0, w, h, 1).Blobs;
+    }
+
     [Test]
     public void BlobAcrossTheCornerIsOneBlob()
     {
-        var blob = BlobFinder.Find(Draw((x, y) => (x < 3 || x >= 61) && (y < 3 || y >= 29)), W, H, 1).Single();
+        var blob = Find((x, y) => (x < 3 || x >= 61) && (y < 3 || y >= 29)).Single();
         Assert.Multiple(() =>
         {
             Assert.That(blob.Area, Is.EqualTo(36));
@@ -31,8 +38,40 @@ public class AnalysisTests
     [Test]
     public void MeasuresElongationAndIgnoresSpecks()
     {
-        var blob = BlobFinder.Find(Draw((x, y) => (x is >= 10 and < 30 && y is >= 5 and < 10) || (x == 50 && y == 20)), W, H, 2).Single();
+        var blob = Find((x, y) => (x is >= 10 and < 30 && y is >= 5 and < 10) || (x is 50 or 51 && y == 20)).Single();
         Assert.That(blob.Elongation, Is.EqualTo(Math.Sqrt((400 - 1) / (25.0 - 1))).Within(1e-6));
+    }
+
+    [Test]
+    public void StretchTellsDiscsRingsAndCurledWormsApart()
+    {
+        static double R(int x, int y) => Math.Sqrt((x - 128) * (x - 128) + (y - 128) * (y - 128));
+        Blob disc = Find((x, y) => R(x, y) < 30, 256, 256).Single(), ring = Find((x, y) => R(x, y) is > 15 and < 30, 256, 256).Single();
+        Blob worm = Find((x, y) => R(x, y) is > 50 and < 60 && !(x > 128 && Math.Abs(y - 128) < 10), 256, 256).Single(); // nearly closed
+        Assert.Multiple(() =>
+        {
+            Assert.That(disc.Stretch, Is.EqualTo(1).Within(0.05));
+            Assert.That(disc.Holes, Is.Zero);
+            Assert.That(ring.Stretch, Is.EqualTo(1).Within(0.05));
+            Assert.That(ring.Holes, Is.EqualTo(1));
+            Assert.That(worm.Stretch, Is.EqualTo(Math.Pow(2 * (325 + 12), 2) / (4 * Math.PI * 325 * 12)).Within(15).Percent); // 325 long, 12 wide
+            Assert.That(worm.Elongation, Is.LessThan(1.5)); // blind to the curl
+        });
+    }
+
+    [Test]
+    public void BandAroundTheWorldHasNoPosition()
+    {
+        var band = Find((_, y) => y is >= 10 and < 20).Single();
+        Assert.That(band.Spans);
+        Assert.That(band.Stretch, Is.GreaterThan(1));
+    }
+
+    [Test]
+    public void PiecesWithANarrowGapBelongTogether()
+    {
+        Assert.That(Find((x, y) => y is >= 5 and < 15 && x is >= 10 and < 30 and not 20), Has.Count.EqualTo(1));
+        Assert.That(Find((x, y) => y is >= 5 and < 15 && x is >= 10 and < 30 and not (>= 18 and < 23)), Has.Count.EqualTo(2));
     }
 
     [Test]
@@ -69,4 +108,8 @@ public class AnalysisTests
     public void CsvRowsMatchTheHeader() =>
         Assert.That(Metrics.Measure(0, new float[2 * W * H], null, 2, W, H, 1, 0.1).ToCsv().Split(','),
             Has.Length.EqualTo(Metrics.CsvHeader(["a", "b"]).Split(',').Length));
+
+    [Test]
+    public void MedianIsWeighted() =>
+        Assert.That(Metrics.Median([(1, 1), (2, 1), (3, 1), (9, 10)]), Is.EqualTo(9));
 }

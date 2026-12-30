@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Reflection;
 using KernelAutomata.Core.Analysis;
+using KernelAutomata.Core.Expressions;
 using KernelAutomata.Core.Gpu;
 using KernelAutomata.Core.Model;
 using KernelAutomata.Core.Output;
@@ -20,8 +21,10 @@ public static class RunCommand
           --set path=value    replaces any recipe value, e.g. --set params.mu=0.2 (repeatable)
           --out DIR           output folder (default runs/<name>-<time>)
           --metrics-every N   steps between metric rows (default steps / 100)
+          --track-every N     steps between looks at the creatures; 0 turns tracking off (default 1 unit of time)
           --frames-every N    steps between PNG frames (default: only the last state)
           --states-every N    steps between saved states (default: only the last state)
+          --watch A,B         channels that make up the creatures (default all)
           --force             replace an existing run in the output folder
         """;
 
@@ -39,6 +42,8 @@ public static class RunCommand
         long metricsEvery = args.Integer("metrics-every", 1) ?? Math.Max(1, steps / 100);
         long framesEvery = args.Integer("frames-every", 1) ?? steps;
         long statesEvery = args.Integer("states-every", 1) ?? steps;
+        long? trackOption = args.Integer("track-every", 0);
+        string[]? watch = args.Text("watch")?.Split(',');
         bool force = args.Flag("force");
         args.RejectUnknown(1);
 
@@ -50,6 +55,8 @@ public static class RunCommand
         var total = Stopwatch.StartNew();
         var recipe = RecipeFile.Load(recipePath, overrides);
         var model = new SimulationModel(recipe, scale);
+        int[] watched = [.. (watch ?? recipe.Channels).Select(name => Array.IndexOf(recipe.Channels, name) is var c and >= 0 ? c
+            : throw new UsageException(Suggestions.Unknown("channel", name, recipe.Channels)))];
         foreach (string warning in model.Warnings)
             Console.Error.WriteLine($"warning: {warning}");
 
@@ -63,20 +70,24 @@ public static class RunCommand
         int channels = recipe.Channels.Length, width = model.Width, height = model.Height;
         long stateBytes = (long)channels * width * height * sizeof(float);
         var background = new BackgroundWriter((int)Math.Clamp(PendingBytes / (2 * stateBytes), 2, 2 * Environment.ProcessorCount));
-        var rows = new Queue<Task<Metrics>>();
-        Metrics? last = null;
+        double dt = recipe.World.Dt;
+        long trackEvery = trackOption ?? Math.Max(1, (long)Math.Round(1 / dt));
+        var tracker = trackEvery > 0 ? new CreatureTracker(width, height, scale, dt) : null;
         using var csv = new StreamWriter(folder.PathOf("metrics.csv"));
-        csv.WriteLine(Metrics.CsvHeader(recipe.Channels));
+        csv.WriteLine(Metrics.CsvHeader(recipe.Channels) + (tracker != null ? "," + Population.CsvHeader : ""));
+        var observations = new Observations(background, csv, tracker, dt);
 
         var simulating = new Stopwatch();
         long step = 0;
         float[] state = engine.ReadState();
+        Track();
         Measure(null);
         Save(framesEvery < steps, statesEvery < steps);
-        while (step < steps && !cancel.IsCancellationRequested && last?.IsValid != false)
+        while (step < steps && !cancel.IsCancellationRequested && observations.Last?.IsValid != false)
         {
-            long next = new[] { NextMultiple(metricsEvery), NextMultiple(framesEvery), NextMultiple(statesEvery), steps }.Min();
+            long next = new[] { NextMultiple(metricsEvery), NextMultiple(framesEvery), NextMultiple(statesEvery), NextMultiple(trackEvery), steps }.Min();
             bool measure = next % metricsEvery == 0 || next == steps;
+            bool frame = next % framesEvery == 0 || next == steps, full = next % statesEvery == 0 || next == steps;
             float[]? previous = null;
             simulating.Start();
             if (measure)
@@ -90,20 +101,30 @@ public static class RunCommand
             engine.Step((int)(next - step));
             simulating.Stop();
             step = next;
-            state = engine.ReadState();
+            if (trackEvery > 0 && step % trackEvery == 0) Track();
+            if (measure || frame || full) state = engine.ReadState();
             if (measure) Measure(previous);
-            Save(step % framesEvery == 0 || step == steps, step % statesEvery == 0 || step == steps);
-            WriteFinishedRows(false);
+            Save(frame, full);
+            observations.Collect();
         }
-        WriteFinishedRows(true);
+        observations.Collect(all: true);
 
-        bool interrupted = step < steps && last!.IsValid;
+        var last = observations.Last!;
+        bool interrupted = step < steps && last.IsValid;
         if (interrupted)
+        {
+            state = engine.ReadState();
             Save(step % framesEvery != 0, step % statesEvery != 0); // unless already saved above
+        }
         background.Finish();
+        if (tracker != null)
+        {
+            CreatureReport.WriteCreatures(folder.PathOf("creatures.csv"), tracker, dt);
+            CreatureReport.WriteTracks(folder.PathOf("tracks.csv"), tracker, recipe.World.Size[0], recipe.World.Size[1]);
+        }
 
-        string? error = last!.IsValid ? null : $"the state became invalid (not a number) at or before step {last.Step}";
-        string outcome = interrupted ? "interrupted" : Outcome.Classify(last!);
+        string? error = last.IsValid ? null : $"the state became invalid (not a number) at or before step {last.Step}";
+        string outcome = interrupted ? "interrupted" : Outcome.Classify(last);
         var summary = new
         {
             command = "run",
@@ -115,6 +136,7 @@ public static class RunCommand
             steps = step,
             seed = recipe.Init.Seed,
             scale,
+            watch,
             size = new[] { width, height },
             stepsPerSecond = Math.Round(step / simulating.Elapsed.TotalSeconds, 1),
             seconds = Math.Round(total.Elapsed.TotalSeconds, 2),
@@ -124,8 +146,19 @@ public static class RunCommand
                 activity = double.IsNaN(last.Activity) ? (double?)null : Round(last.Activity),
                 occupied = Round(last.Occupied),
                 blobs = last.Blobs,
-                medianArea = Round(last.MedianArea),
+                area = Round(last.Area),
+                stretch = Round(last.Stretch),
                 complexity = Round(last.Complexity),
+            } : null,
+            creatures = observations.Population is Population p ? new
+            {
+                count = p.Creatures,
+                speed = Round(p.Speed),
+                drift = Round(p.Drift),
+                turning = Round(p.Turning),
+                p.Divisions,
+                p.Mergers,
+                p.Deaths,
             } : null,
             warnings = model.Warnings,
             gpu = gpu.Name,
@@ -135,12 +168,19 @@ public static class RunCommand
         folder.WriteSummary(summary);
         return error == null ? summary : throw new RunFailedException(error, summary);
 
-        long NextMultiple(long every) => (step / every + 1) * every;
+        long NextMultiple(long every) => every == 0 ? steps : (step / every + 1) * every;
+
+        void Track()
+        {
+            if (tracker == null) return;
+            byte[] matter = engine.ReadMatter(watched);
+            observations.Track(step, () => BlobFinder.Find(matter, 0, width, height, scale));
+        }
 
         void Measure(float[]? previous)
         {
             var (at, current) = (step, state);
-            rows.Enqueue(background.Run(() => Metrics.Measure(at, current, previous, channels, width, height, scale, recipe.World.Dt)));
+            observations.Measure(() => Metrics.Measure(at, current, previous, channels, width, height, scale, dt, watched));
         }
 
         void Save(bool frame, bool full)
@@ -156,17 +196,6 @@ public static class RunCommand
                 string path = folder.Numbered("states", step, "npz");
                 background.Run(() => Npz.Write(path, current, channels, width, height));
             }
-        }
-
-        // rows are measured in parallel but written in order
-        void WriteFinishedRows(bool wait)
-        {
-            while (rows.TryPeek(out var row) && (wait || row.IsCompleted))
-            {
-                last = rows.Dequeue().GetAwaiter().GetResult();
-                csv.WriteLine(last.ToCsv());
-            }
-            csv.Flush();
         }
     }
 

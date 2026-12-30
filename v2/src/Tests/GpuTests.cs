@@ -28,6 +28,24 @@ public class GpuTests
     }
 
     [Test]
+    public void MatterMapAddsUpTheChosenChannels()
+    {
+        var model = new SimulationModel(RecipeFile.Parse(TestRecipes.Minimal));
+        using var engine = new Engine(gpu, model.Structure, model.Width, model.Height, worlds: 2);
+        float[] first = model.BuildInitialState(), second = [.. first.Reverse()];
+        engine.Load(0, model, first);
+        engine.Load(1, model, second);
+        byte[] both = engine.ReadMatter([0, 1]), onlyB = engine.ReadMatter([1]);
+        int cells = model.Width * model.Height;
+        for (int i = 0; i < cells; i++)
+        {
+            Assert.That(both[i], Is.EqualTo(Math.Min(first[i] + first[cells + i], 1) * 255).Within(0.51));
+            Assert.That(both[cells + i], Is.EqualTo(Math.Min(second[i] + second[cells + i], 1) * 255).Within(0.51));
+            Assert.That(onlyB[i], Is.EqualTo(first[cells + i] * 255).Within(0.51));
+        }
+    }
+
+    [Test]
     public void StepsInOneCallEqualSeparateSteps()
     {
         var model = new SimulationModel(RecipeFile.Parse(TestRecipes.Minimal));

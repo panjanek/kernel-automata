@@ -147,6 +147,18 @@ internal sealed class StepShaders(ModelStructure model, int width, int height)
         }
         """;
 
+    /// <summary>Packs the sum of some channels into one byte per cell. Dispatch (width / 64, height, worlds).</summary>
+    public string Matter(IEnumerable<int> channels) => Header(16, 0) + $$"""
+        layout(std430, binding = 4) writeonly buffer MatterBuffer { uint M[]; };
+        void main() {
+            int word = int(gl_GlobalInvocationID.x), y = int(gl_WorkGroupID.y), world = int(gl_WorkGroupID.z);
+            vec4 total = vec4(0.0);
+            for (int i = 0; i < 4; i++)
+                total[i] = {{string.Join(" + ", channels.Select(c => $"A[CELL(world, {c}, 4 * word + i, y)]"))}};
+            M[(world * H + y) * (W / 4) + word] = packUnorm4x8(total);
+        }
+        """;
+
     // ---------- shared pieces ----------
 
     private string Header(int invocations, int sharedPoints) => $$"""

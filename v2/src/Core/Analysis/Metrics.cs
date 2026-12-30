@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.IO.Compression;
 
 namespace KernelAutomata.Core.Analysis;
@@ -10,15 +9,15 @@ namespace KernelAutomata.Core.Analysis;
 /// <param name="Largest">Share of the world covered by the largest blob.</param>
 /// <param name="Complexity">Compressed bytes per cell; low for empty, uniform and regular states.</param>
 public sealed record Metrics(
-    long Step, double Mass, double[] ChannelMass, double Activity, double Occupied,
-    int Blobs, double MedianArea, double MedianElongation, double Largest, double Complexity)
+    long Step, double Mass, double[] ChannelMass, double Activity, double Occupied, int Blobs,
+    double Area, double Elongation, double Stretch, double Holes, double Largest, double Complexity)
 {
-    private const double MinimumArea = 12; // ignore specks
-
     public bool IsValid => double.IsFinite(Mass);
 
     /// <param name="previous">State one step earlier, if known.</param>
-    public static Metrics Measure(long step, float[] state, float[]? previous, int channels, int width, int height, double scale, double dt)
+    /// <param name="watched">Channels that make up the creatures. Default: all.</param>
+    public static Metrics Measure(long step, float[] state, float[]? previous, int channels, int width, int height, double scale, double dt,
+        IReadOnlyList<int>? watched = null)
     {
         int cells = width * height;
         var channelMass = new double[channels];
@@ -29,40 +28,42 @@ public sealed record Metrics(
             {
                 float v = state[c * cells + i];
                 channelMass[c] += v;
-                total[i] += v;
+                if (watched?.Contains(c) != false) total[i] += v;
                 if (previous != null) change += Math.Abs(v - previous[c * cells + i]);
             }
 
         double sum = channelMass.Sum();
         for (int c = 0; c < channels; c++) channelMass[c] /= cells;
         if (!double.IsFinite(sum))
-            return new Metrics(step, double.NaN, channelMass, double.NaN, 0, 0, 0, 0, 0, 0);
+            return new Metrics(step, double.NaN, channelMass, double.NaN, 0, 0, 0, 0, 0, 0, 0, 0);
 
-        var blobs = BlobFinder.Find(total, width, height, (int)Math.Ceiling(MinimumArea * scale * scale));
+        var matter = Array.ConvertAll(total, v => (byte)(Math.Min(v, 1) * 255 + 0.5f));
+        var blobs = BlobFinder.Find(matter, 0, width, height, scale).Blobs;
+        double Typical(Func<Blob, double> value) => Median(blobs.Select(b => (value(b), (double)b.Area)));
         return new Metrics(
             step, sum / cells, channelMass,
             previous == null ? double.NaN : sum > 0 ? change / dt / sum : 0,
-            total.Count(v => v > BlobFinder.Threshold) / (double)cells,
+            matter.Count(m => m > BlobFinder.Threshold) / (double)cells,
             blobs.Count,
-            Median(blobs.Select(b => b.Area / (scale * scale))),
-            Median(blobs.Select(b => b.Elongation)),
+            Typical(b => b.Area / (scale * scale)), Typical(b => b.Elongation), Typical(b => b.Stretch), Typical(b => b.Holes),
             blobs.Count == 0 ? 0 : blobs.Max(b => b.Area) / (double)cells,
             CompressedSize(state, channels, width, height, scale));
     }
 
     public static string CsvHeader(IEnumerable<string> channels) =>
-        string.Join(',', ["step", "mass", .. channels.Select(c => "mass_" + c), "activity", "occupied", "blobs", "median_area", "median_elongation", "largest", "complexity"]);
+        string.Join(',', ["step", "mass", .. channels.Select(c => "mass_" + c),
+            "activity", "occupied", "blobs", "area", "elongation", "stretch", "holes", "largest", "complexity"]);
 
-    public string ToCsv() => string.Join(',', [
-        Step.ToString(CultureInfo.InvariantCulture), Number(Mass), .. ChannelMass.Select(Number), Number(Activity), Number(Occupied),
-        Blobs.ToString(CultureInfo.InvariantCulture), Number(MedianArea), Number(MedianElongation), Number(Largest), Number(Complexity)]);
+    public string ToCsv() => Csv.Row([Step, Mass, .. ChannelMass, Activity, Occupied, Blobs, Area, Elongation, Stretch, Holes, Largest, Complexity]);
 
-    private static string Number(double v) => double.IsNaN(v) ? "" : v.ToString("G5", CultureInfo.InvariantCulture);
-
-    private static double Median(IEnumerable<double> values)
+    /// <summary>The value in the middle when every item counts as much as its weight, so that specks hardly matter.</summary>
+    public static double Median(IEnumerable<(double Value, double Weight)> items)
     {
-        var sorted = values.Order().ToArray();
-        return sorted.Length == 0 ? 0 : sorted[sorted.Length / 2];
+        var sorted = items.OrderBy(i => i.Value).ToArray();
+        double half = sorted.Sum(i => i.Weight) / 2;
+        foreach (var (value, weight) in sorted)
+            if ((half -= weight) <= 0) return value;
+        return 0;
     }
 
     /// <summary>Compresses one sample per world unit with 16 levels, so the value does not depend on the scale.</summary>

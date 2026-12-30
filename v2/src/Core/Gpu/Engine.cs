@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using KernelAutomata.Core.Model;
 
 namespace KernelAutomata.Core.Gpu;
@@ -15,8 +16,10 @@ public sealed class Engine : IDisposable
     private readonly List<ComputeShader> shaders = [];
     private readonly List<Pass> prime = [];
     private readonly List<Pass> step = [];
-    private readonly StorageBuffer state, work, spectra, parameters;
+    private readonly StorageBuffer state, work, spectra, parameters, matter;
     private readonly int stepsPerFlush;
+    private readonly Func<IEnumerable<int>, string> matterSource;
+    private (string Channels, Pass Pass)? matterPass; // for the channels asked for last
     private bool primed;
 
     /// <param name="sharedMemoryLimit">Lower than the device limit to force the split passes; for tests.</param>
@@ -41,11 +44,13 @@ public sealed class Engine : IDisposable
         work = new StorageBuffer(gpu, "the FFT work buffer", worlds * cells * source.Lanes * 2);
         spectra = new StorageBuffer(gpu, "kernel spectra", worlds * SpectrumLength);
         parameters = new StorageBuffer(gpu, "parameters", worlds * structure.Params);
+        matter = new StorageBuffer(gpu, "the matter map", worlds * cells / 4);
         stepsPerFlush = (int)Math.Max(1, CellsPerFlush / (cells * worlds * source.Lanes));
 
         var rowsForward = new Pass(Shader("rows forward", source.SingleFft(true, false)), height, worlds, source.InputLanes);
         prime.Add(new Pass(Shader("pack", source.Pack()), width / 64, height, worlds));
         prime.Add(rowsForward);
+        matterSource = source.Matter;
 
         if (MergedColumns)
             step.Add(new Pass(Shader("columns", source.MergedColumns()), width / 2, worlds, 1));
@@ -117,6 +122,23 @@ public sealed class Engine : IDisposable
         return values;
     }
 
+    /// <summary>
+    /// Sum of the given channels, 0 to 1 as 0 to 255, for all worlds as [world][y][x]. Much smaller than the full
+    /// state, so it can be read often.
+    /// </summary>
+    public byte[] ReadMatter(IReadOnlyList<int> channels)
+    {
+        string key = string.Join(',', channels);
+        if (matterPass?.Channels != key)
+            matterPass = (key, new Pass(Shader("matter", matterSource(channels)), Width / 64, Height, Worlds));
+        state.Bind(0);
+        matter.Bind(4);
+        matterPass.Value.Pass.Run();
+        var words = new float[Worlds * Width * Height / 4];
+        matter.Read(words, 0);
+        return MemoryMarshal.AsBytes(words.AsSpan()).ToArray();
+    }
+
     /// <summary>Advances all worlds. Returns when the GPU has finished.</summary>
     public void Step(int steps)
     {
@@ -145,6 +167,7 @@ public sealed class Engine : IDisposable
         work.Dispose();
         spectra.Dispose();
         parameters.Dispose();
+        matter.Dispose();
     }
 
     private ComputeShader Shader(string name, string source)
