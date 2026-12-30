@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace KernelAutomata.Core.Output;
 
@@ -8,7 +9,7 @@ namespace KernelAutomata.Core.Output;
 /// Stores a state as a compressed NumPy archive with one half-precision array "state" of shape
 /// (channels, height, width). In Python: numpy.load(path)["state"].
 /// </summary>
-public static class Npz
+public static partial class Npz
 {
     private const string EntryName = "state.npy";
 
@@ -30,4 +31,31 @@ public static class Npz
         entry.Write(header);
         entry.Write(MemoryMarshal.AsBytes(state.Select(v => (Half)v).ToArray().AsSpan()));
     }
+
+    /// <summary>Reads a file written by <see cref="Write"/>; values as [channel][y][x].</summary>
+    public static (float[] State, int Channels, int Width, int Height) Read(string path)
+    {
+        try
+        {
+            using var zip = ZipFile.OpenRead(path);
+            using var entry = (zip.GetEntry(EntryName) ?? throw new InvalidDataException("it has no array called 'state'")).Open();
+            using var reader = new BinaryReader(entry);
+            reader.ReadBytes(8); // magic and version
+            string description = Encoding.ASCII.GetString(reader.ReadBytes(reader.ReadUInt16()));
+            var shape = Shape().Match(description);
+            if (!shape.Success)
+                throw new InvalidDataException("it is not a half-precision array of (channels, height, width)");
+            int channels = int.Parse(shape.Groups[1].Value), height = int.Parse(shape.Groups[2].Value), width = int.Parse(shape.Groups[3].Value);
+            var values = new Half[channels * height * width];
+            entry.ReadExactly(MemoryMarshal.AsBytes(values.AsSpan()));
+            return (Array.ConvertAll(values, v => (float)v), channels, width, height);
+        }
+        catch (Exception e) when (e is InvalidDataException or EndOfStreamException)
+        {
+            throw new IOException($"{path} is not a saved state: {e.Message}", e);
+        }
+    }
+
+    [GeneratedRegex(@"'<f2', 'fortran_order': False, 'shape': \((\d+), (\d+), (\d+)\)")]
+    private static partial Regex Shape();
 }

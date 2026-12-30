@@ -13,6 +13,10 @@ const string Help = $"""
 
     {RunCommand.Help}
 
+    {RenderCommand.Help}
+
+    {SheetCommand.Help}
+
     {BenchCommand.Help}
 
     {SelfTestCommand.Help}
@@ -44,9 +48,11 @@ try
     object summary = args[0] switch
     {
         "run" => RunCommand.Run(new Arguments(args[1..], "force"), cancel.Token),
+        "render" => RenderCommand.Run(new Arguments(args[1..], "force"), cancel.Token),
+        "sheet" => SheetCommand.Run(new Arguments(args[1..], "force")),
         "bench" => BenchCommand.Run(new Arguments(args[1..])),
         "selftest" => SelfTestCommand.Run(new Arguments(args[1..])),
-        _ => throw new UsageException($"unknown command '{args[0]}'; use run, bench, selftest or help"),
+        _ => throw new UsageException($"unknown command '{args[0]}'; use run, render, sheet, bench, selftest or help"),
     };
     Print(summary);
     return Success;

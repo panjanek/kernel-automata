@@ -7,7 +7,7 @@ namespace KernelAutomata.Cli;
 /// <summary>The output folder of one run.</summary>
 public sealed class RunFolder
 {
-    private const string Marker = "run.json";
+    public const string Marker = "run.json";
 
     private static readonly JsonSerializerOptions Json = new()
     {

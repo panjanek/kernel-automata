@@ -40,6 +40,9 @@ public sealed class Arguments
     public string Positional(int index, string what) =>
         index < positional.Count ? positional[index] : throw new UsageException($"missing {what}");
 
+    /// <summary>All arguments that are not options; at least one.</summary>
+    public string[] Positionals(string what) => positional.Count > 0 ? [.. positional] : throw new UsageException($"missing {what}");
+
     public bool Flag(string name) => All(name).Length > 0;
 
     public string? Text(string name) => All(name).LastOrDefault();

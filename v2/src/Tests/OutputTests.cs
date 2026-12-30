@@ -56,6 +56,20 @@ public class OutputTests
     }
 
     [Test]
+    public void SavedStateCanBeReadBack()
+    {
+        string path = Path.Combine(folder, "a.npz");
+        float[] state = [.. Enumerable.Range(0, 2 * 3 * 4).Select(i => i / 32f)]; // exact in half precision
+        Npz.Write(path, state, 2, 4, 3);
+        var (read, channels, width, height) = Npz.Read(path);
+        Assert.That((channels, width, height), Is.EqualTo((2, 4, 3)));
+        Assert.That(read, Is.EqualTo(state));
+
+        File.WriteAllText(path, "something else");
+        Assert.That(() => Npz.Read(path), Throws.TypeOf<IOException>().With.Message.Contains("not a saved state"));
+    }
+
+    [Test]
     public void ForceRemovesOnlyFilesOfAPreviousRun()
     {
         var run = new RunFolder(folder, false);

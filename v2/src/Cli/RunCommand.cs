@@ -12,7 +12,7 @@ namespace KernelAutomata.Cli;
 /// <summary>ka run: simulates one recipe and records what happens.</summary>
 public static class RunCommand
 {
-    public const string Help = """
+    public const string Help = $"""
         ka run <recipe.json> [options]
 
           --steps N           steps to simulate (default 5000)
@@ -25,11 +25,15 @@ public static class RunCommand
           --frames-every N    steps between PNG frames (default: only the last state)
           --states-every N    steps between saved states (default: only the last state)
           --watch A,B         channels that make up the creatures (default all)
+        {PaletteOption.Help}
           --force             replace an existing run in the output folder
         """;
 
     // states waiting for a worker thread are limited to about this much memory
     private const long PendingBytes = 1L << 30;
+
+    // sheet.png shows the run at this many evenly spaced moments
+    private const int SheetTiles = 8, SheetTileSize = 256;
 
     public static object Run(Arguments args, CancellationToken cancel)
     {
@@ -44,6 +48,7 @@ public static class RunCommand
         long statesEvery = args.Integer("states-every", 1) ?? steps;
         long? trackOption = args.Integer("track-every", 0);
         string[]? watch = args.Text("watch")?.Split(',');
+        var palette = PaletteOption.Read(args);
         bool force = args.Flag("force");
         args.RejectUnknown(1);
 
@@ -77,6 +82,7 @@ public static class RunCommand
         csv.WriteLine(Metrics.CsvHeader(recipe.Channels) + (tracker != null ? "," + Population.CsvHeader : ""));
         var observations = new Observations(background, csv, tracker, dt);
 
+        var tiles = new List<(long Step, Task<Image> Picture)>();
         var simulating = new Stopwatch();
         long step = 0;
         float[] state = engine.ReadState();
@@ -85,8 +91,9 @@ public static class RunCommand
         Save(framesEvery < steps, statesEvery < steps);
         while (step < steps && !cancel.IsCancellationRequested && observations.Last?.IsValid != false)
         {
-            long next = new[] { NextMultiple(metricsEvery), NextMultiple(framesEvery), NextMultiple(statesEvery), NextMultiple(trackEvery), steps }.Min();
+            long next = new[] { NextMultiple(metricsEvery), NextMultiple(framesEvery), NextMultiple(statesEvery), NextMultiple(trackEvery), NextTile(), steps }.Min();
             bool measure = next % metricsEvery == 0 || next == steps;
+            bool tile = next == NextTile();
             bool frame = next % framesEvery == 0 || next == steps, full = next % statesEvery == 0 || next == steps;
             float[]? previous = null;
             simulating.Start();
@@ -102,8 +109,9 @@ public static class RunCommand
             simulating.Stop();
             step = next;
             if (trackEvery > 0 && step % trackEvery == 0) Track();
-            if (measure || frame || full) state = engine.ReadState();
+            if (measure || frame || full || tile) state = engine.ReadState();
             if (measure) Measure(previous);
+            if (tile) Tile();
             Save(frame, full);
             observations.Collect();
         }
@@ -117,6 +125,8 @@ public static class RunCommand
             Save(step % framesEvery != 0, step % statesEvery != 0); // unless already saved above
         }
         background.Finish();
+        if (tiles.Count > 0)
+            Sheet.Compose([.. tiles.Select(t => ($"step {t.Step}", t.Picture.Result))]).Save(folder.PathOf("sheet.png"));
         if (tracker != null)
         {
             CreatureReport.WriteCreatures(folder.PathOf("creatures.csv"), tracker, dt);
@@ -170,6 +180,14 @@ public static class RunCommand
 
         long NextMultiple(long every) => every == 0 ? steps : (step / every + 1) * every;
 
+        long NextTile() => Math.Max(step + 1, steps * (tiles.Count + 1) / SheetTiles);
+
+        void Tile()
+        {
+            var current = state;
+            tiles.Add((step, background.Run(() => RunReader.Thumbnail(current, channels, width, height, SheetTileSize, palette))));
+        }
+
         void Track()
         {
             if (tracker == null) return;
@@ -189,7 +207,7 @@ public static class RunCommand
             if (frame)
             {
                 string path = folder.Numbered("frames", step, "png");
-                background.Run(() => Png.Write(path, width, height, Colorizer.ToRgb(current, channels, width, height)));
+                background.Run(() => palette.Paint(current, channels, width, height).Save(path));
             }
             if (full)
             {
