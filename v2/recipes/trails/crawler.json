@@ -1,0 +1,304 @@
+{
+ "schema": 1,
+ "name": "crawler",
+ "notes": "pulser-1433 rests. Repelled by its own trail it crawls: 0.7 units of length per unit of time. With strength 0 it stays where it is.",
+ "world": {
+  "size": [
+   256,
+   256
+  ],
+  "dt": 0.1
+ },
+ "channels": [
+  "a",
+  "b",
+  "c",
+  "trail"
+ ],
+ "kernels": {
+  "a_from_a": {
+   "rings": [
+    {
+     "r": 8.7117,
+     "width": 4.9037,
+     "weight": 0.90869,
+     "innerSlope": 1.003,
+     "outerSlope": 1.1373,
+     "cutoff": 27.877
+    },
+    {
+     "r": 23.265,
+     "width": 7.746,
+     "weight": -0.32348,
+     "innerSlope": 0.94732,
+     "outerSlope": 1.2406,
+     "cutoff": 31.02
+    }
+   ],
+   "angular": 0
+  },
+  "c_from_a": {
+   "rings": [
+    {
+     "r": 18.672,
+     "width": 4.3212,
+     "weight": -1.2161,
+     "innerSlope": 0.81034,
+     "outerSlope": 1.2265,
+     "cutoff": 27.442
+    },
+    {
+     "r": 5.8869,
+     "width": 1.8229,
+     "weight": 0.28164,
+     "innerSlope": 0.79092,
+     "outerSlope": 1.1116,
+     "cutoff": 33.66
+    }
+   ],
+   "angular": 0
+  },
+  "b_from_a": {
+   "rings": [
+    {
+     "r": 22.74,
+     "width": 2.8905,
+     "weight": -1.2608,
+     "innerSlope": 1.0837,
+     "outerSlope": 0.98499,
+     "cutoff": 33.421
+    },
+    {
+     "r": 6.2907,
+     "width": 1.6262,
+     "weight": 0.2592,
+     "innerSlope": 0.98107,
+     "outerSlope": 1.1625,
+     "cutoff": 35.968
+    }
+   ],
+   "angular": 0
+  },
+  "b_from_b": {
+   "rings": [
+    {
+     "r": 23.618,
+     "width": 1.5707,
+     "weight": 0.84392,
+     "innerSlope": 0.80336,
+     "outerSlope": 1.0881,
+     "cutoff": 35.366
+    }
+   ],
+   "angular": 0
+  },
+  "a_from_b": {
+   "rings": [
+    {
+     "r": 12.48,
+     "width": 6.0939,
+     "weight": -0.61442,
+     "innerSlope": 1.2724,
+     "outerSlope": 0.83955,
+     "cutoff": 39.937
+    },
+    {
+     "r": 27.064,
+     "width": 19.219,
+     "weight": 1.8447,
+     "innerSlope": 1.2338,
+     "outerSlope": 0.91744,
+     "cutoff": 70.574
+    }
+   ],
+   "angular": 0
+  },
+  "c_from_b": {
+   "rings": [
+    {
+     "r": 10.179,
+     "width": 4.173,
+     "weight": 0.69489,
+     "innerSlope": 1.0305,
+     "outerSlope": 1.1869,
+     "cutoff": 32.573
+    },
+    {
+     "r": 34.22,
+     "width": 23.686,
+     "weight": -0.20794,
+     "innerSlope": 0.87567,
+     "outerSlope": 1.2003,
+     "cutoff": 62.52
+    }
+   ],
+   "angular": 0
+  },
+  "c_from_c": {
+   "rings": [
+    {
+     "r": 10.217,
+     "width": 4.4203,
+     "weight": -1.0006,
+     "innerSlope": 0.96451,
+     "outerSlope": 1.0632,
+     "cutoff": 32.696
+    },
+    {
+     "r": 19.699,
+     "width": 7.4098,
+     "weight": 0.35003,
+     "innerSlope": 1.2163,
+     "outerSlope": 1.2135,
+     "cutoff": 26.266
+    }
+   ],
+   "angular": 0
+  },
+  "b_from_c": {
+   "rings": [
+    {
+     "r": 22.988,
+     "width": 2.952,
+     "weight": -0.99751,
+     "innerSlope": 0.92076,
+     "outerSlope": 1.1865,
+     "cutoff": 33.786
+    },
+    {
+     "r": 5.1021,
+     "width": 2.3825,
+     "weight": 0.2903,
+     "innerSlope": 0.80435,
+     "outerSlope": 0.92121,
+     "cutoff": 29.172
+    }
+   ],
+   "angular": 0
+  },
+  "a_from_c": {
+   "rings": [
+    {
+     "r": 27.485,
+     "width": 3.4648,
+     "weight": -1.167,
+     "innerSlope": 1.0435,
+     "outerSlope": 1.1602,
+     "cutoff": 40.395
+    },
+    {
+     "r": 5.0277,
+     "width": 2.5064,
+     "weight": 0.28666,
+     "innerSlope": 0.85238,
+     "outerSlope": 1.05,
+     "cutoff": 28.747
+    }
+   ],
+   "angular": 0
+  },
+  "nearby": {
+   "rings": [
+    {
+     "r": 0,
+     "width": 5.548
+    }
+   ]
+  }
+ },
+ "potentials": {
+  "u_a": [
+   {
+    "kernel": "a_from_a",
+    "from": "a",
+    "weight": 0.9683
+   },
+   {
+    "kernel": "a_from_b",
+    "from": "b",
+    "weight": 1.1725
+   },
+   {
+    "kernel": "a_from_c",
+    "from": "c",
+    "weight": 1.057
+   }
+  ],
+  "u_b": [
+   {
+    "kernel": "b_from_a",
+    "from": "a",
+    "weight": 1.0741
+   },
+   {
+    "kernel": "b_from_b",
+    "from": "b",
+    "weight": 1.1455
+   },
+   {
+    "kernel": "b_from_c",
+    "from": "c",
+    "weight": 0.88795
+   }
+  ],
+  "u_c": [
+   {
+    "kernel": "c_from_a",
+    "from": "a",
+    "weight": 0.79298
+   },
+   {
+    "kernel": "c_from_b",
+    "from": "b",
+    "weight": -0.86462
+   },
+   {
+    "kernel": "c_from_c",
+    "from": "c",
+    "weight": 1.0429
+   }
+  ],
+  "past": [
+   {
+    "kernel": "nearby",
+    "from": "trail"
+   }
+  ]
+ },
+ "params": {
+  "mu_a": 0.16509,
+  "sigma_a": 0.024929,
+  "mu_b": 0.086368,
+  "sigma_b": 0.013082,
+  "mu_c": 0.031886,
+  "sigma_c": 0.021135,
+  "tau": 100,
+  "strength": -10
+ },
+ "growth": {
+  "a": "bump(u_a + strength*sigma_a*past, mu_a, sigma_a)",
+  "b": "bump(u_b + strength*sigma_b*past, mu_b, sigma_b)",
+  "c": "bump(u_c + strength*sigma_c*past, mu_c, sigma_c)",
+  "trail": "(min(1, a + b + c) - trail) / tau"
+ },
+ "init": {
+  "type": "creature",
+  "patch": {
+   "size": [
+    38,
+    38
+   ],
+   "scale": 1,
+   "data": "Y2AYBYMESG7/DwSdQvjUsP+HgX+MOBVp/kcCgjgU8f9HAThU/f9PhDITdFXceIwCshghrJW4VYGZjLitBEusxdCBTVUzhP0Kv6r/RJn13xbEbMKtqhEidVXbGOpbUfJDlcEGVREnjig6g6woAmeiyEAoUsSXwj5B1GwfzY+jYJgAfq+m9kA+vEpYdsEyRytuRZXIOc0Ih6L5qLk2ipis/f+/Mtkl03KU3ApWlY/DKJxcKOBFFwXxOdBVBWJTpYeuahI2VQHYAuscuiovdFWF2MzSQFelRpTrwaL2hEICTRgcMKswVbGBlalAOAVgDjuWKGqBRrKzD5RRhTVRfEFNEotxJDBPZEXGuFMrXM1v/LlD7QbQbxKjpcQoGAUjFWQEE6Oqv240pEbBKBgFo2AUjIJRQH0AAA=="
+  },
+  "places": [
+   {
+    "x": 128,
+    "y": 128,
+    "angle": 0
+   }
+  ],
+  "noise": 0.3,
+  "seed": 1
+ }
+}

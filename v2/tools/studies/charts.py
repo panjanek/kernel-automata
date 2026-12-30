@@ -19,7 +19,7 @@ def dots(axis, x, y, color, label=None, line=True):
     axis.plot(x, y, color=color, marker="o", markersize=7, markeredgecolor=SURFACE, markeredgewidth=1.5, linestyle="-" if line else "none", label=label)
 
 
-def save(figure, path):
+def save_chart(figure, path):
     path.parent.mkdir(parents=True, exist_ok=True)
     figure.savefig(path, dpi=130, bbox_inches="tight", facecolor=SURFACE)
     plt.close(figure)

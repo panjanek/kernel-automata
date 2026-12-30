@@ -11,7 +11,7 @@ stays the same when the world is turned, but not in a mirror. κ sets the streng
 2. **Almost every creature can be made to turn**, also those with one colour only.
 3. **Spinners have a hand of their own.** Both hands share a world until κ passes a limit; then all turn the same way.
 4. **A very weak coupling can stop cells from dividing.** This was the surprise.
-5. **Worms and snakes do not care.** No spirals, no curling.
+5. **Worms and snakes do not care.** They curl no more than without the coupling.
 
 ![Six worlds](../img/study1-effects.jpg)
 
@@ -74,7 +74,8 @@ instead of 1.15), so perhaps division needs a symmetric moment that the coupling
 ## 5. Nothing for worms and snakes
 
 `worms-2` and `snakes3` in full worlds, κ = ±2 and ±6, both kinds of coupling: the same nets of worms as before, or
-nothing at all when the coupling is strong. No spirals and no preferred curl by eye. I did not measure curvature, so a
+nothing at all when the coupling is strong. Worms roll up into a spiral now and then, but they do that without the coupling
+too, and I see no preferred direction. I did not measure curvature, so a
 weak effect could have been missed.
 
 ## Limits

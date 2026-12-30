@@ -209,6 +209,7 @@ creature is the safest thing to share: it starts alone, and it has already survi
 
 - `recipes/chiral-hoppers.json`: gliders that all circle the same way.
 - `recipes/chiral/`: what a rule that tells left from right does to creatures, from [study 1](docs/studies/1-chirality.md).
+- `recipes/trails/`: creatures that sense where they have been, from [study 3](docs/studies/3-trails.md).
 - `recipes/collisions/`: pairs that multiply, stop, fuse or vanish, and a flock, from [study 5](docs/studies/5-collisions.md).
 - `recipes/smoothlife.json`: SmoothLife gliders that turn into a net.
 - `recipes/from-v1/`: 63 patterns converted from v1 by `tools/convert_v1.py`, as starting points for search.
@@ -229,7 +230,7 @@ Studies in M4, each with its results:
 1. **[Chirality](docs/studies/1-chirality.md):** rules that tell left from right.
 2. **Do more colours give more complex patterns?** Compare 1 to 4 channels at an equal number of parameters, then cut
    the links between the channels of each creature found: if it survives, it never needed the extra colour.
-3. **Slow channels:** one channel changes more slowly and acts as a trail or memory.
+3. **[Slow channels](docs/studies/3-trails.md):** a channel that remembers where a creature has been.
 4. **Growth and ring shapes:** skewed bumps, plateaus, two peaks, functions of two potentials.
 5. **[Collisions](docs/studies/5-collisions.md):** what creatures do when they meet. Some multiply.
 
