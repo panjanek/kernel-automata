@@ -246,8 +246,8 @@ runs/x/
 ```
 
 Metrics: mass per channel, activity, occupied area, blob count and size, speed, turning rate, elongation, division and
-death events, and compressed size as a rough complexity measure. Channel overlap was planned here too but is not built;
-it belongs with the colour study in M4.
+death events, and compressed size as a rough complexity measure. Channel overlap was planned here too but is not built:
+the [colour study](studies/2-colours.md) cut the links between channels instead.
 
 ### Search pipeline
 
@@ -286,16 +286,18 @@ differ from the 22 known ones: 12 dividers, 10 spinners, 8 gliders, 4 wobblers a
 | **M6 Smooth life in 3D** | Building and exploring it, in the steps below | Each step has its own goal |
 | **M7 Gallery and video** | Palettes, high-resolution masters, published recipes and specimens | Someone else replays a specimen from the repository |
 
-**Studies for M4**, in the order I would do them:
+**Studies in M4** and what they gave:
 
-1. **Chirality.** Map κ against speed; mix left- and right-handed creatures; try chiral snakes and dividing cells. Most
-   promising for something undocumented, and visually strong.
-2. **Do colours matter?** Compare 1 to 4 channels at equal parameter count, counting specimens that pass isolation.
-   Then cut the cross-channel kernels of each multi-colour specimen: if it survives, it never needed the extra colour.
-3. **Slow channels.** Give each channel its own time scale, so one acts as a trail or memory. A plausible route to
-   crawlers and snakes that react to where they have been.
+1. **[Chirality](studies/1-chirality.md).** Turning jumps instead of growing with κ, and two creatures live by one rule.
+   Almost every creature can be made to turn. A weak coupling stops some cells from dividing. Worms do not react.
+2. **[Do more colours matter?](studies/2-colours.md)** With an equal number of parameters, a second colour gives about
+   three times as many different creatures as more rings. A third one does not. 7 of 31 creatures with several colours
+   live as well with one fewer.
+3. **[Slow channels](studies/3-trails.md).** A trail steers creatures, a resting cell learns to crawl, and hoppers turn
+   away from where something has been. No snakes came of it.
 4. **Growth and ring shapes.** Skewed bumps, plateaus, two peaks and joint two-variable functions as SmoothLife uses.
-5. **Collisions.** Fire specimens at each other and tabulate the outcomes.
+5. **[Collisions](studies/5-collisions.md).** Every species has its own way of meeting. Two gliders that never divide
+   alone multiply when they meet.
 
 **Steps for M6**, a large milestone. Each step is useful alone, and the first two decide whether the rest is worth it:
 
