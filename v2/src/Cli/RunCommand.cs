@@ -56,6 +56,7 @@ public static class RunCommand
         using var gpu = new GpuContext();
         using var engine = Engine.Create(gpu, model);
         var folder = new RunFolder(outPath ?? Path.Combine("runs", $"{recipe.Name}-{DateTime.Now:yyyyMMdd-HHmmss}"), force);
+        folder.WriteSummary(new { command = "run", ok = false, recipe = recipe.Name, outcome = "running" }); // replaced at the end
         File.WriteAllText(folder.PathOf("recipe.json"), RecipeFile.ToJson(recipe));
         Console.Error.WriteLine($"{recipe.Name}: {model.Width} x {model.Height}, {recipe.Channels.Length} channels, {steps} steps on {gpu.Name}");
 
@@ -69,7 +70,9 @@ public static class RunCommand
 
         var simulating = new Stopwatch();
         long step = 0;
-        Record(0, engine.ReadState(), null);
+        float[] state = engine.ReadState();
+        Measure(null);
+        Save(framesEvery < steps, statesEvery < steps);
         while (step < steps && !cancel.IsCancellationRequested && last?.IsValid != false)
         {
             long next = new[] { NextMultiple(metricsEvery), NextMultiple(framesEvery), NextMultiple(statesEvery), steps }.Min();
@@ -87,15 +90,18 @@ public static class RunCommand
             engine.Step((int)(next - step));
             simulating.Stop();
             step = next;
-            Record(step, engine.ReadState(), previous);
+            state = engine.ReadState();
+            if (measure) Measure(previous);
+            Save(step % framesEvery == 0 || step == steps, step % statesEvery == 0 || step == steps);
             WriteFinishedRows(false);
         }
-        if (cancel.IsCancellationRequested && step < steps)
-            Record(step, engine.ReadState(), null);
         WriteFinishedRows(true);
-        background.Finish();
 
         bool interrupted = step < steps && last!.IsValid;
+        if (interrupted)
+            Save(step % framesEvery != 0, step % statesEvery != 0); // unless already saved above
+        background.Finish();
+
         string? error = last!.IsValid ? null : $"the state became invalid (not a number) at or before step {last.Step}";
         string outcome = interrupted ? "interrupted" : Outcome.Classify(last!);
         var summary = new
@@ -131,20 +137,24 @@ public static class RunCommand
 
         long NextMultiple(long every) => (step / every + 1) * every;
 
-        void Record(long at, float[] state, float[]? previous)
+        void Measure(float[]? previous)
         {
-            bool first = at == 0, final = at == steps || cancel.IsCancellationRequested;
-            if (first || previous != null || final)
-                rows.Enqueue(background.Run(() => Metrics.Measure(at, state, previous, channels, width, height, scale, recipe.World.Dt)));
-            if (at % framesEvery == 0 && (!first || framesEvery < steps) || final)
+            var (at, current) = (step, state);
+            rows.Enqueue(background.Run(() => Metrics.Measure(at, current, previous, channels, width, height, scale, recipe.World.Dt)));
+        }
+
+        void Save(bool frame, bool full)
+        {
+            var current = state;
+            if (frame)
             {
-                string path = folder.Numbered("frames", at, "png");
-                background.Run(() => Png.Write(path, width, height, Colorizer.ToRgb(state, channels, width, height)));
+                string path = folder.Numbered("frames", step, "png");
+                background.Run(() => Png.Write(path, width, height, Colorizer.ToRgb(current, channels, width, height)));
             }
-            if (at % statesEvery == 0 && (!first || statesEvery < steps) || final)
+            if (full)
             {
-                string path = folder.Numbered("states", at, "npz");
-                background.Run(() => Npz.Write(path, state, channels, width, height));
+                string path = folder.Numbered("states", step, "npz");
+                background.Run(() => Npz.Write(path, current, channels, width, height));
             }
         }
 

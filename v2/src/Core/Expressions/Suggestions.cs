@@ -7,26 +7,28 @@ public static class Suggestions
     {
         var options = known.ToArray();
         var closest = options.Select(k => (Name: k, Distance: Distance(name, k))).OrderBy(k => k.Distance).FirstOrDefault();
-        string hint = closest.Name != null && closest.Distance <= Math.Max(1, name.Length / 3)
+        string hint = closest.Name != null && closest.Distance < name.Length && closest.Distance <= Math.Max(1, name.Length / 3)
             ? $"did you mean '{closest.Name}'?"
             : options.Length == 0 ? "none are defined" : $"known: {string.Join(", ", options)}";
         return $"unknown {what} '{name}', {hint}";
     }
 
+    /// <summary>Number of typing mistakes between two names: wrong, missing, extra or swapped letters.</summary>
     private static int Distance(string a, string b)
     {
-        var row = Enumerable.Range(0, b.Length + 1).ToArray();
-        for (int i = 1; i <= a.Length; i++)
-        {
-            int diagonal = row[0];
-            row[0] = i;
-            for (int j = 1; j <= b.Length; j++)
+        var d = new int[a.Length + 1, b.Length + 1];
+        for (int i = 0; i <= a.Length; i++)
+            for (int j = 0; j <= b.Length; j++)
             {
-                int cost = Math.Min(Math.Min(row[j], row[j - 1]) + 1, diagonal + (a[i - 1] == b[j - 1] ? 0 : 1));
-                diagonal = row[j];
-                row[j] = cost;
+                if (i == 0 || j == 0)
+                {
+                    d[i, j] = i + j;
+                    continue;
+                }
+                d[i, j] = Math.Min(Math.Min(d[i - 1, j], d[i, j - 1]) + 1, d[i - 1, j - 1] + (a[i - 1] == b[j - 1] ? 0 : 1));
+                if (i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1])
+                    d[i, j] = Math.Min(d[i, j], d[i - 2, j - 2] + 1);
             }
-        }
-        return row[^1];
+        return d[a.Length, b.Length];
     }
 }
