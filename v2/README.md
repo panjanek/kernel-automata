@@ -111,6 +111,27 @@ individual creatures end up in different places, so expect the same kinds of pat
 - `recipes/smoothlife.json`: SmoothLife gliders that turn into a net.
 - `recipes/from-v1/`: 63 patterns converted from v1 by `tools/convert_v1.py`, as starting points for search.
 
+## Roadmap
+
+| Milestone | Content | Done when |
+|---|---|---|
+| **M1 Engine and `run`** (done) | FFT engine on the GPU, recipe format, `ka run`, `ka bench`, `ka selftest`, metrics, states and frames | The self-test passes and 1024² with 2 channels is at least 25 times faster than v1 (reached: about 30 times) |
+| **M2 Observation** (in progress) | Tracking single creatures: speed, turning, division, death. Contact sheets, `ka render` for pictures and videos, `ka sweep` for two-parameter maps | The metrics file alone tells hoppers, dividing cells and worms apart |
+| **M3 Search** | Many small worlds per batch, random and mutated recipes, an isolation test that checks whether a creature survives alone, an archive that collects variety, `ka search` and `ka isolate` | An unattended run yields 20 or more distinct verified creatures |
+| **M4 Research** | The studies below, each with a short written result, including negative ones | All five studies are written up |
+
+Studies in M4, in this order:
+
+1. **Chirality:** how the coupling strength relates to speed and turning, left- and right-handed creatures in one world,
+   chiral snakes and dividing cells.
+2. **Do more colours give more complex patterns?** Compare 1 to 4 channels at an equal number of parameters, then cut
+   the links between the channels of each creature found: if it survives, it never needed the extra colour.
+3. **Slow channels:** one channel changes more slowly and acts as a trail or memory.
+4. **Growth and ring shapes:** skewed bumps, plateaus, two peaks, functions of two potentials.
+5. **Collisions:** fire creatures at each other and tabulate what happens.
+
+Later milestones (new physics, gallery and videos) are in [docs/DESIGN.md](docs/DESIGN.md#8-roadmap).
+
 ## Development
 
 `src/Core` holds the engine, `src/Cli` the commands, `src/Tests` the tests:
