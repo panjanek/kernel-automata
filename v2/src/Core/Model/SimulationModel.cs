@@ -170,5 +170,11 @@ public sealed class SimulationModel
             foreach (var ring in kernel.Rings ?? [])
                 if (ring.Width * Scale < 0.8)
                     yield return $"kernels.{name}: a ring is only {ring.Width * Scale:0.##} pixels wide; use a larger --scale";
+
+        var used = RecipeValidator.UsedNames(Recipe);
+        foreach (string name in Recipe.Params.Keys.Where(p => !used.Contains(p)))
+            yield return $"params.{name}: no growth formula reads it";
+        foreach (string name in Recipe.Potentials.Keys.Where(p => !used.Contains(p)))
+            yield return $"potentials.{name}: no growth formula reads it, but it still costs time";
     }
 }

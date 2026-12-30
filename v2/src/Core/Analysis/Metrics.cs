@@ -1,0 +1,96 @@
+using System.Globalization;
+using System.IO.Compression;
+
+namespace KernelAutomata.Core.Analysis;
+
+/// <summary>What the world looks like at one moment. Lengths and areas are in world units.</summary>
+/// <param name="Mass">Average total value per cell, all channels.</param>
+/// <param name="Activity">Share of the mass that changes per unit of time; NaN when unknown (step 0).</param>
+/// <param name="Occupied">Share of the world covered by matter.</param>
+/// <param name="Largest">Share of the world covered by the largest blob.</param>
+/// <param name="Complexity">Compressed bytes per cell; low for empty, uniform and regular states.</param>
+public sealed record Metrics(
+    long Step, double Mass, double[] ChannelMass, double Activity, double Occupied,
+    int Blobs, double MedianArea, double MedianElongation, double Largest, double Complexity)
+{
+    private const double MinimumArea = 12; // ignore specks
+
+    public bool IsValid => double.IsFinite(Mass);
+
+    /// <param name="previous">State one step earlier, if known.</param>
+    public static Metrics Measure(long step, float[] state, float[]? previous, int channels, int width, int height, double scale, double dt)
+    {
+        int cells = width * height;
+        var channelMass = new double[channels];
+        var total = new float[cells];
+        double change = 0;
+        for (int c = 0; c < channels; c++)
+            for (int i = 0; i < cells; i++)
+            {
+                float v = state[c * cells + i];
+                channelMass[c] += v;
+                total[i] += v;
+                if (previous != null) change += Math.Abs(v - previous[c * cells + i]);
+            }
+
+        double sum = channelMass.Sum();
+        for (int c = 0; c < channels; c++) channelMass[c] /= cells;
+        if (!double.IsFinite(sum))
+            return new Metrics(step, double.NaN, channelMass, double.NaN, 0, 0, 0, 0, 0, 0);
+
+        var blobs = BlobFinder.Find(total, width, height, (int)Math.Ceiling(MinimumArea * scale * scale));
+        return new Metrics(
+            step, sum / cells, channelMass,
+            previous == null ? double.NaN : sum > 0 ? change / dt / sum : 0,
+            total.Count(v => v > BlobFinder.Threshold) / (double)cells,
+            blobs.Count,
+            Median(blobs.Select(b => b.Area / (scale * scale))),
+            Median(blobs.Select(b => b.Elongation)),
+            blobs.Count == 0 ? 0 : blobs.Max(b => b.Area) / (double)cells,
+            CompressedSize(state, channels, width, height, scale));
+    }
+
+    public static string CsvHeader(IEnumerable<string> channels) =>
+        string.Join(',', ["step", "mass", .. channels.Select(c => "mass_" + c), "activity", "occupied", "blobs", "median_area", "median_elongation", "largest", "complexity"]);
+
+    public string ToCsv() => string.Join(',', [
+        Step.ToString(CultureInfo.InvariantCulture), Number(Mass), .. ChannelMass.Select(Number), Number(Activity), Number(Occupied),
+        Blobs.ToString(CultureInfo.InvariantCulture), Number(MedianArea), Number(MedianElongation), Number(Largest), Number(Complexity)]);
+
+    private static string Number(double v) => double.IsNaN(v) ? "" : v.ToString("G5", CultureInfo.InvariantCulture);
+
+    private static double Median(IEnumerable<double> values)
+    {
+        var sorted = values.Order().ToArray();
+        return sorted.Length == 0 ? 0 : sorted[sorted.Length / 2];
+    }
+
+    /// <summary>Compresses one sample per world unit with 16 levels, so the value does not depend on the scale.</summary>
+    private static double CompressedSize(float[] state, int channels, int width, int height, double scale)
+    {
+        int stride = Math.Max(1, (int)Math.Round(scale));
+        int w = width / stride, h = height / stride;
+        var bytes = new byte[channels * w * h];
+        for (int c = 0; c < channels; c++)
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                    bytes[(c * h + y) * w + x] = (byte)(state[(c * height + y * stride) * width + x * stride] * 15 + 0.5f);
+        using var counter = new MemoryStream();
+        using (var deflate = new DeflateStream(counter, CompressionLevel.Optimal, true))
+            deflate.Write(bytes);
+        return counter.Length / (double)(w * h);
+    }
+}
+
+public static class Outcome
+{
+    /// <summary>A rough label for the state a run ended in.</summary>
+    public static string Classify(Metrics last)
+    {
+        if (!last.IsValid) return "invalid";
+        if (last.Mass < 1e-4 || last.Blobs == 0) return "dead";
+        if (double.IsNaN(last.Activity)) return "unknown";
+        if (last.Activity < 0.02) return "frozen";
+        return last.Occupied > 0.6 ? "filled" : "active";
+    }
+}

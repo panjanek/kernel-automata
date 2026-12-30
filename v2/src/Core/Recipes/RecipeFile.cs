@@ -2,6 +2,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
+using KernelAutomata.Core.Expressions;
 
 namespace KernelAutomata.Core.Recipes;
 
@@ -47,7 +48,22 @@ public static class RecipeFile
         }
 
         RecipeValidator.Validate(recipe);
+        RejectUselessOverrides(recipe, overrides ?? []);
         return recipe;
+    }
+
+    /// <summary>A mistyped "params.kapa=2" would otherwise add a parameter that nothing reads.</summary>
+    private static void RejectUselessOverrides(Recipe recipe, IEnumerable<string> overrides)
+    {
+        const string Prefix = "params.";
+        var used = RecipeValidator.UsedNames(recipe);
+        foreach (string path in overrides.Select(o => o.Split('=')[0].Trim()).Where(p => p.StartsWith(Prefix)))
+        {
+            string name = path[Prefix.Length..];
+            if (!used.Contains(name))
+                throw new RecipeException(path, "no growth formula reads it; "
+                    + Suggestions.Unknown("parameter", name, recipe.Params.Keys.Where(used.Contains)));
+        }
     }
 
     public static string ToJson(Recipe recipe) => JsonSerializer.Serialize(recipe, Options);

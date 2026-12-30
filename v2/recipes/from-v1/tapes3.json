@@ -1,0 +1,161 @@
+{
+  "schema": 1,
+  "name": "tapes3",
+  "world": {
+    "size": [
+      512,
+      512
+    ],
+    "dt": 0.1
+  },
+  "channels": [
+    "a",
+    "b"
+  ],
+  "kernels": {
+    "a_from_a": {
+      "rings": [
+        {
+          "r": 12.0,
+          "width": 3.24761,
+          "weight": -0.0519751,
+          "cutoff": 64.0
+        },
+        {
+          "r": 36.0,
+          "width": 8.0,
+          "weight": 0.35,
+          "innerSlope": 5.47568,
+          "outerSlope": 5.84865,
+          "cutoff": 64.0
+        }
+      ]
+    },
+    "b_from_a": {
+      "rings": [
+        {
+          "r": 4.60501,
+          "width": 2.0,
+          "weight": 0.276507,
+          "cutoff": 32.0
+        },
+        {
+          "r": 14.371,
+          "width": 5.32224,
+          "weight": -1.64657,
+          "innerSlope": 0.1,
+          "cutoff": 35.5592
+        },
+        {
+          "r": 31.9342,
+          "width": 13.9667,
+          "weight": 2.0,
+          "innerSlope": 5.1027,
+          "outerSlope": 4.76216,
+          "cutoff": 47.4345
+        }
+      ]
+    },
+    "b_from_b": {
+      "rings": [
+        {
+          "r": 8.6,
+          "width": 5.85239,
+          "weight": 0.675676,
+          "innerSlope": 4.01622,
+          "outerSlope": 4.54324,
+          "cutoff": 32.0
+        },
+        {
+          "r": 24.0,
+          "width": 5.14761,
+          "weight": -1.13339,
+          "innerSlope": 3.08378,
+          "cutoff": 32.0
+        },
+        {
+          "r": 7.18598,
+          "width": 5.93971,
+          "weight": -0.873181,
+          "outerSlope": 5.28919,
+          "cutoff": 33.4636
+        }
+      ]
+    },
+    "a_from_b": {
+      "rings": [
+        {
+          "r": 20.5716,
+          "width": 10.6175,
+          "weight": 0.276507,
+          "innerSlope": 3.42432,
+          "outerSlope": 9.57838,
+          "cutoff": 32.0
+        },
+        {
+          "r": 5.58931,
+          "width": 28.1684,
+          "weight": -0.0997921,
+          "innerSlope": 2.11892,
+          "outerSlope": 2.49189,
+          "cutoff": 36.9563
+        }
+      ]
+    }
+  },
+  "potentials": {
+    "u_a": [
+      {
+        "kernel": "a_from_a",
+        "from": "a",
+        "weight": 1.0
+      },
+      {
+        "kernel": "a_from_b",
+        "from": "b",
+        "weight": 1.08659
+      }
+    ],
+    "u_b": [
+      {
+        "kernel": "b_from_a",
+        "from": "a",
+        "weight": 0.676667
+      },
+      {
+        "kernel": "b_from_b",
+        "from": "b",
+        "weight": 1.0
+      }
+    ]
+  },
+  "params": {
+    "mu_a": 0.074743,
+    "sigma_a": 0.0155693,
+    "decay_a": 0.307692,
+    "mu_b": 0.00561534,
+    "sigma_b": 0.0259726,
+    "decay_b": 0.5
+  },
+  "growth": {
+    "a": "bump(u_a, mu_a, sigma_a) - decay_a*a",
+    "b": "bump(u_b, mu_b, sigma_b) - decay_b*b"
+  },
+  "init": {
+    "type": "patches",
+    "seed": 1,
+    "count": 1,
+    "radius": [
+      358.4,
+      358.4
+    ],
+    "density": [
+      0.440541,
+      0.5
+    ],
+    "grain": [
+      1,
+      1
+    ]
+  }
+}

@@ -1,0 +1,132 @@
+{
+  "schema": 1,
+  "name": "multi-2ch",
+  "world": {
+    "size": [
+      512,
+      512
+    ],
+    "dt": 0.1
+  },
+  "channels": [
+    "a",
+    "b"
+  ],
+  "kernels": {
+    "a_from_a": {
+      "rings": [
+        {
+          "r": 10.0,
+          "width": 1.9,
+          "weight": -1.0,
+          "cutoff": 32.0
+        },
+        {
+          "r": 24.0,
+          "width": 3.0,
+          "weight": 1.35792,
+          "cutoff": 32.0
+        }
+      ]
+    },
+    "b_from_a": {
+      "rings": [
+        {
+          "r": 10.0,
+          "width": 4.0,
+          "weight": 1.0,
+          "cutoff": 32.0
+        },
+        {
+          "r": 24.0,
+          "width": 7.0,
+          "weight": -0.36,
+          "cutoff": 32.0
+        }
+      ]
+    },
+    "b_from_b": {
+      "rings": [
+        {
+          "r": 7.0,
+          "width": 3.0,
+          "weight": -0.225,
+          "cutoff": 64.0
+        },
+        {
+          "r": 12.0,
+          "width": 5.0,
+          "weight": 0.7,
+          "cutoff": 64.0
+        },
+        {
+          "r": 25.0,
+          "width": 7.0,
+          "weight": -0.7,
+          "cutoff": 64.0
+        }
+      ]
+    },
+    "a_from_b": {
+      "rings": [
+        {
+          "r": 11.0,
+          "width": 4.0,
+          "weight": 1.0,
+          "cutoff": 33.0
+        },
+        {
+          "r": 25.0,
+          "width": 7.0,
+          "weight": -0.36,
+          "cutoff": 33.0
+        }
+      ]
+    }
+  },
+  "potentials": {
+    "u_a": [
+      {
+        "kernel": "a_from_a",
+        "from": "a",
+        "weight": 1.0
+      },
+      {
+        "kernel": "a_from_b",
+        "from": "b",
+        "weight": 1.0
+      }
+    ],
+    "u_b": [
+      {
+        "kernel": "b_from_a",
+        "from": "a",
+        "weight": 1.0
+      },
+      {
+        "kernel": "b_from_b",
+        "from": "b",
+        "weight": 1.0
+      }
+    ]
+  },
+  "params": {
+    "mu_a": 0.108826,
+    "sigma_a": 0.0106066,
+    "mu_b": 0.0671334,
+    "sigma_b": 0.0289642
+  },
+  "growth": {
+    "a": "bump(u_a, mu_a, sigma_a)",
+    "b": "bump(u_b, mu_b, sigma_b)"
+  },
+  "init": {
+    "type": "patches",
+    "seed": 1,
+    "count": 12,
+    "radius": [
+      14,
+      40
+    ]
+  }
+}

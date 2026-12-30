@@ -108,10 +108,7 @@ public static partial class RecipeValidator
         foreach (string name in recipe.Growth.Keys)
             Require(recipe.Channels.Contains(name), "growth", Suggestions.Unknown("channel", name, recipe.Channels));
 
-        var symbols = recipe.Channels.Select(c => new Symbol(c, ValueKind.Scalar, c))
-            .Concat(recipe.Params.Keys.Select(p => new Symbol(p, ValueKind.Scalar, p)))
-            .Concat(recipe.Potentials.Select(p => new Symbol(p.Key, KindOf(recipe, p.Value), p.Key)))
-            .ToArray();
+        var symbols = Symbols(recipe);
         foreach (string channel in recipe.Channels)
         {
             Require(recipe.Growth.TryGetValue(channel, out string? formula), "growth", $"has no formula for channel '{channel}'");
@@ -119,6 +116,20 @@ public static partial class RecipeValidator
                 "must be a number, not a vector; use dot, cross or length");
         }
     }
+
+    /// <summary>The channels, potentials and parameters that growth formulas read.</summary>
+    public static HashSet<string> UsedNames(Recipe recipe)
+    {
+        var symbols = Symbols(recipe);
+        return recipe.Growth.Values.SelectMany(f => Expression.Parse(f, symbols).UsedNames()).ToHashSet();
+    }
+
+    private static Symbol[] Symbols(Recipe recipe) =>
+    [
+        .. recipe.Channels.Select(c => new Symbol(c, ValueKind.Scalar, c)),
+        .. recipe.Params.Keys.Select(p => new Symbol(p, ValueKind.Scalar, p)),
+        .. recipe.Potentials.Select(p => new Symbol(p.Key, KindOf(recipe, p.Value), p.Key)),
+    ];
 
     private static void ValidateInit(Recipe recipe)
     {

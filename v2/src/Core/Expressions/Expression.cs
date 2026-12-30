@@ -15,6 +15,14 @@ public abstract record Expression(ValueKind Kind)
 
     public abstract Value Evaluate(Func<string, Value> lookup);
 
+    /// <summary>The channels, potentials and parameters this formula reads.</summary>
+    public HashSet<string> UsedNames()
+    {
+        var names = new HashSet<string>();
+        Evaluate(name => { names.Add(name); return default; }); // evaluation visits every part of a formula
+        return names;
+    }
+
     public static Expression Parse(string text, IEnumerable<Symbol> symbols) => new Parser(text, symbols).Parse();
 
     private sealed record Number(double Value) : Expression(ValueKind.Scalar)

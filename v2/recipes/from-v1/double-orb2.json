@@ -1,0 +1,114 @@
+{
+  "schema": 1,
+  "name": "double-orb2",
+  "world": {
+    "size": [
+      512,
+      512
+    ],
+    "dt": 0.1
+  },
+  "channels": [
+    "a",
+    "b"
+  ],
+  "kernels": {
+    "a_from_a": {
+      "rings": [
+        {
+          "r": 10.0,
+          "width": 4.0,
+          "weight": 1.0,
+          "cutoff": 32.0
+        },
+        {
+          "r": 24.0,
+          "width": 7.0,
+          "weight": -0.36,
+          "cutoff": 32.0
+        }
+      ]
+    },
+    "b_from_a": {
+      "rings": [
+        {
+          "r": 7.0,
+          "width": 2.0,
+          "weight": 1.0,
+          "cutoff": 32.0
+        }
+      ]
+    },
+    "b_from_b": {
+      "rings": [
+        {
+          "r": 12.0,
+          "width": 2.01268,
+          "weight": -1.0,
+          "cutoff": 64.0
+        },
+        {
+          "r": 36.0,
+          "width": 8.0,
+          "weight": 0.35,
+          "cutoff": 64.0
+        }
+      ]
+    },
+    "a_from_b": {
+      "rings": [
+        {
+          "r": 7.0,
+          "width": 2.0,
+          "weight": 1.0,
+          "cutoff": 32.0
+        }
+      ]
+    }
+  },
+  "potentials": {
+    "u_a": [
+      {
+        "kernel": "a_from_a",
+        "from": "a",
+        "weight": 1.0
+      },
+      {
+        "kernel": "a_from_b",
+        "from": "b",
+        "weight": 0.158148
+      }
+    ],
+    "u_b": [
+      {
+        "kernel": "b_from_a",
+        "from": "a",
+        "weight": 0.5
+      },
+      {
+        "kernel": "b_from_b",
+        "from": "b",
+        "weight": 1.0
+      }
+    ]
+  },
+  "params": {
+    "mu_a": 0.107477,
+    "sigma_a": 0.0106066,
+    "mu_b": 0.0627692,
+    "sigma_b": 0.0106066
+  },
+  "growth": {
+    "a": "bump(u_a, mu_a, sigma_a)",
+    "b": "bump(u_b, mu_b, sigma_b)"
+  },
+  "init": {
+    "type": "patches",
+    "seed": 2,
+    "count": 30,
+    "radius": [
+      14,
+      40
+    ]
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "name": "mini-hoppers-ch1",
+  "world": {
+    "size": [
+      512,
+      512
+    ],
+    "dt": 0.119679
+  },
+  "channels": [
+    "a"
+  ],
+  "kernels": {
+    "a_from_a": {
+      "rings": [
+        {
+          "r": 6.0,
+          "width": 2.0,
+          "weight": 1.0,
+          "cutoff": 32.0
+        },
+        {
+          "r": 13.0,
+          "width": 3.0,
+          "weight": -0.8,
+          "cutoff": 32.0
+        },
+        {
+          "r": 21.0,
+          "width": 5.0,
+          "weight": 0.3,
+          "cutoff": 32.0
+        }
+      ]
+    }
+  },
+  "potentials": {
+    "u_a": [
+      {
+        "kernel": "a_from_a",
+        "from": "a",
+        "weight": 1.0
+      }
+    ]
+  },
+  "params": {
+    "mu_a": 0.0829999,
+    "sigma_a": 0.0128693,
+    "decay_a": 0.0202308
+  },
+  "growth": {
+    "a": "bump(u_a, mu_a, sigma_a) - decay_a*a"
+  },
+  "init": {
+    "type": "patches",
+    "seed": 1,
+    "count": 12,
+    "radius": [
+      14,
+      40
+    ]
+  }
+}

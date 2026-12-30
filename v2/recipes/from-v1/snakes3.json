@@ -1,0 +1,126 @@
+{
+  "schema": 1,
+  "name": "snakes3",
+  "world": {
+    "size": [
+      512,
+      512
+    ],
+    "dt": 0.1
+  },
+  "channels": [
+    "a",
+    "b"
+  ],
+  "kernels": {
+    "a_from_a": {
+      "rings": [
+        {
+          "r": 6.80668,
+          "width": 4.0,
+          "weight": 1.0,
+          "cutoff": 32.0
+        },
+        {
+          "r": 24.0,
+          "width": 7.0,
+          "weight": -0.36,
+          "cutoff": 32.0
+        },
+        {
+          "r": 4.79098,
+          "width": 5.32224,
+          "weight": -0.060948,
+          "cutoff": 34.8607
+        }
+      ]
+    },
+    "b_from_a": {
+      "rings": [
+        {
+          "r": 21.7733,
+          "width": 3.38254,
+          "weight": -1.0,
+          "cutoff": 32.0
+        },
+        {
+          "r": 8.78998,
+          "width": 10.6445,
+          "weight": 0.3,
+          "cutoff": 32.0
+        }
+      ]
+    },
+    "b_from_b": {
+      "rings": [
+        {
+          "r": 21.3699,
+          "width": 6.32224,
+          "weight": 1.0,
+          "cutoff": 32.0
+        }
+      ]
+    },
+    "a_from_b": {
+      "rings": [
+        {
+          "r": 10.0,
+          "width": 5.0,
+          "weight": 0.7,
+          "cutoff": 32.0
+        },
+        {
+          "r": 40.0,
+          "width": 24.7588,
+          "weight": -0.2,
+          "cutoff": 73.0811
+        }
+      ]
+    }
+  },
+  "potentials": {
+    "u_a": [
+      {
+        "kernel": "a_from_a",
+        "from": "a",
+        "weight": 1.0
+      },
+      {
+        "kernel": "a_from_b",
+        "from": "b",
+        "weight": 1.0
+      }
+    ],
+    "u_b": [
+      {
+        "kernel": "b_from_a",
+        "from": "a",
+        "weight": 1.0
+      },
+      {
+        "kernel": "b_from_b",
+        "from": "b",
+        "weight": 0.898889
+      }
+    ]
+  },
+  "params": {
+    "mu_a": 0.206266,
+    "sigma_a": 0.0222836,
+    "mu_b": 0.130769,
+    "sigma_b": 0.0141421
+  },
+  "growth": {
+    "a": "bump(u_a, mu_a, sigma_a)",
+    "b": "bump(u_b, mu_b, sigma_b)"
+  },
+  "init": {
+    "type": "patches",
+    "seed": 1,
+    "count": 12,
+    "radius": [
+      14,
+      40
+    ]
+  }
+}

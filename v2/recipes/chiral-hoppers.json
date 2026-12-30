@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "name": "chiral-hoppers",
+  "notes": "Two-channel gliders that all circle the same way. The sign of kappa sets the direction; kappa 0 gives the straight gliders of from-v1/hoppers.",
+  "world": { "size": [512, 512], "dt": 0.1 },
+  "channels": ["body", "core"],
+  "kernels": {
+    "body_self": { "rings": [
+      { "r": 10, "width": 4, "cutoff": 32 },
+      { "r": 24, "width": 7, "weight": -0.36, "cutoff": 32 } ] },
+    "core_to_body": { "rings": [
+      { "r": 10, "width": 5, "weight": 0.7, "cutoff": 32 },
+      { "r": 40, "width": 24.7588, "weight": -0.2, "cutoff": 73.0811 } ] },
+    "core_self": { "rings": [ { "r": 21.37, "width": 2, "cutoff": 32 } ] },
+    "body_to_core": { "rings": [
+      { "r": 21.7733, "width": 3.38254, "weight": -1, "cutoff": 32 },
+      { "r": 5.59666, "width": 2, "weight": 0.3, "cutoff": 32 } ] },
+    "direction": { "rings": [ { "r": 12, "width": 4, "cutoff": 32 } ], "angular": 1 }
+  },
+  "potentials": {
+    "u": [ { "kernel": "body_self", "from": "body" }, { "kernel": "core_to_body", "from": "core" } ],
+    "v": [ { "kernel": "core_self", "from": "core", "weight": 0.898889 }, { "kernel": "body_to_core", "from": "body" } ],
+    "to_body": [ { "kernel": "direction", "from": "body" } ],
+    "to_core": [ { "kernel": "direction", "from": "core" } ]
+  },
+  "params": { "mu": 0.202917, "sigma": 0.0222836, "mu_core": 0.107923, "sigma_core": 0.0141421, "kappa": 3 },
+  "growth": {
+    "body": "bump(u + kappa*cross(to_body, to_core), mu, sigma)",
+    "core": "bump(v + kappa*cross(to_body, to_core), mu_core, sigma_core)"
+  },
+  "init": { "type": "patches", "seed": 1, "count": 12, "radius": [14, 40] }
+}

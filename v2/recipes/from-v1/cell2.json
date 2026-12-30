@@ -1,0 +1,150 @@
+{
+  "schema": 1,
+  "name": "cell2",
+  "world": {
+    "size": [
+      512,
+      512
+    ],
+    "dt": 0.1
+  },
+  "channels": [
+    "a",
+    "b"
+  ],
+  "kernels": {
+    "a_from_a": {
+      "rings": [
+        {
+          "r": 20.5716,
+          "width": 5.70478,
+          "weight": -1.0,
+          "cutoff": 32.0
+        },
+        {
+          "r": 5.58931,
+          "width": 4.70478,
+          "weight": 0.0997921,
+          "cutoff": 37.6549
+        }
+      ]
+    },
+    "b_from_a": {
+      "rings": [
+        {
+          "r": 8.6,
+          "width": 5.85239,
+          "weight": 1.0,
+          "cutoff": 32.0
+        },
+        {
+          "r": 24.0,
+          "width": 5.14761,
+          "weight": -0.310104,
+          "cutoff": 32.0
+        },
+        {
+          "r": 7.18598,
+          "width": 5.93971,
+          "weight": -0.873181,
+          "cutoff": 33.4636
+        }
+      ]
+    },
+    "b_from_b": {
+      "rings": [
+        {
+          "r": 4.60501,
+          "width": 2.0,
+          "weight": 0.276507,
+          "cutoff": 32.0
+        },
+        {
+          "r": 14.371,
+          "width": 5.32224,
+          "weight": -1.64657,
+          "cutoff": 35.5592
+        },
+        {
+          "r": 22.3543,
+          "width": 5.32224,
+          "weight": 2.0,
+          "cutoff": 42.5447
+        }
+      ]
+    },
+    "a_from_b": {
+      "rings": [
+        {
+          "r": 12.0,
+          "width": 3.24761,
+          "weight": -0.0519751,
+          "cutoff": 64.0
+        },
+        {
+          "r": 36.0,
+          "width": 8.0,
+          "weight": 0.35,
+          "cutoff": 64.0
+        }
+      ]
+    }
+  },
+  "potentials": {
+    "u_a": [
+      {
+        "kernel": "a_from_a",
+        "from": "a",
+        "weight": 1.08659
+      },
+      {
+        "kernel": "a_from_b",
+        "from": "b",
+        "weight": 1.0
+      }
+    ],
+    "u_b": [
+      {
+        "kernel": "b_from_a",
+        "from": "a",
+        "weight": 1.0
+      },
+      {
+        "kernel": "b_from_b",
+        "from": "b",
+        "weight": 0.676667
+      }
+    ]
+  },
+  "params": {
+    "mu_a": 0.0975228,
+    "sigma_a": 0.0427722,
+    "mu_b": 0.128846,
+    "sigma_b": 0.022845
+  },
+  "growth": {
+    "a": "bump(u_a, mu_a, sigma_a)",
+    "b": "bump(u_b, mu_b, sigma_b)"
+  },
+  "init": {
+    "type": "spots",
+    "spots": [
+      {
+        "x": 256.0,
+        "y": 256.0,
+        "radius": 25.6,
+        "values": {
+          "a": 1
+        }
+      },
+      {
+        "x": 256.0,
+        "y": 256.0,
+        "radius": 51.2,
+        "values": {
+          "b": 1
+        }
+      }
+    ]
+  }
+}

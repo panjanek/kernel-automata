@@ -2,6 +2,7 @@
   <PropertyGroup>
     <AssemblyName>KernelAutomata.Core</AssemblyName>
     <RootNamespace>KernelAutomata.Core</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="OpenTK.Graphics" Version="4.9.4" />

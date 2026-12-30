@@ -1,0 +1,237 @@
+{
+  "schema": 1,
+  "name": "3ch-tissue",
+  "world": {
+    "size": [
+      512,
+      512
+    ],
+    "dt": 0.1
+  },
+  "channels": [
+    "a",
+    "b",
+    "c"
+  ],
+  "kernels": {
+    "a_from_a": {
+      "rings": [
+        {
+          "r": 20.5716,
+          "width": 5.70478,
+          "weight": -1.0,
+          "cutoff": 32.0
+        },
+        {
+          "r": 5.58931,
+          "width": 4.70478,
+          "weight": 0.0997921,
+          "cutoff": 37.6549
+        }
+      ]
+    },
+    "c_from_a": {
+      "rings": [
+        {
+          "r": 8.6,
+          "width": 4.0,
+          "weight": 1.0,
+          "cutoff": 32.0
+        },
+        {
+          "r": 24.0,
+          "width": 7.0,
+          "weight": -1.18328,
+          "cutoff": 32.0
+        }
+      ]
+    },
+    "b_from_a": {
+      "rings": [
+        {
+          "r": 8.6,
+          "width": 4.0,
+          "weight": 1.0,
+          "cutoff": 32.0
+        },
+        {
+          "r": 24.0,
+          "width": 7.0,
+          "weight": -1.18328,
+          "cutoff": 32.0
+        }
+      ]
+    },
+    "b_from_b": {
+      "rings": [
+        {
+          "r": 4.60501,
+          "width": 2.0,
+          "weight": 1.0,
+          "cutoff": 32.0
+        },
+        {
+          "r": 14.371,
+          "width": 6.55717,
+          "weight": -1.32225,
+          "cutoff": 35.5592
+        }
+      ]
+    },
+    "a_from_b": {
+      "rings": [
+        {
+          "r": 26.3699,
+          "width": 3.24761,
+          "weight": -0.151767,
+          "cutoff": 64.0
+        },
+        {
+          "r": 36.0,
+          "width": 8.0,
+          "weight": 0.35,
+          "cutoff": 64.0
+        }
+      ]
+    },
+    "c_from_b": {
+      "rings": [
+        {
+          "r": 10.4033,
+          "width": 3.24761,
+          "weight": -0.0519751,
+          "cutoff": 64.0
+        },
+        {
+          "r": 30.4117,
+          "width": 8.0,
+          "weight": 0.35,
+          "cutoff": 64.0
+        }
+      ]
+    },
+    "c_from_c": {
+      "rings": [
+        {
+          "r": 5.60501,
+          "width": 2.0,
+          "weight": 1.0,
+          "cutoff": 32.0
+        },
+        {
+          "r": 14.371,
+          "width": 5.32224,
+          "weight": -0.35343,
+          "cutoff": 35.5592
+        }
+      ]
+    },
+    "b_from_c": {
+      "rings": [
+        {
+          "r": 13.5967,
+          "width": 3.24761,
+          "weight": -0.0519751,
+          "cutoff": 64.0
+        },
+        {
+          "r": 37.5967,
+          "width": 8.0,
+          "weight": 0.35,
+          "cutoff": 64.0
+        }
+      ]
+    },
+    "a_from_c": {
+      "rings": [
+        {
+          "r": 12.0,
+          "width": 3.24761,
+          "weight": -0.0519751,
+          "cutoff": 64.0
+        },
+        {
+          "r": 36.0,
+          "width": 8.0,
+          "weight": 0.35,
+          "cutoff": 64.0
+        }
+      ]
+    }
+  },
+  "potentials": {
+    "u_a": [
+      {
+        "kernel": "a_from_a",
+        "from": "a",
+        "weight": 0.938445
+      },
+      {
+        "kernel": "a_from_b",
+        "from": "b",
+        "weight": 1.0
+      },
+      {
+        "kernel": "a_from_c",
+        "from": "c",
+        "weight": 0.296296
+      }
+    ],
+    "u_b": [
+      {
+        "kernel": "b_from_a",
+        "from": "a",
+        "weight": -0.292296
+      },
+      {
+        "kernel": "b_from_b",
+        "from": "b",
+        "weight": 0.676667
+      },
+      {
+        "kernel": "b_from_c",
+        "from": "c",
+        "weight": 1.0
+      }
+    ],
+    "u_c": [
+      {
+        "kernel": "c_from_a",
+        "from": "a",
+        "weight": 1.0
+      },
+      {
+        "kernel": "c_from_b",
+        "from": "b",
+        "weight": -0.666667
+      },
+      {
+        "kernel": "c_from_c",
+        "from": "c",
+        "weight": 0.676667
+      }
+    ]
+  },
+  "params": {
+    "mu_a": 0.0666055,
+    "sigma_a": 0.0310952,
+    "mu_b": 0.0883845,
+    "sigma_b": 0.022845,
+    "mu_c": 0.106,
+    "sigma_c": 0.0248847
+  },
+  "growth": {
+    "a": "bump(u_a, mu_a, sigma_a)",
+    "b": "bump(u_b, mu_b, sigma_b)",
+    "c": "bump(u_c, mu_c, sigma_c)"
+  },
+  "init": {
+    "type": "patches",
+    "seed": 1,
+    "count": 12,
+    "radius": [
+      14,
+      40
+    ]
+  }
+}

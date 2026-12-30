@@ -1,0 +1,170 @@
+using System.Diagnostics;
+using System.Reflection;
+using KernelAutomata.Core.Analysis;
+using KernelAutomata.Core.Gpu;
+using KernelAutomata.Core.Model;
+using KernelAutomata.Core.Output;
+using KernelAutomata.Core.Recipes;
+
+namespace KernelAutomata.Cli;
+
+/// <summary>ka run: simulates one recipe and records what happens.</summary>
+public static class RunCommand
+{
+    public const string Help = """
+        ka run <recipe.json> [options]
+
+          --steps N           steps to simulate (default 5000)
+          --scale S           pixels per world unit; larger is sharper, not a bigger world (default 1)
+          --seed N            replaces init.seed
+          --set path=value    replaces any recipe value, e.g. --set params.mu=0.2 (repeatable)
+          --out DIR           output folder (default runs/<name>-<time>)
+          --metrics-every N   steps between metric rows (default steps / 100)
+          --frames-every N    steps between PNG frames (default: only the last state)
+          --states-every N    steps between saved states (default: only the last state)
+          --force             replace an existing run in the output folder
+        """;
+
+    // states waiting for a worker thread are limited to about this much memory
+    private const long PendingBytes = 1L << 30;
+
+    public static object Run(Arguments args, CancellationToken cancel)
+    {
+        string recipePath = args.Positional(0, "recipe file");
+        long steps = args.Integer("steps", 1) ?? 5000;
+        double scale = args.Number("scale") ?? 1;
+        long? seed = args.Integer("seed", 0);
+        string[] overrides = args.All("set");
+        string? outPath = args.Text("out");
+        long metricsEvery = args.Integer("metrics-every", 1) ?? Math.Max(1, steps / 100);
+        long framesEvery = args.Integer("frames-every", 1) ?? steps;
+        long statesEvery = args.Integer("states-every", 1) ?? steps;
+        bool force = args.Flag("force");
+        args.RejectUnknown(1);
+
+        if (!File.Exists(recipePath))
+            throw new UsageException($"recipe '{recipePath}' does not exist");
+        if (seed != null)
+            overrides = [.. overrides, $"init.seed={seed}"];
+
+        var total = Stopwatch.StartNew();
+        var recipe = RecipeFile.Load(recipePath, overrides);
+        var model = new SimulationModel(recipe, scale);
+        foreach (string warning in model.Warnings)
+            Console.Error.WriteLine($"warning: {warning}");
+
+        using var gpu = new GpuContext();
+        using var engine = Engine.Create(gpu, model);
+        var folder = new RunFolder(outPath ?? Path.Combine("runs", $"{recipe.Name}-{DateTime.Now:yyyyMMdd-HHmmss}"), force);
+        File.WriteAllText(folder.PathOf("recipe.json"), RecipeFile.ToJson(recipe));
+        Console.Error.WriteLine($"{recipe.Name}: {model.Width} x {model.Height}, {recipe.Channels.Length} channels, {steps} steps on {gpu.Name}");
+
+        int channels = recipe.Channels.Length, width = model.Width, height = model.Height;
+        long stateBytes = (long)channels * width * height * sizeof(float);
+        var background = new BackgroundWriter((int)Math.Clamp(PendingBytes / (2 * stateBytes), 2, 2 * Environment.ProcessorCount));
+        var rows = new Queue<Task<Metrics>>();
+        Metrics? last = null;
+        using var csv = new StreamWriter(folder.PathOf("metrics.csv"));
+        csv.WriteLine(Metrics.CsvHeader(recipe.Channels));
+
+        var simulating = new Stopwatch();
+        long step = 0;
+        Record(0, engine.ReadState(), null);
+        while (step < steps && !cancel.IsCancellationRequested && last?.IsValid != false)
+        {
+            long next = new[] { NextMultiple(metricsEvery), NextMultiple(framesEvery), NextMultiple(statesEvery), steps }.Min();
+            bool measure = next % metricsEvery == 0 || next == steps;
+            float[]? previous = null;
+            simulating.Start();
+            if (measure)
+            {
+                engine.Step((int)(next - 1 - step)); // activity compares two consecutive steps
+                simulating.Stop();
+                previous = engine.ReadState();
+                simulating.Start();
+                step = next - 1;
+            }
+            engine.Step((int)(next - step));
+            simulating.Stop();
+            step = next;
+            Record(step, engine.ReadState(), previous);
+            WriteFinishedRows(false);
+        }
+        if (cancel.IsCancellationRequested && step < steps)
+            Record(step, engine.ReadState(), null);
+        WriteFinishedRows(true);
+        background.Finish();
+
+        bool interrupted = step < steps && last!.IsValid;
+        string? error = last!.IsValid ? null : $"the state became invalid (not a number) at or before step {last.Step}";
+        string outcome = interrupted ? "interrupted" : Outcome.Classify(last!);
+        var summary = new
+        {
+            command = "run",
+            ok = error == null,
+            error,
+            recipe = recipe.Name,
+            @out = folder.Root,
+            outcome,
+            steps = step,
+            seed = recipe.Init.Seed,
+            scale,
+            size = new[] { width, height },
+            stepsPerSecond = Math.Round(step / simulating.Elapsed.TotalSeconds, 1),
+            seconds = Math.Round(total.Elapsed.TotalSeconds, 2),
+            last = last.IsValid ? new
+            {
+                mass = Round(last.Mass),
+                activity = double.IsNaN(last.Activity) ? (double?)null : Round(last.Activity),
+                occupied = Round(last.Occupied),
+                blobs = last.Blobs,
+                medianArea = Round(last.MedianArea),
+                complexity = Round(last.Complexity),
+            } : null,
+            warnings = model.Warnings,
+            gpu = gpu.Name,
+            driver = gpu.DriverVersion,
+            version = Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion,
+        };
+        folder.WriteSummary(summary);
+        return error == null ? summary : throw new RunFailedException(error, summary);
+
+        long NextMultiple(long every) => (step / every + 1) * every;
+
+        void Record(long at, float[] state, float[]? previous)
+        {
+            bool first = at == 0, final = at == steps || cancel.IsCancellationRequested;
+            if (first || previous != null || final)
+                rows.Enqueue(background.Run(() => Metrics.Measure(at, state, previous, channels, width, height, scale, recipe.World.Dt)));
+            if (at % framesEvery == 0 && (!first || framesEvery < steps) || final)
+            {
+                string path = folder.Numbered("frames", at, "png");
+                background.Run(() => Png.Write(path, width, height, Colorizer.ToRgb(state, channels, width, height)));
+            }
+            if (at % statesEvery == 0 && (!first || statesEvery < steps) || final)
+            {
+                string path = folder.Numbered("states", at, "npz");
+                background.Run(() => Npz.Write(path, state, channels, width, height));
+            }
+        }
+
+        // rows are measured in parallel but written in order
+        void WriteFinishedRows(bool wait)
+        {
+            while (rows.TryPeek(out var row) && (wait || row.IsCompleted))
+            {
+                last = rows.Dequeue().GetAwaiter().GetResult();
+                csv.WriteLine(last.ToCsv());
+            }
+            csv.Flush();
+        }
+    }
+
+    private static double Round(double v) => double.Parse(v.ToString("G4"));
+}
+
+/// <summary>The run finished badly, but there is a summary to report.</summary>
+public sealed class RunFailedException(string message, object summary) : Exception(message)
+{
+    public object Summary { get; } = summary;
+}
