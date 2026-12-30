@@ -68,6 +68,38 @@ public class AnalysisTests
     }
 
     [Test]
+    public void NetAroundTheWorldHasHoles()
+    {
+        var net = Find((x, y) => x % 16 < 6 || y % 16 < 6, 64, 64).Single();
+        Assert.That(net.Spans);
+        Assert.That((net.Holes, net.Meshes), Is.EqualTo((15, 0))); // 16 empty areas, one of which counts as the outside
+        Assert.That(net.Stretch, Is.GreaterThan(4));
+
+        var thin = Find((x, y) => x % 32 < 4 || y % 32 < 4, 128, 128).Single();
+        Assert.That((thin.Holes, thin.Meshes), Is.EqualTo((15, 15)));
+    }
+
+    [Test]
+    public void BeadsOfAWormAreNoMeshes()
+    {
+        var worm = Find((x, y) => x is >= 10 and < 110 && y is >= 20 and < 32 && !(x % 10 is >= 3 and < 8 && y is >= 23 and < 28), 128, 64).Single();
+        Assert.That((worm.Holes, worm.Meshes), Is.EqualTo((10, 0)));
+        Assert.That(worm.Stretch, Is.EqualTo(1.85).Within(0.01));
+    }
+
+    [TestCase(1, 1, 0, 3, 2.8, 0, "gliders")]
+    [TestCase(1, 1, 0, 6, 0.6, -50, "gliders")] // circling
+    [TestCase(1, 1, 0, 0.02, 0.01, 0, "resting")]
+    [TestCase(1.4, 1, 0, 3, 0.3, 0, "restless")]
+    [TestCase(1.5, 1, 2, 2, 0.9, 0, "dividing")]
+    [TestCase(2.5, 1, 0, 3.5, 0.3, 0, "worms")]
+    [TestCase(40, 2, 0.6, 0, 0, 0, "worms")]
+    [TestCase(700, 90, 0, 0, 0, 0, "net")]
+    [TestCase(0, 0, 0, 0, 0, 0, "none")]
+    public void NamesTheBehaviour(double stretch, double meshes, double divisions, double speed, double drift, double turning, string expected) =>
+        Assert.That(Behaviour.Classify(stretch, meshes, divisions, new Motion(speed, drift, turning)), Is.EqualTo(expected));
+
+    [Test]
     public void PiecesWithANarrowGapBelongTogether()
     {
         Assert.That(Find((x, y) => y is >= 5 and < 15 && x is >= 10 and < 30 and not 20), Has.Count.EqualTo(1));

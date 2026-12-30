@@ -10,7 +10,7 @@ namespace KernelAutomata.Core.Analysis;
 /// <param name="Complexity">Compressed bytes per cell; low for empty, uniform and regular states.</param>
 public sealed record Metrics(
     long Step, double Mass, double[] ChannelMass, double Activity, double Occupied, int Blobs,
-    double Area, double Elongation, double Stretch, double Holes, double Largest, double Complexity)
+    double Area, double Elongation, double Stretch, double Holes, double Meshes, double Largest, double Complexity)
 {
     public bool IsValid => double.IsFinite(Mass);
 
@@ -35,26 +35,26 @@ public sealed record Metrics(
         double sum = channelMass.Sum();
         for (int c = 0; c < channels; c++) channelMass[c] /= cells;
         if (!double.IsFinite(sum))
-            return new Metrics(step, double.NaN, channelMass, double.NaN, 0, 0, 0, 0, 0, 0, 0, 0);
+            return new Metrics(step, double.NaN, channelMass, double.NaN, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
         var matter = Array.ConvertAll(total, v => (byte)(Math.Min(v, 1) * 255 + 0.5f));
         var blobs = BlobFinder.Find(matter, 0, width, height, scale).Blobs;
-        double Typical(Func<Blob, double> value) => Median(blobs.Select(b => (value(b), (double)b.Area)));
+        var shape = Shape.Typical(blobs, scale);
         return new Metrics(
             step, sum / cells, channelMass,
             previous == null ? double.NaN : sum > 0 ? change / dt / sum : 0,
             matter.Count(m => m > BlobFinder.Threshold) / (double)cells,
             blobs.Count,
-            Typical(b => b.Area / (scale * scale)), Typical(b => b.Elongation), Typical(b => b.Stretch), Typical(b => b.Holes),
+            shape.Area, shape.Elongation, shape.Stretch, shape.Holes, shape.Meshes,
             blobs.Count == 0 ? 0 : blobs.Max(b => b.Area) / (double)cells,
             CompressedSize(state, channels, width, height, scale));
     }
 
     public static string CsvHeader(IEnumerable<string> channels) =>
         string.Join(',', ["step", "mass", .. channels.Select(c => "mass_" + c),
-            "activity", "occupied", "blobs", "area", "elongation", "stretch", "holes", "largest", "complexity"]);
+            "activity", "occupied", "blobs", "area", "elongation", "stretch", "holes", "meshes", "largest", "complexity"]);
 
-    public string ToCsv() => Csv.Row([Step, Mass, .. ChannelMass, Activity, Occupied, Blobs, Area, Elongation, Stretch, Holes, Largest, Complexity]);
+    public string ToCsv() => Csv.Row([Step, Mass, .. ChannelMass, Activity, Occupied, Blobs, Area, Elongation, Stretch, Holes, Meshes, Largest, Complexity]);
 
     /// <summary>The value in the middle when every item counts as much as its weight, so that specks hardly matter.</summary>
     public static double Median(IEnumerable<(double Value, double Weight)> items)
@@ -80,6 +80,23 @@ public sealed record Metrics(
         using (var deflate = new DeflateStream(counter, CompressionLevel.Optimal, true))
             deflate.Write(bytes);
         return counter.Length / (double)(w * h);
+    }
+}
+
+/// <summary>The shape of a typical creature: medians in which large creatures count more.</summary>
+public readonly record struct Shape(double Area, double Elongation, double Stretch, double Holes, double Meshes)
+{
+    public static Shape Typical(IReadOnlyList<Blob> blobs, double scale)
+    {
+        double Middle(Func<Blob, double> value) => Metrics.Median(blobs.Select(b => (value(b), (double)b.Area)));
+        return new Shape(Middle(b => b.Area / (scale * scale)), Middle(b => b.Elongation), Middle(b => b.Stretch), Middle(b => b.Holes), Middle(b => b.Meshes));
+    }
+
+    /// <summary>The shape in the middle of many moments; every moment counts the same.</summary>
+    public static Shape OverTime(IReadOnlyList<Shape> moments)
+    {
+        double Middle(Func<Shape, double> value) => Metrics.Median(moments.Select(s => (value(s), 1.0)));
+        return new Shape(Middle(s => s.Area), Middle(s => s.Elongation), Middle(s => s.Stretch), Middle(s => s.Holes), Middle(s => s.Meshes));
     }
 }
 

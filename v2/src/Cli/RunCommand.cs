@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using System.Reflection;
 using KernelAutomata.Core.Analysis;
-using KernelAutomata.Core.Expressions;
 using KernelAutomata.Core.Gpu;
 using KernelAutomata.Core.Model;
 using KernelAutomata.Core.Output;
@@ -39,35 +38,27 @@ public static class RunCommand
     {
         string recipePath = args.Positional(0, "recipe file");
         long steps = args.Integer("steps", 1) ?? 5000;
-        double scale = args.Number("scale") ?? 1;
-        long? seed = args.Integer("seed", 0);
-        string[] overrides = args.All("set");
+        var start = StartOptions.Read(args, recipePath);
         string? outPath = args.Text("out");
         long metricsEvery = args.Integer("metrics-every", 1) ?? Math.Max(1, steps / 100);
         long framesEvery = args.Integer("frames-every", 1) ?? steps;
         long statesEvery = args.Integer("states-every", 1) ?? steps;
         long? trackOption = args.Integer("track-every", 0);
-        string[]? watch = args.Text("watch")?.Split(',');
         var palette = PaletteOption.Read(args);
         bool force = args.Flag("force");
         args.RejectUnknown(1);
 
-        if (!File.Exists(recipePath))
-            throw new UsageException($"recipe '{recipePath}' does not exist");
-        if (seed != null)
-            overrides = [.. overrides, $"init.seed={seed}"];
-
         var total = Stopwatch.StartNew();
-        var recipe = RecipeFile.Load(recipePath, overrides);
+        var recipe = start.Load();
+        double scale = start.Scale;
         var model = new SimulationModel(recipe, scale);
-        int[] watched = [.. (watch ?? recipe.Channels).Select(name => Array.IndexOf(recipe.Channels, name) is var c and >= 0 ? c
-            : throw new UsageException(Suggestions.Unknown("channel", name, recipe.Channels)))];
+        int[] watched = start.Watched(recipe) ?? [.. Enumerable.Range(0, recipe.Channels.Length)];
         foreach (string warning in model.Warnings)
             Console.Error.WriteLine($"warning: {warning}");
 
         using var gpu = new GpuContext();
         using var engine = Engine.Create(gpu, model);
-        var folder = new RunFolder(outPath ?? Path.Combine("runs", $"{recipe.Name}-{DateTime.Now:yyyyMMdd-HHmmss}"), force);
+        var folder = RunFolder.Create(outPath, recipe.Name, force);
         folder.WriteSummary(new { command = "run", ok = false, recipe = recipe.Name, outcome = "running" }); // replaced at the end
         File.WriteAllText(folder.PathOf("recipe.json"), RecipeFile.ToJson(recipe));
         Console.Error.WriteLine($"{recipe.Name}: {model.Width} x {model.Height}, {recipe.Channels.Length} channels, {steps} steps on {gpu.Name}");
@@ -143,10 +134,11 @@ public static class RunCommand
             recipe = recipe.Name,
             @out = folder.Root,
             outcome,
+            behaviour = observations.Behaviour,
             steps = step,
             seed = recipe.Init.Seed,
             scale,
-            watch,
+            watch = start.Watch,
             size = new[] { width, height },
             stepsPerSecond = Math.Round(step / simulating.Elapsed.TotalSeconds, 1),
             seconds = Math.Round(total.Elapsed.TotalSeconds, 2),
@@ -158,6 +150,7 @@ public static class RunCommand
                 blobs = last.Blobs,
                 area = Round(last.Area),
                 stretch = Round(last.Stretch),
+                meshes = last.Meshes,
                 complexity = Round(last.Complexity),
             } : null,
             creatures = observations.Population is Population p ? new

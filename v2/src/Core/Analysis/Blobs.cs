@@ -6,8 +6,9 @@ namespace KernelAutomata.Core.Analysis;
 /// Outline² / (4π area): 1 for a disc, growing with length / width, also for curled worms. Holes are filled first.
 /// </param>
 /// <param name="Holes">Enclosed empty areas: 1 for a ring or a cell with an empty middle.</param>
+/// <param name="Meshes">Holes much wider than the strands around them: many in a net, none in the beads of a worm.</param>
 /// <param name="Spans">Reaches around the whole world, so it has no meaningful position.</param>
-public sealed record Blob(double X, double Y, int Area, double Elongation, double Stretch, int Holes, bool Spans);
+public sealed record Blob(double X, double Y, int Area, double Elongation, double Stretch, int Holes, int Meshes, bool Spans);
 
 /// <param name="Labels">For every pixel 0 (empty) or the index of its blob plus 1.</param>
 public sealed record BlobMap(int[] Labels, IReadOnlyList<Blob> Blobs);
@@ -25,6 +26,12 @@ public static class BlobFinder
     public const double MinimumArea = 12;
 
     private const double MinimumHole = 4;
+
+    /// <summary>A hole this many times wider than the strands around it is a mesh.</summary>
+    private const double MeshWidth = 3;
+
+    /// <summary>Counting pixel edges makes a curve longer by 4/π on average over all directions.</summary>
+    private const double EdgeLength = Math.PI / 4;
 
     /// <param name="matter">One byte per pixel; the world starts at the offset.</param>
     public static BlobMap Find(byte[] matter, int offset, int width, int height, double scale)
@@ -87,22 +94,60 @@ public static class BlobFinder
 
             double cx = mx / mass, cy = my / mass;
             bool spans = maxX - minX >= width - 1 || maxY - minY >= height - 1;
-            var (stretch, holes) = spans ? (OpenStretch(cells), 0) : Outline(cells, minX, minY, maxX - minX + 1, maxY - minY + 1);
+            var (stretch, holes, meshes) = spans ? OpenOutline(cells) : Outline(cells, minX, minY, maxX - minX + 1, maxY - minY + 1);
             return new Blob(Wrap(cx, width), Wrap(cy, height), area,
-                Elongation(mxx / mass - cx * cx, myy / mass - cy * cy, mxy / mass - cx * cy), stretch, holes, spans);
+                Elongation(mxx / mass - cx * cx, myy / mass - cy * cy, mxy / mass - cx * cy), stretch, holes, meshes, spans);
         }
 
-        // a blob around the whole world has no outside, so holes cannot be told apart
-        double OpenStretch(List<Cell> cells)
+        // a blob around the whole world has no outside: the largest empty area next to it counts as such, the others are holes
+        (double Stretch, int Holes, int Meshes) OpenOutline(List<Cell> cells)
         {
-            var inside = cells.Select(c => c.Y * width + c.X).ToHashSet();
-            int edges = cells.Sum(c =>
-                (inside.Contains(c.Y * width + (c.X + 1) % width) ? 0 : 1) + (inside.Contains(c.Y * width + (c.X + width - 1) % width) ? 0 : 1)
-                + (inside.Contains((c.Y + 1) % height * width + c.X) ? 0 : 1) + (inside.Contains((c.Y + height - 1) % height * width + c.X) ? 0 : 1));
-            return StretchOf(edges, cells.Count);
+            var taken = new bool[width * height];
+            foreach (var c in cells) taken[c.Y * width + c.X] = true;
+            int edges = 0;
+            foreach (var c in cells)
+            {
+                int row = c.Y * width, above = (c.Y + height - 1) % height * width, below = (c.Y + 1) % height * width;
+                edges += (taken[row + (c.X + 1) % width] ? 0 : 1) + (taken[row + (c.X + width - 1) % width] ? 0 : 1)
+                    + (taken[above + c.X] ? 0 : 1) + (taken[below + c.X] ? 0 : 1);
+            }
+
+            var empty = new List<int>();
+            var stack = new Stack<int>();
+            for (int start = 0; start < taken.Length; start++)
+            {
+                if (taken[start]) continue;
+                int size = 0;
+                Mark(start);
+                while (stack.TryPop(out int i))
+                {
+                    size++;
+                    int x = i % width, row = i - x;
+                    Mark(row + (x + 1) % width);
+                    Mark(row + (x + width - 1) % width);
+                    Mark((i + width) % taken.Length);
+                    Mark((i + taken.Length - width) % taken.Length);
+                }
+                empty.Add(size);
+            }
+            if (empty.Count > 0) empty.Remove(empty.Max());
+            return Summary(edges, edges, cells.Count, cells.Count, empty);
+
+            void Mark(int i)
+            {
+                if (taken[i]) return;
+                taken[i] = true;
+                stack.Push(i);
+            }
         }
 
-        (double Stretch, int Holes) Outline(List<Cell> cells, int left, int top, int w, int h)
+        (double Stretch, int Holes, int Meshes) Summary(int outerEdges, int allEdges, int filledArea, int area, List<int> holes)
+        {
+            double strand = 2 * area / (allEdges * EdgeLength), mesh = MeshWidth * strand;
+            return (StretchOf(outerEdges, filledArea), holes.Count(h => h >= minimumHole), holes.Count(h => h >= minimumHole && h > mesh * mesh));
+        }
+
+        (double Stretch, int Holes, int Meshes) Outline(List<Cell> cells, int left, int top, int w, int h)
         {
             const byte Empty = 0, Inside = 1, Outside = 2, Hole = 3;
             int stride = w + 2, size = stride * (h + 2); // with an empty frame, so the outside is connected
@@ -111,15 +156,19 @@ public static class BlobFinder
                 grid[(c.Y + c.ShiftY - top + 1) * stride + c.X + c.ShiftX - left + 1] = Inside;
 
             var stack = new Stack<int>();
-            int outside = Flood(0, Outside), edges = 0, holes = 0;
+            int outside = Flood(0, Outside), edges = 0, inner = 0;
+            var holes = new List<int>();
             for (int i = 0; i < size; i++)
             {
-                if (grid[i] == Empty && Flood(i, Hole) >= minimumHole) holes++;
+                if (grid[i] == Empty) holes.Add(Flood(i, Hole));
                 if (grid[i] == Outside) continue;
                 edges += (grid[i - 1] == Outside ? 1 : 0) + (grid[i + 1] == Outside ? 1 : 0)
                     + (grid[i - stride] == Outside ? 1 : 0) + (grid[i + stride] == Outside ? 1 : 0);
             }
-            return (StretchOf(edges, size - outside), holes);
+            foreach (int i in Enumerable.Range(0, size).Where(i => grid[i] == Hole))
+                inner += (grid[i - 1] == Inside ? 1 : 0) + (grid[i + 1] == Inside ? 1 : 0)
+                    + (grid[i - stride] == Inside ? 1 : 0) + (grid[i + stride] == Inside ? 1 : 0);
+            return Summary(edges, edges + inner, size - outside, cells.Count, holes);
 
             int Flood(int from, byte mark)
             {
@@ -146,10 +195,9 @@ public static class BlobFinder
         }
     }
 
-    /// <summary>Counting pixel edges makes a curve longer by 4/π on average over all directions.</summary>
     private static double StretchOf(int edges, int area)
     {
-        double outline = edges * Math.PI / 4;
+        double outline = edges * EdgeLength;
         return outline * outline / (4 * Math.PI * area);
     }
 

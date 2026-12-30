@@ -1,3 +1,5 @@
+using KernelAutomata.Core;
+using KernelAutomata.Core.Analysis;
 using KernelAutomata.Core.Diagnostics;
 using KernelAutomata.Core.Gpu;
 using KernelAutomata.Core.Model;
@@ -43,6 +45,37 @@ public class GpuTests
             Assert.That(both[cells + i], Is.EqualTo(Math.Min(second[i] + second[cells + i], 1) * 255).Within(0.51));
             Assert.That(onlyB[i], Is.EqualTo(first[cells + i] * 255).Within(0.51));
         }
+    }
+
+    [Test]
+    public void MetricsTellKindsOfCreaturesApart()
+    {
+        (string Recipe, int Seed, string Expected)[] worlds =
+        [
+            ("from-v1/hoppers", 31, "gliders"), ("from-v1/hoppers2", 31, "gliders"), ("from-v1/swirls", 31, "gliders"),
+            ("from-v1/mitosis", 31, "dividing"), ("from-v1/mitosis2", 31, "dividing"),
+            ("from-v1/worms-2", 31, "worms"), ("from-v1/worms-bugs", 31, "worms"),
+        ];
+        var models = worlds.Select(w => new SimulationModel(
+            RecipeFile.Load(Path.Combine(TestRecipes.Folder(), w.Recipe + ".json"), [$"init.seed={w.Seed}"]))).ToArray();
+        var found = new Batch(gpu, 4).Run(models, 2000).ToDictionary(r => r.Index, r => Behaviour.Of(r.Result));
+        Assert.That(worlds.Select((_, i) => found[i]), Is.EqualTo(worlds.Select(w => w.Expected)));
+    }
+
+    [Test]
+    public void WorldsInABatchRunAsIfAlone()
+    {
+        string[][] variants = [[], ["params.mu=0.18"], ["world.dt=0.05"], ["kernels.ring.skew={\"angle\":0,\"amount\":0.5}"], ["init.seed=8"]];
+        var models = variants.Select(v => new SimulationModel(RecipeFile.Parse(TestRecipes.Minimal, v))).ToArray();
+        var results = new Batch(gpu, 4).Run(models, 25).ToDictionary(r => r.Index, r => r.Result);
+        Assert.That(results.Keys, Is.EquivalentTo(Enumerable.Range(0, models.Length))); // the skewed one needs its own engine
+        for (int i = 0; i < models.Length; i++)
+        {
+            using var alone = Engine.Create(gpu, models[i]);
+            alone.Step(25);
+            Assert.That(results[i].State, Is.EqualTo(alone.ReadState()), $"world {i}");
+        }
+        Assert.That(results.Values.Select(r => r.State.Sum()), Is.Unique);
     }
 
     [Test]

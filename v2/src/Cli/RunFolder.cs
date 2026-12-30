@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 
 namespace KernelAutomata.Cli;
 
-/// <summary>The output folder of one run.</summary>
+/// <summary>The output folder of one run or sweep.</summary>
 public sealed class RunFolder
 {
     public const string Marker = "run.json";
@@ -31,6 +31,10 @@ public sealed class RunFolder
         Directory.CreateDirectory(Root);
     }
 
+    /// <param name="path">Default: a new folder under "runs" with the name and the time.</param>
+    public static RunFolder Create(string? path, string name, bool force) =>
+        new(path ?? Path.Combine("runs", $"{name}-{DateTime.Now:yyyyMMdd-HHmmss}"), force);
+
     public string Root { get; }
 
     public string PathOf(string name) => Path.Combine(Root, name);
@@ -48,7 +52,7 @@ public sealed class RunFolder
     // only what a run creates; anything else in the folder belongs to the user
     private void RemovePreviousRun()
     {
-        foreach (string name in new[] { Marker, "recipe.json", "metrics.csv", "creatures.csv", "tracks.csv", "sheet.png" })
+        foreach (string name in new[] { Marker, "recipe.json", "metrics.csv", "creatures.csv", "tracks.csv", "sweep.csv", "sheet.png" })
             File.Delete(PathOf(name));
         foreach (var (folder, extension) in new[] { ("frames", "png"), ("states", "npz") })
         {

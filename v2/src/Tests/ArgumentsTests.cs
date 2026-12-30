@@ -33,4 +33,22 @@ public class ArgumentsTests
         Assert.That(() => typo.RejectUnknown(1), Throws.TypeOf<UsageException>().With.Message.Contains("'b'"));
         Assert.That(() => typo.RejectUnknown(2), Throws.TypeOf<UsageException>().With.Message.Contains("--steps"));
     }
+
+    [TestCase("params.mu=0.1:0.2:3", "params.mu", "0.1|0.15|0.2")]
+    [TestCase("params.kappa=-1:1:3", "params.kappa", "-1|0|1")]
+    [TestCase("world.dt=0.05,0.1", "world.dt", "0.05|0.1")]
+    [TestCase("growth.a=bump(u, mu, 1),0.5 - a", "growth.a", "bump(u, mu, 1)|0.5 - a")]
+    [TestCase("init.radius=[3,5],[4,9]", "init.radius", "[3,5]|[4,9]")]
+    public void ReadsSweepAxes(string text, string path, string values)
+    {
+        var axis = SweepAxis.Parse("x", text);
+        Assert.That((axis.Path, string.Join('|', axis.Values)), Is.EqualTo((path, values)));
+    }
+
+    [TestCase("params.mu")]
+    [TestCase("params.mu=")]
+    [TestCase("params.mu=0.1:0.2:1")]
+    [TestCase("params.mu=0.1:x:4")]
+    public void RejectsBadSweepAxes(string text) =>
+        Assert.That(() => SweepAxis.Parse("x", text), Throws.TypeOf<UsageException>());
 }

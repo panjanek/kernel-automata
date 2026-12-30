@@ -12,9 +12,13 @@ public sealed class Observations(BackgroundWriter background, TextWriter csv, Cr
 
     private readonly Queue<(Task Ready, Action Use)> waiting = new();
 
+    private readonly List<(Metrics Metrics, Population Population)> rows = [];
+
     public Metrics? Last { get; private set; }
 
     public Population? Population { get; private set; }
+
+    public string? Behaviour => tracker == null ? null : Core.Analysis.Behaviour.Of(rows);
 
     public void Track(long step, Func<BlobMap> find)
     {
@@ -29,6 +33,7 @@ public sealed class Observations(BackgroundWriter background, TextWriter csv, Cr
         {
             Last = metrics.GetAwaiter().GetResult();
             Population = tracker == null ? null : Population.Of(tracker, dt);
+            if (Population != null) rows.Add((Last, Population));
             csv.WriteLine(tracker == null ? Last.ToCsv() : $"{Last.ToCsv()},{Population!.ToCsv()}");
             csv.Flush();
         }));
