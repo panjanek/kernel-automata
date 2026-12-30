@@ -12,19 +12,21 @@ from pathlib import Path
 import numpy as np
 
 
-def kernel_components(spec, size):
-    """Weight of the matter at every offset; two components (x and y) for angular kernels."""
+def kernel_components(spec, size, dimensions):
+    """Weight of the matter at every offset; one component per axis (x, y and z) for angular kernels."""
     axis = (np.arange(size) + size // 2) % size - size // 2
-    dy, dx = np.meshgrid(axis, axis, indexing="ij")
-    r = np.hypot(dx, dy)
-    total = np.zeros((size, size))
+    offsets = np.meshgrid(*[axis] * dimensions, indexing="ij")[::-1]  # x first
+    r = np.sqrt(sum(d * d for d in offsets))
+    total = np.zeros(r.shape)
     for ring in spec["rings"]:
         inner, outer = ring.get("innerSlope", 1), ring.get("outerSlope", 1)
         cutoff = ring.get("cutoff") or ring["r"] + 4 * ring["width"] / np.sqrt(outer)
         z = (r - ring["r"]) / ring["width"]
         shape = np.where(r <= cutoff, np.exp(-0.5 * z * z * np.where(z < 0, inner, outer)), 0)
         total += shape / shape.sum() * ring.get("weight", 1)
-    towards = np.arctan2(-dy, -dx)  # from a cell to the matter it looks at
+    if dimensions == 3:
+        return [total * -d / np.maximum(r, 1) for d in offsets] if spec.get("angular") else [total]
+    towards = np.arctan2(-offsets[1], -offsets[0])  # from a cell to the matter it looks at
     if spec.get("angular"):
         total[0, 0] = 0
         return [total * np.cos(spec["angular"] * towards), total * np.sin(spec["angular"] * towards)]
@@ -45,40 +47,41 @@ def formula(text, known):
     return compile(text.replace("^", "**"), "growth", "eval")
 
 
-def start(recipe, size):
+def start(recipe, size, dimensions):
     patch, channels = recipe["init"]["patch"], len(recipe["channels"])
-    w, h = patch["size"]
-    values = np.frombuffer(zlib.decompress(base64.b64decode(patch["data"]), -15), np.uint8).reshape(channels, h, w) / 255
-    state = np.zeros((channels, size, size), np.float32)
-    top, left = size // 2 - h // 2, size // 2 - w // 2
-    state[:, top:top + h, left:left + w] = values
+    sides = patch["size"][::-1]  # rows before columns
+    values = np.frombuffer(zlib.decompress(base64.b64decode(patch["data"]), -15), np.uint8).reshape(channels, *sides) / 255
+    state = np.zeros((channels, *[size] * dimensions), np.float32)
+    state[(slice(None), *[slice(size // 2 - s // 2, size // 2 - s // 2 + s) for s in sides])] = values
     return state
 
 
 def play(path, time):
     recipe = json.loads(Path(path).read_text(encoding="utf-8"))
     size, dt, names = recipe["world"]["size"][0], recipe["world"]["dt"], recipe["channels"]
+    dimensions = len(recipe["world"]["size"])
+    axes = tuple(range(-dimensions, 0))
     spectra = {}  # potential -> component -> channel -> spectrum
     for name, terms in recipe["potentials"].items():
         for term in terms:
-            for c, component in enumerate(kernel_components(recipe["kernels"][term["kernel"]], size)):
+            for c, component in enumerate(kernel_components(recipe["kernels"][term["kernel"]], size, dimensions)):
                 into = spectra.setdefault(name, {}).setdefault(c, {})
-                into[term["from"]] = into.get(term["from"], 0) + np.fft.rfft2(component * term.get("weight", 1)).astype(np.complex64)
+                into[term["from"]] = into.get(term["from"], 0) + np.fft.rfftn(component * term.get("weight", 1)).astype(np.complex64)
     functions = {
         "bump": lambda x, mu, sigma: 2 * np.exp(-((x - mu) ** 2) / (2 * sigma * sigma)) - 1,
-        "cross": lambda v, w: v[0] * w[1] - v[1] * w[0], "dot": lambda v, w: v[0] * w[0] + v[1] * w[1],
-        "length": lambda v: np.hypot(*v), "__builtins__": {},
+        "cross": lambda v, w: np.cross(v, w, axis=0) if dimensions == 3 else v[0] * w[1] - v[1] * w[0],
+        "dot": lambda v, w: sum(a * b for a, b in zip(v, w)), "length": lambda v: np.sqrt(sum(a * a for a in v)), "__builtins__": {},
     }
     known = {*functions, *names, *recipe["potentials"], *recipe.get("params", {})} - {"__builtins__"}
     growth = [formula(recipe["growth"][n], known) for n in names]
-    state = start(recipe, size)
+    state = start(recipe, size, dimensions)
     area = lambda: int((state.sum(0) > 0.1).sum())
     areas, centers = [area()], []
     for step in range(1, round(time / dt) + 1):
-        seen = {n: np.fft.rfft2(state[c]) for c, n in enumerate(names)}
+        seen = {n: np.fft.rfftn(state[c]) for c, n in enumerate(names)}
         values = {**functions, **recipe.get("params", {}), **dict(zip(names, state))}
         for name, components in spectra.items():
-            parts = [np.fft.irfft2(sum(k * seen[n] for n, k in components[c].items()), (size, size)) for c in sorted(components)]
+            parts = [np.fft.irfftn(sum(k * seen[n] for n, k in components[c].items()), [size] * dimensions, axes) for c in sorted(components)]
             values[name] = parts if len(parts) > 1 else parts[0]
         before = state
         state = np.stack([np.clip(state[c] + dt * eval(growth[c], values), 0, 1) for c in range(len(names))]).astype(np.float32)
@@ -86,10 +89,10 @@ def play(path, time):
             areas.append(area())
             mass = state.sum(0) ** 2  # position on a ring: the angle of the mean
             wave = np.exp(2j * np.pi * np.arange(size) / size)
-            centers.append([np.angle((mass.sum(axis) * wave).sum()) * size / (2 * np.pi) for axis in (0, 1)])
+            centers.append([np.angle((mass.sum(tuple(a for a in axes if a != axis)) * wave).sum()) * size / (2 * np.pi) for axis in axes])
     moves = np.diff(np.array(centers), axis=0)
     moves -= size * np.round(moves / size)
-    speed = float(np.median(np.hypot(*moves[len(moves) // 2:].T)))
+    speed = float(np.median(np.linalg.norm(moves[len(moves) // 2:], axis=1)))
     activity = float(np.abs(state - before).sum() / dt / max(state.sum(), 1e-9))
     return Path(path).stem, areas[0], areas[len(areas) // 2], areas[-1], round(speed, 3), round(activity, 3)
 

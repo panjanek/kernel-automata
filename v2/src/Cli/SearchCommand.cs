@@ -20,8 +20,9 @@ public static class SearchCommand
           creatures/*.json, sheet.png, archive.csv and experiments.csv after every round; Ctrl+C keeps all of them.
           Give a creatures folder of an earlier search to continue from there.
 
-          --as-given          try the given recipes as they are, with their own starts, and make no new ones. Only this
-                              way takes recipes for worlds with three dimensions so far
+          --volume            search in worlds with three dimensions. Flat recipes are carried over: shells instead of
+                              rings, and chance looks for growth centres and widths that fit
+          --as-given          try the given recipes as they are, with their own starts, and make no new ones
           --random A,B        also recipes from nothing with this many channels (default 1,2,3 if no recipe is given)
           --flow              recipes from nothing let matter move instead of grow
           --count N           recipes to try (default 1000)
@@ -31,12 +32,12 @@ public static class SearchCommand
           --trials N          repetitions of the survival test (default 6)
           --seed N            another seed tries other recipes (default 1)
           --out DIR           output folder (default runs/search-<time>)
-          {Pictures.ZoomHelp}
+          {Pictures.ZoomHelp}, in volumes 48
         {PaletteOption.Help}
           --force             replace an existing search in the output folder
         """;
 
-    private const int RoundSize = 96, LearnSize = 16, TileSize = 192;
+    private const int RoundSize = 96, VolumeRoundSize = 48, LearnSize = 16, TileSize = 192;
 
     public static object Run(Arguments args, CancellationToken cancel)
     {
@@ -45,13 +46,16 @@ public static class SearchCommand
             : throw new UsageException($"--random must be numbers of channels from 1 to 8, got '{t}'")).ToArray();
         int count = (int)(args.Integer("count", 1) ?? 1000);
         double? minutes = args.Number("minutes");
-        double change = args.Number("change") ?? 0.25, distance = args.Number("distance", orZero: true) ?? 1, zoom = args.Number("zoom") ?? 128;
+        double change = args.Number("change") ?? 0.25, distance = args.Number("distance", orZero: true) ?? 1;
+        double? zoom = args.Number("zoom");
         int trials = (int)(args.Integer("trials", 1) ?? 6);
         long seed = args.Integer("seed", 0) ?? 1;
         string? outPath = args.Text("out");
         var palette = PaletteOption.Read(args);
-        bool force = args.Flag("force"), asGiven = args.Flag("as-given"), flow = args.Flag("flow");
+        bool force = args.Flag("force"), asGiven = args.Flag("as-given"), flow = args.Flag("flow"), volume = args.Flag("volume");
         args.RejectUnknown(paths.Length);
+        if (volume && flow) throw new UsageException("--flow works only in flat worlds so far");
+        if (volume && asGiven) throw new UsageException("--as-given takes flat recipes and volumes as they are, so --volume has no meaning");
 
         var total = Stopwatch.StartNew();
         string[] files = [.. paths.SelectMany(RecipesIn)];
@@ -59,16 +63,17 @@ public static class SearchCommand
         if (asGiven && files.Length == 0) throw new UsageException("--as-given needs recipes");
         if (asGiven && random != null) throw new UsageException("--as-given makes no new recipes, so --random has no meaning");
         var given = files.Select(f => RecipeFile.Load(f)).ToArray();
-        if (!asGiven && given.Any(g => g.World.IsVolume))
+        if (!asGiven)
         {
-            if (paths.FirstOrDefault(p => File.Exists(p) && RecipeFile.Load(p).World.IsVolume) is { } volume)
-                throw new UsageException($"'{volume}' has three dimensions; a search takes such recipes only with --as-given so far");
-            Console.Error.WriteLine($"leaving out {given.Count(g => g.World.IsVolume)} recipes with three dimensions");
-            given = [.. given.Where(g => !g.World.IsVolume)];
-            if (given.Length == 0) throw new UsageException("no recipes are left; a search takes recipes with three dimensions only with --as-given so far");
+            var fitting = given.Where(g => volume ? g.World.IsVolume || Variation.CanBeCarried(g) : !g.World.IsVolume).ToArray();
+            if (fitting.Length < given.Length)
+                Console.Error.WriteLine(volume ? $"leaving out {given.Length - fitting.Length} recipes that cannot be carried into a volume: they need rings, no directions, and growth like bump(u, mu, sigma)"
+                    : $"leaving out {given.Length - fitting.Length} recipes with three dimensions; --volume searches among them");
+            if (files.Length > 0 && fitting.Length == 0) throw new UsageException("no recipes are left");
+            given = fitting;
         }
         if (asGiven) count = given.Length;
-        var plan = new SearchPlan(given, random ?? (given.Length == 0 ? [1, 2, 3] : []), seed, change, distance, trials, flow);
+        var plan = new SearchPlan(given, random ?? (given.Length == 0 ? [1, 2, 3] : []), seed, change, distance, trials, flow, volume);
 
         using var gpu = new GpuContext();
         using var pictures = new Pictures(gpu, palette, VolumeOptions.Default);
@@ -79,15 +84,16 @@ public static class SearchCommand
         folder.WriteSummary(Summary("running"));
 
         bool finished = true;
-        for (int learned = 0; !asGiven && finished && learned < given.Length; learned += LearnSize)
+        int roundSize = volume ? VolumeRoundSize : RoundSize;
+        for (int learned = 0; !asGiven && finished && learned < search.Learnable.Count; learned += LearnSize)
         {
             finished = search.LearnGiven(learned, LearnSize, cancel);
-            if (finished) Console.Error.WriteLine($"{Math.Min(given.Length, learned + LearnSize)} of {given.Length} given recipes, {search.Archive.Count} known creatures, {total.Elapsed.TotalSeconds:0} s");
+            if (finished) Console.Error.WriteLine($"{Math.Min(search.Learnable.Count, learned + LearnSize)} of {search.Learnable.Count} given recipes, {search.Archive.Count} known creatures, {total.Elapsed.TotalSeconds:0} s");
         }
         if (finished) Report();
         while (finished && search.Experiments.Count < count && !(total.Elapsed.TotalMinutes >= minutes))
         {
-            int next = Math.Min(RoundSize, count - search.Experiments.Count);
+            int next = Math.Min(roundSize, count - search.Experiments.Count);
             finished = asGiven ? search.TryGiven(search.Experiments.Count, next, cancel) : search.Round(next, cancel);
             if (finished) Report();
         }
@@ -106,7 +112,7 @@ public static class SearchCommand
             known = search.Archive.Count(a => a.Known),
             kinds = search.Archive.Where(a => !a.Known).GroupBy(a => a.Traits.Kind).OrderBy(g => g.Key).ToDictionary(g => g.Key, g => g.Count()),
             results = search.Experiments.GroupBy(e => e.Result).OrderByDescending(g => g.Count()).ToDictionary(g => g.Key, g => g.Count()),
-            plan = new { given = paths, asGiven, random = plan.RandomChannels, flow, seed, change, distance, trials },
+            plan = new { given = paths, asGiven, random = plan.RandomChannels, flow, volume, seed, change, distance, trials },
             seconds = Math.Round(total.Elapsed.TotalSeconds, 1),
             gpu = gpu.Name,
             driver = gpu.DriverVersion,
@@ -116,7 +122,7 @@ public static class SearchCommand
         {
             foreach (var creature in search.Archive.Where(a => !portraits.ContainsKey(a.Name)))
             {
-                portraits[creature.Name] = pictures.Portrait(creature.Example, zoom, TileSize);
+                portraits[creature.Name] = pictures.Portrait(creature.Example, zoom ?? (creature.Example.Model.Grid.IsFlat ? 128 : 48), TileSize);
                 if (creature.Known) continue;
                 Directory.CreateDirectory(folder.PathOf("creatures"));
                 File.WriteAllText(folder.PathOf($"creatures/{creature.Name}.json"), RecipeFile.ToJson(creature.Recipe));

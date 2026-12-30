@@ -53,6 +53,9 @@ public enum Verdict
 /// <param name="States">Last state of every repetition.</param>
 public sealed record TestedCreature(Recipe Recipe, Verdict Settled, IReadOnlyList<Verdict> Trials, Traits? Traits, IReadOnlyList<BatchResult> States)
 {
+    /// <summary>Which repetitions they were, in rising order; see <see cref="SurvivalTest.Repeat"/>.</summary>
+    public IReadOnlyList<int> Numbers { get; init; } = [];
+
     /// <summary>Largest difference between two repetitions, which shows how exact the traits are.</summary>
     public double Spread { get; init; }
 
@@ -76,15 +79,16 @@ public sealed class SurvivalTest(Batch batch, int trials = 6)
     private const double AngleStep = 67; // no multiple of a right angle, so the pixel grid is met differently every time
 
     /// <summary>A recipe that starts with one copy of the creature in the middle of an empty world.</summary>
+    /// <param name="largest">Largest side of the world in units; default: 1024, and 256 for volumes.</param>
     /// <returns>Null when the creature or its kernels need too large a world.</returns>
-    public static Recipe? Alone(Recipe recipe, Patch patch, double angle = 0, double noise = 0, long seed = 1)
+    public static Recipe? Alone(Recipe recipe, Patch patch, double angle = 0, double noise = 0, long seed = 1, int? largest = null)
     {
         double extent = Math.Max(Math.Max(patch.Width, patch.Height), patch.Depth) / patch.Scale, reach = RecipeValidator.ReachOf(recipe);
         bool volume = recipe.World.IsVolume;
         int size = volume ? SmallestVolume : SmallestWorld;
         // it must not see itself around the world; volumes keep less distance, because twice the size takes ten times as long
         while (size <= 2 * reach || (volume ? size < 1.25 * extent || size < extent - 2 * Cutout.Margin + reach : size < 2 * extent)) size *= 2;
-        if (size > (volume ? LargestVolume : LargestWorld)) return null;
+        if (size > (largest ?? (volume ? LargestVolume : LargestWorld))) return null;
         var copy = RecipeFile.Copy(recipe);
         copy.World.Size = volume ? [size, size, size] : [size, size];
         copy.Init = new CreatureInit
@@ -121,10 +125,11 @@ public sealed class SurvivalTest(Batch batch, int trials = 6)
 
     /// <summary>Second step: the same creature several times, turned and disturbed.</summary>
     /// <param name="only">Numbers of the repetitions; 0 is undisturbed, see also <see cref="IsSharp"/>. Default: all.</param>
-    public TestedCreature[] Repeat(IReadOnlyList<(Recipe Recipe, Patch Patch, Verdict Settled)> creatures, IReadOnlyList<int>? watched, CancellationToken cancel, int[]? only = null)
+    /// <param name="largest">See <see cref="Alone"/>; creatures that need more space count as growing.</param>
+    public TestedCreature[] Repeat(IReadOnlyList<(Recipe Recipe, Patch Patch, Verdict Settled)> creatures, IReadOnlyList<int>? watched, CancellationToken cancel, int[]? only = null, int? largest = null)
     {
         only ??= [.. Enumerable.Range(0, trials)];
-        var starts = creatures.Select(c => Alone(c.Recipe, c.Patch)).ToArray();
+        var starts = creatures.Select(c => Alone(c.Recipe, c.Patch, largest: largest)).ToArray();
         var worlds = starts.SelectMany((start, i) => start == null ? [] : only.Select(t => (Index: i, Model: new SimulationModel(Version(start, i, t), IsSharp(t) ? 2 : 1)))).ToArray();
         var results = batch.RunFor([.. worlds.Select(w => w.Model)], TrialTime, watched, cancel, 0);
         return [.. creatures.Select((c, i) =>
@@ -132,12 +137,7 @@ public sealed class SurvivalTest(Batch batch, int trials = 6)
             var mine = results.Where((_, w) => worlds[w].Index == i).ToArray();
             if (mine.Length == 0) return new TestedCreature(c.Recipe, Verdict.Grows, [], null, []);
             if (mine.Contains(null)) return new TestedCreature(starts[i]!, c.Settled, [], null, []);
-            var verdicts = mine.Select(r => Judge(r!, TrialTime / 4)).ToArray();
-            var living = mine.Where((_, t) => verdicts[t] is Verdict.Survives or Verdict.Divides).Select(r => Traits.Of(r!, TrialTime / 4)).ToArray();
-            return new TestedCreature(starts[i]!, c.Settled, verdicts, living.Length == 0 ? null : Traits.Middle(living), mine!)
-            {
-                Spread = living.SelectMany(a => living.Select(a.DistanceTo)).DefaultIfEmpty().Max(),
-            };
+            return Conclude(starts[i]!, c.Settled, [.. mine.Select(r => Judge(r!, TrialTime / 4))], mine!, only);
         })];
 
         Recipe Version(Recipe start, int i, int trial)
@@ -147,6 +147,25 @@ public sealed class SurvivalTest(Batch batch, int trials = 6)
             if (IsSharp(trial) && version.Flow != null) version.World.Dt /= 2;
             return version;
         }
+    }
+
+    /// <summary>Puts different repetitions of the same creature together.</summary>
+    public static TestedCreature Join(TestedCreature a, TestedCreature b)
+    {
+        var all = Each(a).Concat(Each(b)).OrderBy(t => t.Number).ToArray();
+        return Conclude(a.Recipe, a.Settled, [.. all.Select(t => t.Verdict)], [.. all.Select(t => t.World)], [.. all.Select(t => t.Number)]);
+
+        static IEnumerable<(int Number, Verdict Verdict, BatchResult World)> Each(TestedCreature c) => c.Numbers.Select((n, i) => (n, c.Trials[i], c.States[i]));
+    }
+
+    private static TestedCreature Conclude(Recipe recipe, Verdict settled, Verdict[] verdicts, BatchResult[] worlds, int[] numbers)
+    {
+        var living = worlds.Where((_, t) => verdicts[t] is Verdict.Survives or Verdict.Divides).Select(r => Traits.Of(r, TrialTime / 4)).ToArray();
+        return new TestedCreature(recipe, settled, verdicts, living.Length == 0 ? null : Traits.Middle(living), worlds)
+        {
+            Numbers = numbers,
+            Spread = living.SelectMany(a => living.Select(a.DistanceTo)).DefaultIfEmpty().Max(),
+        };
     }
 
     /// <summary>

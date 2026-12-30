@@ -128,6 +128,18 @@ public class GpuTests
     }
 
     [Test]
+    public void SearchesInVolumes()
+    {
+        Recipe Load(string folder, string name) => RecipeFile.Load(Path.Combine(TestRecipes.Folder(), folder, name + ".json"));
+        var search = new CreatureSearch(new Batch(gpu, 4), new SearchPlan([Load("volume", "pulser"), Load("found", "glider-1726")], [], Trials: 2, Volume: true));
+        Assert.That(search.Learnable.Select(r => r.Name), Is.EqualTo(new[] { "pulser" }), "a flat recipe has no creature to learn here");
+        Assert.That(search.LearnGiven(0, 1, default) && search.Round(6, default));
+        Assert.That(search.Archive[0].Known && search.Archive[0].Name == "pulser");
+        Assert.That(search.Experiments.Select(e => e.Source).Distinct(), Is.SubsetOf(new[] { "recipe", "creature", "carried" }).And.Contains("carried"));
+        Assert.That(search.Archive.Select(a => a.Recipe.World.IsVolume), Is.All.True);
+    }
+
+    [Test]
     public void GivenRecipesAreTriedAsTheyAre()
     {
         var alive = RecipeFile.Load(Path.Combine(TestRecipes.Folder(), "found", "spinner-0647.json"));

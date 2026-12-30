@@ -344,7 +344,7 @@ worlds of 256² with a ring of radius 6, made to see that the engine can do it, 
 | **M6a Engine** (done) | FFT along three axes, spherical shells instead of rings, recipes with a third dimension | The self-test agrees with direct convolution in 3D; speed is measured at 64³, 128³ and 256³ (reached, see below) |
 | **M6b Seeing it** (done) | Slices, and a lit volume seen from a moving camera; sheets and videos from saved states | One saved state gives a picture in which the shape of a creature is clear (reached) |
 | **M6c First life** (done) | Carry 2D recipes over. The same radii weigh distances differently in a volume, so growth centres must be found again with sweeps. Tracking, cutting out and the survival test in 3D | One 3D creature survives alone, turned and disturbed (reached: five do in every copy, see below) |
-| **M6d Search** | `ka search` for volumes | An unattended run yields 10 or more distinct verified creatures |
+| **M6d Search** (done) | `ka search` for volumes | An unattended run yields 10 or more distinct verified creatures (reached: 27 in 51 minutes, 21 of them steady in every further copy, see below) |
 | **M6e Only in 3D** | Closed shells, tubes, knots and links, corkscrew paths | A short written result, including negative ones |
 
 **Speed of M6a**, `ka bench --volume`, two channels, in ms per step. While this was measured another program kept half of the
@@ -361,7 +361,7 @@ A volume is stored like a flat world of height × depth rows, so growth formulas
 middle of a step differs: lines along y, lines along z with the kernels mixed in, lines along y back. The third axis costs
 about 40% more per cell. The time goes into reading and writing memory, not into calculation.
 
-A 3D search will therefore test tens of recipes per minute, not hundreds. The most expensive part is the copy at double
+A 3D search therefore tests tens of recipes per minute, not hundreds (24 in M6d). The most expensive part is the copy at double
 resolution, which has eight times as many cells; a search should make it last, and only for creatures that passed everything
 else. Chirality needs a new idea as well: in 2D two
 directions are enough to tell left from right (their cross product is a number), in 3D it takes three (their triple product,
@@ -393,6 +393,39 @@ minutes). Twelve creatures that moved or stood alone were cut out:
   for M6d.
 - *All of them are cells:* a dense body in a thin skin of the other channel. They all descend from flat creatures
   with two channels, which may be the reason.
+
+**The search (M6d).** `ka search --volume` takes creatures of volumes and rules of flat worlds. A flat rule is carried over by
+chance: its shells shrink to fit into 64³, all growth centres are multiplied by one number between 0.35 and 1, and all widths by
+another one, 0.4 to 1 times as large. A run with the eight recipes of M6c and 97 flat rules tried 1248 recipes in 51 minutes and
+kept [27 creatures](../recipes/volume-found/README.md):
+
+![The 27 creatures](img/volume-search.jpg)
+
+- *Steady:* every file was tested again with 13 copies. 21 creatures did the same thing 13 times. In the other six, one to five
+  copies did something else: they divided although the rest did not, or the other way round, or fell apart. None died. With half the time step, 24 of 27 behaved the same in all of
+  5 copies. All 27 also live in the independent player `tools/replay.py`, and the 13 that do not divide were still in one piece
+  after 1000 units of time.
+- *Things do fly straight in 3D.* M6c found no steady movers and left open whether that is a property of 3D. It is not. Two
+  creatures fly straight, three in circles, and one along a corkscrew. All six kept their way of moving at half the time step:
+
+![Paths of three creatures](img/volume-paths.png)
+
+- *The corkscrew* ([spinner-0438](../recipes/volume-found/spinner-0438.json)) covers 5.5 units of length per unit of time, 3.2 of
+  them along a steady axis. One turn takes 6.9 units of time, with a radius of 5 and a pitch of 22 units of length; the body is
+  about 25 wide. It flies as a left-handed or a right-handed screw, depending
+  on the disturbance at the start, as it must be for a rule that cannot tell left from right. Mirrored, disturbed, at double
+  resolution and with half the time step, both speeds stayed within 10%. One of 13 copies divided. This path has no
+  counterpart in flat worlds.
+- *The six movers are related.* All descend from two creatures of M6c, and channel b makes up 97% of their matter or more.
+  Three of them, among them the straight [glider-0190](../recipes/volume-found/glider-0190.json), have lost channel a altogether,
+  so they are creatures with one channel, like those of Lenia in 3D. The creatures that stay in place have a membrane of
+  channel a. Perhaps it holds them there; nobody has tested that.
+- *Where the finds came from:* 580 carried flat rules gave 6 creatures, 668 changed copies of known creatures gave 21. The six
+  sat at growth centres 0.5 to 0.9 times those of the flat rule. Three of the 27 have three channels.
+- *What fails:* 27% of the recipes die or freeze at once, 13% grow without end, 13% die when they are alone, 11% are unsteady,
+  and 15% are too much like a creature that is known.
+- *Speed:* finding the bodies held the search back at first, not the GPU. It now takes a third of the time and gives
+  the same numbers. The copy at double resolution is made only for creatures that passed everything else.
 
 ## 9. First implementation steps (M1, done)
 

@@ -58,12 +58,14 @@ public sealed class CreatureTracker(Grid grid, double scale, double dt)
     private void Match(long step, BlobMap map, Creature?[] next, bool[] jumped)
     {
         var overlap = new Dictionary<(int Old, int New), int>();
-        for (int i = 0; i < labels!.Length; i++)
-            if (labels[i] != 0 && map.Labels[i] != 0)
-            {
-                var pair = (labels[i] - 1, map.Labels[i] - 1);
-                overlap[pair] = overlap.GetValueOrDefault(pair) + 1;
-            }
+        for (int i = 0; i < labels!.Length;)
+        {
+            int before = labels[i], now = map.Labels[i], from = i;
+            while (++i < labels.Length && labels[i] == before && map.Labels[i] == now) ;
+            if (before == 0 || now == 0) continue;
+            var pair = (before - 1, now - 1);
+            overlap[pair] = overlap.GetValueOrDefault(pair) + i - from;
+        }
         var successors = overlap.Keys.ToLookup(p => p.Old);
         foreach (var group in overlap.Keys.GroupBy(p => p.New))
             jumped[group.Key] = group.Count() > 1 || successors[group.First().Old].Count() > 1;

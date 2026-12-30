@@ -221,6 +221,23 @@ public class SearchTests
         Assert.That(traits.Doublings, Is.EqualTo(100 * 2 / 69.0).Within(0.2)); // four at about t = 69
     }
 
+    [Test]
+    public void RepetitionsMadeOneAfterAnotherCountTogether()
+    {
+        TestedCreature Tested(int number, bool lives)
+        {
+            var world = Watch(t => lives || t < 60 ? [(64 + 2 * t, 64, 7)] : []);
+            var verdict = SurvivalTest.Judge(world, 25);
+            return new TestedCreature(Minimal(), Verdict.Survives, [verdict], verdict == Verdict.Survives ? Traits.Of(world, 25) : null, [world]) { Numbers = [number] };
+        }
+        var both = SurvivalTest.Join(Tested(5, true), Tested(0, true));
+        Assert.That(both.Numbers, Is.EqualTo(new[] { 0, 5 }));
+        Assert.That(both.Passed && both.Traits!.Kind == "glider");
+        var mixed = SurvivalTest.Join(both, Tested(3, false));
+        Assert.That(mixed.Trials, Is.EqualTo(new[] { Verdict.Survives, Verdict.Dies, Verdict.Survives }));
+        Assert.That(mixed.Passed, Is.False);
+    }
+
     private static readonly Traits Glider = new(0.15, 1, 0, 1, 1, 1.2, 1, [0.8, 0.2], 0);
 
     [Test]
@@ -250,6 +267,78 @@ public class SearchTests
         }).ToArray();
         Assert.That(models.Select(m => m.Structure.Signature).Distinct().Count(), Is.EqualTo(1));
         Assert.That(models.Select(m => m.Params[1]), Is.Unique);
+    }
+
+    [Test]
+    public void RandomVolumesAreValid([Values(1, 2)] int channels)
+    {
+        for (int i = 0; i < 20; i++)
+        {
+            var recipe = Variation.Random(channels, new Dice(1, i), "x", volume: true);
+            recipe.Init = Variation.Start(i + 1, flow: false, volume: true);
+            Assert.That(new SimulationModel(RecipeFile.Parse(RecipeFile.ToJson(recipe))).Grid, Is.EqualTo(new Grid(64, 64, 64)));
+        }
+    }
+
+    [Test]
+    public void FlatRecipesAreCarriedIntoVolumes()
+    {
+        var flat = Directory.GetFiles(TestRecipes.Folder(), "*.json", SearchOption.AllDirectories).Select(f => RecipeFile.Load(f)).Where(Variation.CanBeCarried).ToArray();
+        Assert.That(flat, Has.Length.GreaterThan(80));
+        for (int i = 0; i < flat.Length; i++)
+        {
+            var carried = Variation.Carry(flat[i], new Dice(1, i), "carried");
+            carried.Init = Variation.Start(1, flow: false, volume: true);
+            var model = new SimulationModel(RecipeFile.Parse(RecipeFile.ToJson(carried)));
+            Assert.That(model.Grid, Is.EqualTo(new Grid(64, 64, 64)), flat[i].Name);
+            Assert.That(RecipeValidator.ReachOf(carried), Is.LessThan(32), flat[i].Name);
+            Assert.That(flat[i].World.IsVolume, Is.False, "the original stays as it is");
+        }
+    }
+
+    [Test]
+    public void CarryingShrinksCentersAndWidthsOfGrowthTogether()
+    {
+        var flat = RecipeFile.Load(Path.Combine(TestRecipes.Folder(), "found", "glider-1726.json"));
+        for (int i = 0; i < 20; i++)
+        {
+            var carried = Variation.Carry(flat, new Dice(2, i), "carried");
+            double Factor(string param) => carried.Params[param] / flat.Params[param];
+            Assert.That(Factor("mu_a"), Is.InRange(0.349, 1.001).And.EqualTo(Factor("mu_b")).Within(1e-3));
+            Assert.That(Factor("sigma_a"), Is.InRange(0.399 * Factor("mu_a"), 1.001 * Factor("mu_a")).And.EqualTo(Factor("sigma_b")).Within(1e-3));
+        }
+    }
+
+    [TestCase("skewbump(u_a - 0.1*(b + a), mu_a, sigma_a, sigma_b)", true)]
+    [TestCase("2*gauss(u_a, mu_a, sigma_a) - 1", true)]
+    [TestCase("u_a - a", false, TestName = "Needs a growth centre and a width")]
+    [TestCase("bump(u_a, 0.1, 0.02)", false, TestName = "Needs params")]
+    [TestCase("bump(u_a, mu_a, mu_a)", false, TestName = "Needs one param for each")]
+    public void KnowsWhichRecipesCanBeCarried(string growth, bool expected)
+    {
+        var recipe = RecipeFile.Load(Path.Combine(TestRecipes.Folder(), "found", "glider-1726.json"));
+        recipe.Growth = new() { ["a"] = growth, ["b"] = "-1" };
+        Assert.That(Variation.CanBeCarried(recipe), Is.EqualTo(expected));
+    }
+
+    [Test]
+    public void RecipesWithDirectionsOrMovingMatterCannotBeCarried()
+    {
+        string[] names = [.. new[] { "chirality", "flow", "species", "volume" }.SelectMany(folder =>
+            Directory.Exists(Path.Combine(TestRecipes.Folder(), folder)) ? Directory.GetFiles(Path.Combine(TestRecipes.Folder(), folder), "*.json") : [])];
+        Assert.That(names, Is.Not.Empty);
+        Assert.That(names.Select(n => RecipeFile.Load(n)).Where(r => r.World.IsVolume || r.Flow != null || r.Kernels.Values.Any(k => k.Angular > 0)).Any(Variation.CanBeCarried), Is.False);
+    }
+
+    [Test]
+    public void ChangedVolumesStayVolumes()
+    {
+        foreach (string file in Directory.GetFiles(Path.Combine(TestRecipes.Folder(), "volume"), "*.json"))
+            for (int i = 0; i < 10; i++)
+            {
+                var child = Variation.Mutate(RecipeFile.Load(file), new Dice(3, i), 1, 0.8, "child");
+                Assert.That(new SimulationModel(RecipeFile.Parse(RecipeFile.ToJson(child))).Grid, Is.EqualTo(new Grid(64, 64, 64)), file);
+            }
     }
 
     [Test]

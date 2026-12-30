@@ -120,7 +120,7 @@ A creature is kept when it passes two tests:
 | `sheet.png` | A close-up of every find |
 | `archive.csv` | Traits of all known and new creatures, and the nearest other one |
 | `run.json` | The settings, and how many recipes ended in which way |
-| `experiments.csv` | How far every recipe got: `dead`, `frozen`, `filled`, `no creature`, `dies alone`, `grows`, `freezes`, `unstable`, `known` or `new` |
+| `experiments.csv` | How far every recipe got: `dead`, `frozen`, `filled`, `no creature`, `too large`, `dies alone`, `grows`, `freezes`, `unstable`, `known` or `new` |
 
 The names begin with what the creature does: `divider`, `worm` (stretched), `pulser` (stays in place), `spinner` (turns
 steadily), `glider` (gets somewhere) or `wobbler` (moves without getting anywhere).
@@ -251,8 +251,8 @@ A third number in `world.size` turns the world into a volume, and rings become s
 "world": { "size": [64, 64, 64], "dt": 0.1 }
 ```
 
-`run`, `sweep`, `sheet`, `render` and `isolate` work as for flat worlds; `recipes/volume` has examples. `search` takes volumes only with `--as-given`, and
-`flow` and `species` do not know them yet.
+`run`, `sweep`, `sheet`, `render` and `isolate` work as for flat worlds; `recipes/volume` has examples. `search` needs
+`--volume` to look for creatures there (see below), and `flow` and `species` do not know volumes yet.
 
 - Every side has 64 to 512 pixels, a power of two. A step in 64³ takes about as long as in a flat world of 512². In 128³
   it takes 7 times and in 256³ 60 times as long, so explore in 64³ and draw with `--scale 2`.
@@ -265,6 +265,17 @@ A third number in `world.size` turns the world into a volume, and rings become s
 - The metrics count volume as `area`. `stretch` is 1 for a ball and 2 for a rod
   about 4 times as long as thick, `holes` are cavities without a way out, and `meshes` are tunnels:
   1 for a torus. Positive `turning` with a `drift` means a path like a right-handed screw. `tracks.csv` has a column `z`.
+
+To search for creatures with three dimensions:
+
+```powershell
+./src/Cli/bin/Release/net10.0/ka.exe search recipes/found recipes/volume --volume --count 500 --out runs/volume-search
+```
+
+It works like a flat search, with the same tests, in worlds of 64³. Flat recipes are carried over: shells instead of rings, small
+enough for the world, and chance looks for growth centres and widths that fit. That needs growth like `bump(u, mu, sigma)` with
+params, and kernels without directions. Expect about 25 recipes per minute, and a find every two minutes. Creatures that need
+more room than 64³ are left out as `too large`.
 
 Pictures show matter lit by a lamp at the upper left, with shadows. The camera options work wherever pictures are made:
 
@@ -299,6 +310,8 @@ creature is the safest thing to share: it starts alone, and it has already survi
   lost, from [study 6](docs/studies/6-species.md).
 - `recipes/volume/`: the first creatures of worlds with three dimensions, among them two cells that divide, and `tubes`, a
   world of tubes that close into rings ([results](docs/DESIGN.md#8-roadmap)).
+- `recipes/volume-found/`: 27 creatures with three dimensions found by `ka search --volume`, with
+  [an overview](recipes/volume-found/README.md). Among them the first that fly straight, in circles and along a corkscrew.
 - `recipes/smoothlife.json`: SmoothLife gliders that turn into a net.
 - `recipes/from-v1/`: 63 patterns converted from v1 by `tools/convert_v1.py`, as starting points for search.
 - `recipes/found/`: 35 creatures found by `ka search`, with [an overview](recipes/found/README.md). Each file holds the
@@ -313,7 +326,7 @@ creature is the safest thing to share: it starts alone, and it has already survi
 | **M3 Search** (done) | Many small worlds per batch, random and mutated recipes, an isolation test that checks whether a creature survives alone, an archive that collects variety, `ka search` and `ka isolate` | An unattended run yields 20 or more distinct verified creatures (reached: 36 in 15 minutes, 35 of them confirmed by further tests) |
 | **M4 Research** (done) | The studies below, each with a short written result, including negative ones | All five studies are written up (reached) |
 | **M5 New physics** (done) | Matter that moves and keeps its amount, rules carried by matter, several species in one world | A stable world with two or more competing species (reached: [study 6](docs/studies/6-species.md)) |
-| **M6 Smooth life in 3D** (in progress) | Done: the engine, lit pictures and videos, creatures cut out and tested in volumes. Open: a search among volumes, and shapes that only exist in 3D | A creature survives alone, turned and disturbed (reached: five). Then 10 different ones from a search, and a written study |
+| **M6 Smooth life in 3D** (in progress) | Done: the engine, lit pictures and videos, creatures cut out and tested in volumes, a search among volumes. Open: shapes that only exist in 3D | A creature survives alone, turned and disturbed (reached: five). Then 10 different ones from a search (reached: 27 in 51 minutes), and a written study |
 
 Studies in M4, each with its results:
 
