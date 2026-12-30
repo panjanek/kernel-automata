@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "chiral-hoppers",
-  "notes": "Two-channel gliders that all circle the same way. The sign of kappa sets the direction; kappa 0 gives the straight gliders of from-v1/hoppers.",
+  "notes": "Two-channel gliders that all circle the same way: clockwise for positive kappa, anticlockwise for negative. With kappa 0 they fly almost straight, like from-v1/hoppers.",
   "world": { "size": [512, 512], "dt": 0.1 },
   "channels": ["body", "core"],
   "kernels": {

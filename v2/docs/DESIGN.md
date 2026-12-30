@@ -1,6 +1,7 @@
 # Kernel Automata v2: review, design and roadmap
 
-Status: proposal, 2026-12-30. Numbers marked *measured* come from the prototype in `v2/prototype`, run on this
+Status: M1 is built (see [the README](../README.md) for how it works today); the rest is planned. Written 2026-12-30.
+Numbers marked *measured* come from the prototype in `v2/prototype`, run on this
 machine (Intel Arc 140T integrated GPU, Core Ultra 7 265H, 64 GB). Compatibility with v1 is not a goal.
 
 ## 1. Summary
@@ -185,7 +186,7 @@ million gives an unrelated picture within 500 steps. Another GPU's rounding will
 
 ## 7. The command-line application
 
-Working name `ka`.
+Working name `ka`. Available today: `run`, `bench` and `selftest`.
 
 | Command | Purpose |
 |---|---|
@@ -260,7 +261,7 @@ death events, channel overlap, and compressed size as a rough complexity measure
 
 | Milestone | Content | Done when |
 |---|---|---|
-| **M1 Engine and `run`** | Engine, recipe format, metrics, frames | Self-test passes; 1024² with 2 channels is at least 25× faster than v1 |
+| **M1 Engine and `run`** (done) | Engine, recipe format, metrics, frames | Self-test passes; 1024² with 2 channels is at least 25× faster than v1 (reached: 32×) |
 | **M2 Observation** | Blob tracking, contact sheets, `render`, `sweep` | A metrics file alone tells hoppers, dividing cells and worms apart |
 | **M3 Search** | Batching, isolation test, archive, `isolate` | An unattended run yields 20 or more distinct verified specimens |
 | **M4 Research** | The studies below | Each has a short written result, including negative ones |
@@ -278,7 +279,7 @@ death events, channel overlap, and compressed size as a rough complexity measure
 4. **Growth and ring shapes.** Skewed bumps, plateaus, two peaks and joint two-variable functions as SmoothLife uses.
 5. **Collisions.** Fire specimens at each other and tabulate the outcomes.
 
-## 9. First implementation steps (M1)
+## 9. First implementation steps (M1, done)
 
 1. Create `v2/src` with a core library, a CLI project and a test project, on .NET 10.
 2. Move the prototype's `Engine.cs` over: split FFT code generation from the pipeline, add device-limit checks.

@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "name": "smoothlife",
+  "notes": "Rafler's SmoothLife (arXiv:1111.1567) with smooth time steps: a cell reacts to its own disc (inner) and to the ring around it (outer). A single and a double glider travel for about 2000 steps, then a net takes over and fills the world.",
+  "world": { "size": [512, 512], "dt": 0.1 },
+  "channels": ["life"],
+  "kernels": {
+    "disc": { "profile": "1 - sigmoid(r, 4, 0.25)", "cutoff": 7 },
+    "annulus": { "profile": "sigmoid(r, 4, 0.25) * (1 - sigmoid(r, 12, 0.25))", "cutoff": 15 }
+  },
+  "potentials": {
+    "inner": [ { "kernel": "disc", "from": "life" } ],
+    "outer": [ { "kernel": "annulus", "from": "life" } ]
+  },
+  "params": { "birth1": 0.257, "birth2": 0.336, "death1": 0.365, "death2": 0.549, "soft_outer": 0.007, "soft_inner": 0.03675 },
+  "growth": {
+    "life": "plateau(outer, mix(birth1, death1, sigmoid(inner, 0.5, soft_inner)), mix(birth2, death2, sigmoid(inner, 0.5, soft_inner)), soft_outer)"
+  },
+  "init": { "type": "patches", "seed": 1, "count": 14, "radius": [10, 18], "density": [1, 1], "grain": [3, 8] }
+}
