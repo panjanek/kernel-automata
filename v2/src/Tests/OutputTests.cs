@@ -1,3 +1,4 @@
+using KernelAutomata.Core.Model;
 using System.Buffers.Binary;
 using System.IO.Compression;
 using System.Text;
@@ -40,7 +41,7 @@ public class OutputTests
     public void NpzHasAnAlignedNumpyHeaderAndHalfPrecisionValues()
     {
         string path = Path.Combine(folder, "a.npz");
-        Npz.Write(path, [0, 0.5f, 1, 0.25f, 0.125f, 0], 1, 3, 2);
+        Npz.Write(path, [0, 0.5f, 1, 0.25f, 0.125f, 0], 1, new Grid(3, 2));
         using var zip = ZipFile.OpenRead(path);
         using var stream = new MemoryStream();
         using (var entry = zip.GetEntry("state.npy")!.Open()) entry.CopyTo(stream);
@@ -60,8 +61,8 @@ public class OutputTests
     {
         string path = Path.Combine(folder, "a.npz");
         float[] state = [.. Enumerable.Range(0, 2 * 3 * 4).Select(i => i / 32f)]; // exact in half precision
-        Npz.Write(path, state, 2, 4, 3);
-        var (read, channels, width, height) = Npz.Read(path);
+        Npz.Write(path, state, 2, new Grid(4, 3));
+        var (read, channels, (width, height, _)) = Npz.Read(path);
         Assert.That((channels, width, height), Is.EqualTo((2, 4, 3)));
         Assert.That(read, Is.EqualTo(state));
 

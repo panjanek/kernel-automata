@@ -30,11 +30,11 @@ public sealed class Batch(GpuContext gpu, int threads)
     {
         // worlds can share an engine when their shaders are the same
         var groups = models.Select((Model, Index) => (Model, Index))
-            .GroupBy(m => (m.Model.Structure.Signature, m.Model.Width, m.Model.Height, m.Model.Scale));
+            .GroupBy(m => (m.Model.Structure.Signature, m.Model.Grid, m.Model.Scale));
         foreach (var group in groups)
         {
-            var (structure, width, height) = (group.First().Model.Structure, group.Key.Width, group.Key.Height);
-            long workBytes = (long)width * height * (Math.Max(structure.Inputs + 1, structure.Potentials + 1) / 2 * 8 + (structure.Flow == null ? 0 : ((structure.Carried > 0 ? 9 : 3) * structure.Channels + structure.Carried + 1) * 4));
+            var structure = group.First().Model.Structure;
+            long workBytes = (long)group.Key.Grid.Cells * (Math.Max(structure.Inputs + 1, structure.Potentials + 1) / 2 * 8 + (structure.Flow == null ? 0 : ((structure.Carried > 0 ? 9 : 3) * structure.Channels + structure.Carried + 1) * 4));
             int worlds = (int)Math.Clamp(MaximumWorkBytes / workBytes, 1, MaximumWorlds);
             foreach (var chunk in group.Chunk(worlds))
             {
@@ -63,12 +63,12 @@ public sealed class Batch(GpuContext gpu, int threads)
     private BatchResult[] RunTogether(SimulationModel[] models, long steps, long unobserved, IReadOnlyList<int>? watched, CancellationToken cancel)
     {
         var first = models[0];
-        int width = first.Width, height = first.Height, channels = first.Structure.Channels;
-        watched ??= [.. Enumerable.Range(0, channels)];
+        var grid = first.Grid;
+        watched ??= [.. Enumerable.Range(0, first.Structure.Channels)];
         using var engine = new Engine(gpu, first.Structure, first.Grid, models.Length);
         for (int w = 0; w < models.Length; w++) engine.Load(w, models[w]);
 
-        var trackers = models.Select(m => new CreatureTracker(width, height, m.Scale, m.Recipe.World.Dt)).ToArray();
+        var trackers = models.Select(m => new CreatureTracker(grid, m.Scale, m.Recipe.World.Dt)).ToArray();
         var shapes = models.Select(_ => new List<Shape>()).ToArray();
         long every = Math.Max(1, (long)Math.Round(1 / models.Max(m => m.Recipe.World.Dt))), step = 0;
         var limit = new ParallelOptions { MaxDegreeOfParallelism = threads };
@@ -124,9 +124,9 @@ public sealed class Batch(GpuContext gpu, int threads)
                 previous.GetAwaiter().GetResult();
                 Parallel.For(0, models.Length, limit, w =>
                 {
-                    var map = BlobFinder.Find(matter, w * width * height, width, height, models[w].Scale);
+                    var map = BlobFinder.Find(matter, w * grid.Cells, grid, models[w].Scale);
                     trackers[w].Add(at, map);
-                    shapes[w].Add(Shape.Typical(map.Blobs, models[w].Scale));
+                    shapes[w].Add(Shape.Typical(map.Blobs, grid.PixelsPerUnit(models[w].Scale)));
                 });
             });
             samples.Enqueue(latest);

@@ -1,5 +1,7 @@
+using KernelAutomata.Core.Analysis;
 using KernelAutomata.Core.Expressions;
 using KernelAutomata.Core.Model;
+using KernelAutomata.Core.Output;
 using KernelAutomata.Core.Recipes;
 
 namespace KernelAutomata.Tests;
@@ -99,4 +101,119 @@ public class VolumeTests
     [Test]
     public void SizeIsLimited() =>
         Assert.That(() => new SimulationModel(RecipeFile.Parse(Minimal), 8), Throws.TypeOf<RecipeException>().With.Message.Contains("64 to 512"));
+
+    // ---------- bodies ----------
+
+    private static readonly Grid World = new(64, 48, 40);
+
+    /// <summary>The body in the drawing; its middle is placed close to a corner of the world, so it reaches across the edges.</summary>
+    private static BlobMap Find(Func<double, double, double, bool> inside, int x0 = 2, int y0 = 3, int z0 = 38)
+    {
+        var matter = new byte[World.Cells];
+        for (int dz = -20; dz < 20; dz++)
+            for (int dy = -24; dy < 24; dy++)
+                for (int dx = -32; dx < 32; dx++)
+                    if (inside(dx, dy, dz))
+                        matter[((z0 + dz + 40) % 40 * 48 + (y0 + dy + 48) % 48) * 64 + (x0 + dx + 64) % 64] = 200;
+        return BlobFinder.Find(matter, 0, World, 1);
+    }
+
+    private static double Radius(double x, double y, double z) => Math.Sqrt(x * x + y * y + z * z);
+
+    [Test]
+    public void DescribesABall()
+    {
+        var ball = Find((x, y, z) => Radius(x, y, z) < 9).Blobs.Single();
+        Assert.That((ball.X, ball.Y, ball.Z), Is.EqualTo((2.0, 3.0, 38.0)));
+        Assert.That(ball.Area, Is.EqualTo(4.0 / 3 * Math.PI * 729).Within(5).Percent);
+        Assert.That(ball.Elongation, Is.EqualTo(1).Within(0.02));
+        Assert.That(ball.Stretch, Is.EqualTo(1).Within(0.2));
+        Assert.That((ball.Holes, ball.Meshes, ball.Spans), Is.EqualTo((0, 0, false)));
+    }
+
+    [Test]
+    public void TellsShellTorusRodAndPlateApart()
+    {
+        var shell = Find((x, y, z) => Radius(x, y, z) is > 9 and < 12).Blobs.Single();
+        Assert.That((shell.Holes, shell.Meshes), Is.EqualTo((1, 0)));
+
+        var torus = Find((x, y, z) => Math.Pow(Math.Sqrt(x * x + z * z) - 11, 2) + y * y < 10).Blobs.Single();
+        Assert.That((torus.Holes, torus.Meshes), Is.EqualTo((0, 1)));
+
+        var rod = Find((x, y, z) => Math.Abs(x) < 25 && y * y + z * z < 10).Blobs.Single();
+        Assert.That(rod.Elongation, Is.GreaterThan(7));
+        Assert.That(rod.Stretch, Is.GreaterThan(2));
+        Assert.That((rod.Holes, rod.Meshes, rod.Spans), Is.EqualTo((0, 0, false)));
+
+        Assert.That(Find((x, y, z) => Math.Abs(y) < 3).Blobs.Single().Spans, Is.True);
+    }
+
+    [Test]
+    public void WhatACavityContainsBelongsToTheCreature()
+    {
+        var cell = Find((x, y, z) => Radius(x, y, z) is < 4 or > 10 and < 13);
+        Assert.That(cell.Blobs, Has.Count.EqualTo(1));
+        Assert.That(cell.Labels.Count(l => l == 1), Is.EqualTo(cell.Blobs[0].Area));
+        Assert.That(cell.Blobs[0].Holes, Is.EqualTo(1));
+
+        var strangers = Find((x, y, z) => Radius(x + 12, y, z) < 5 || Radius(x - 12, y, z) < 6);
+        Assert.That(strangers.Blobs, Has.Count.EqualTo(2));
+    }
+
+    [Test]
+    public void ElongationDoesNotDependOnTheDirection()
+    {
+        // half axes 15, 7 and 5, the longest along (1, 1, 1), the shortest along (1, -1, 0)
+        var tilted = Find((x, y, z) =>
+        {
+            double along = (x + y + z) / Math.Sqrt(3), across = (x - y) / Math.Sqrt(2), other = (x + y - 2 * z) / Math.Sqrt(6);
+            return along * along / 225 + other * other / 49 + across * across / 25 < 1;
+        }).Blobs.Single();
+        Assert.That(tilted.Elongation, Is.EqualTo(3).Within(0.05));
+    }
+
+    /// <summary>A ball on a screw line around the z axis, which also wraps around the world.</summary>
+    [TestCase(1)]
+    [TestCase(-1)]
+    public void TellsRightScrewsFromLeftOnes(int hand)
+    {
+        const double degreesPerStep = 12, climb = 0.5, radius = 8;
+        var tracker = new CreatureTracker(World, 1, 1);
+        for (int t = 0; t <= 60; t++)
+        {
+            double angle = hand * t * degreesPerStep * Math.PI / 180, cx = 20 + radius * Math.Cos(angle), cy = 20 + radius * Math.Sin(angle), cz = 5 + climb * t;
+            var matter = new byte[World.Cells];
+            for (int i = 0; i < matter.Length; i++)
+            {
+                double z = i / (64 * 48) - cz;
+                z -= 40 * Math.Round(z / 40);
+                double r = Radius(i % 64 - cx, i / 64 % 48 - cy, z);
+                matter[i] = (byte)(255 * Math.Clamp(5 - r, 0, 1));
+            }
+            tracker.Add(t, BlobFinder.Find(matter, 0, World, 1));
+        }
+        var motion = tracker.Alive.Single().MotionOf(1, wholeLife: true);
+        Assert.That(tracker.Alive.Single().Last.Z, Is.EqualTo(35).Within(0.2), "paths do not wrap");
+        Assert.That(motion.Drift, Is.EqualTo(climb).Within(0.02));
+        Assert.That(motion.Speed, Is.EqualTo(Math.Sqrt(climb * climb + Math.Pow(radius * degreesPerStep * Math.PI / 180, 2))).Within(0.05));
+        // the direction of flight changes a little less than the angle around the axis, because the creature also climbs
+        Assert.That(motion.Turning, Is.EqualTo(hand * degreesPerStep).Within(2));
+    }
+
+    // ---------- files ----------
+
+    [Test]
+    public void SavedStatesKeepTheirDepth()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"ka-volume-{Guid.NewGuid():N}.npz");
+        try
+        {
+            var state = Enumerable.Range(0, 2 * 5 * 3 * 4).Select(i => i / 128f).ToArray();
+            Npz.Write(path, state, 2, new Grid(4, 3, 5));
+            var (read, channels, grid) = Npz.Read(path);
+            Assert.That((channels, grid), Is.EqualTo((2, new Grid(4, 3, 5))));
+            Assert.That(read, Is.EqualTo(state));
+        }
+        finally { File.Delete(path); }
+    }
 }

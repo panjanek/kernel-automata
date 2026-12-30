@@ -28,14 +28,14 @@ public sealed record Metrics(
         if (previous != null && earlier != null)
         {
             double steps = 0, both = 0;
-            for (int i = 0; i < model.Structure.Channels * model.Width * model.Height; i++)
+            for (int i = 0; i < model.Structure.Channels * model.Grid.Cells; i++)
             {
                 steps += Math.Abs(state[i] - previous[i]) + Math.Abs(previous[i] - earlier[i]);
                 both += Math.Abs(state[i] - earlier[i]);
             }
             flicker = steps > 0 ? 1 - both / steps : 0;
         }
-        return Measure(step, model.Show(state), previous == null ? null : model.Show(previous), shown.Length, model.Width, model.Height, model.Scale,
+        return Measure(step, model.Show(state), previous == null ? null : model.Show(previous), shown.Length, model.Grid, model.Scale,
             model.Recipe.World.Dt, watched == null ? null : [.. Enumerable.Range(0, shown.Length).Where(s => watched.Contains(shown[s].Channel))]) with { Flicker = flicker };
     }
 
@@ -44,10 +44,10 @@ public sealed record Metrics(
 
     /// <param name="previous">State one step earlier, if known.</param>
     /// <param name="watched">Channels that make up the creatures. Default: all.</param>
-    public static Metrics Measure(long step, float[] state, float[]? previous, int channels, int width, int height, double scale, double dt,
+    public static Metrics Measure(long step, float[] state, float[]? previous, int channels, Grid grid, double scale, double dt,
         IReadOnlyList<int>? watched = null)
     {
-        int cells = width * height;
+        int cells = grid.Cells;
         var channelMass = new double[channels];
         double change = 0;
         for (int c = 0; c < channels; c++)
@@ -64,8 +64,8 @@ public sealed record Metrics(
             return new Metrics(step, double.NaN, channelMass, double.NaN, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
         var matter = Matter(state, channels, cells, watched);
-        var blobs = BlobFinder.Find(matter, 0, width, height, scale).Blobs;
-        var shape = Shape.Typical(blobs, scale);
+        var blobs = BlobFinder.Find(matter, 0, grid, scale).Blobs;
+        var shape = Shape.Typical(blobs, grid.PixelsPerUnit(scale));
         return new Metrics(
             step, sum / cells, channelMass,
             previous == null ? double.NaN : sum > 0 ? change / dt / sum : 0,
@@ -73,7 +73,7 @@ public sealed record Metrics(
             blobs.Count,
             shape.Area, shape.Elongation, shape.Stretch, shape.Holes, shape.Meshes,
             blobs.Count == 0 ? 0 : blobs.Max(b => b.Area) / (double)cells,
-            CompressedSize(state, channels, width, height, scale));
+            CompressedSize(state, channels, grid, scale));
     }
 
     /// <summary>Sum of the watched channels, 0 to 1 as 0 to 255; what creatures are made of.</summary>
@@ -103,29 +103,31 @@ public sealed record Metrics(
     }
 
     /// <summary>Compresses one sample per world unit with 16 levels, so the value does not depend on the scale.</summary>
-    private static double CompressedSize(float[] state, int channels, int width, int height, double scale)
+    private static double CompressedSize(float[] state, int channels, Grid grid, double scale)
     {
         int stride = Math.Max(1, (int)Math.Round(scale));
-        int w = width / stride, h = height / stride;
-        var bytes = new byte[channels * w * h];
+        int w = grid.Width / stride, h = grid.Height / stride, d = grid.IsFlat ? 1 : grid.Depth / stride;
+        var bytes = new byte[channels * w * h * d];
         for (int c = 0; c < channels; c++)
-            for (int y = 0; y < h; y++)
-                for (int x = 0; x < w; x++)
-                    bytes[(c * h + y) * w + x] = (byte)(Math.Min(state[(c * height + y * stride) * width + x * stride], 1) * 15 + 0.5f);
+            for (int z = 0; z < d; z++)
+                for (int y = 0; y < h; y++)
+                    for (int x = 0; x < w; x++)
+                        bytes[((c * d + z) * h + y) * w + x] = (byte)(Math.Min(state[((c * grid.Depth + z * stride) * grid.Height + y * stride) * grid.Width + x * stride], 1) * 15 + 0.5f);
         using var counter = new MemoryStream();
         using (var deflate = new DeflateStream(counter, CompressionLevel.Optimal, true))
             deflate.Write(bytes);
-        return counter.Length / (double)(w * h);
+        return counter.Length / (double)(w * h * d);
     }
 }
 
 /// <summary>The shape of a typical creature: medians in which large creatures count more.</summary>
 public readonly record struct Shape(double Area, double Elongation, double Stretch, double Holes, double Meshes)
 {
-    public static Shape Typical(IReadOnlyList<Blob> blobs, double scale)
+    /// <param name="unit">Pixels per square or cubic world unit.</param>
+    public static Shape Typical(IReadOnlyList<Blob> blobs, double unit)
     {
         double Middle(Func<Blob, double> value) => Metrics.Median(blobs.Select(b => (value(b), (double)b.Area)));
-        return new Shape(Middle(b => b.Area / (scale * scale)), Middle(b => b.Elongation), Middle(b => b.Stretch), Middle(b => b.Holes), Middle(b => b.Meshes));
+        return new Shape(Middle(b => b.Area / unit), Middle(b => b.Elongation), Middle(b => b.Stretch), Middle(b => b.Holes), Middle(b => b.Meshes));
     }
 
     /// <summary>The shape in the middle of many moments; every moment counts the same.</summary>

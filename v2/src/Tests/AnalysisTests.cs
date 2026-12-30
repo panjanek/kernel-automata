@@ -1,4 +1,5 @@
 using KernelAutomata.Core.Analysis;
+using KernelAutomata.Core.Model;
 
 namespace KernelAutomata.Tests;
 
@@ -19,7 +20,7 @@ public class AnalysisTests
     {
         var matter = new byte[w * h];
         for (int i = 0; i < matter.Length; i++) matter[i] = inside(i % w, i / w) ? (byte)255 : (byte)0;
-        return BlobFinder.Find(matter, 0, w, h, 1).Blobs;
+        return BlobFinder.Find(matter, 0, new Grid(w, h), 1).Blobs;
     }
 
     [Test]
@@ -141,7 +142,7 @@ public class AnalysisTests
     public void MeasuresActivityPerUnitOfTime()
     {
         float[] now = Draw((x, _) => x < 32), before = [.. now.Select(v => v * 0.9f)];
-        var m = Metrics.Measure(5, now, before, 1, W, H, 1, 0.1);
+        var m = Metrics.Measure(5, now, before, 1, new Grid(W, H), 1, 0.1);
         Assert.Multiple(() =>
         {
             Assert.That(m.Mass, Is.EqualTo(0.5).Within(1e-6));
@@ -156,7 +157,7 @@ public class AnalysisTests
     {
         string Outcome(float value, float change, int width) =>
             Core.Analysis.Outcome.Classify(Metrics.Measure(1, [.. Draw((x, _) => x < width).Select(v => v * value)],
-                [.. Draw((x, _) => x < width).Select(v => v * (value - change))], 1, W, H, 1, 0.1));
+                [.. Draw((x, _) => x < width).Select(v => v * (value - change))], 1, new Grid(W, H), 1, 0.1));
         Assert.Multiple(() =>
         {
             Assert.That(Outcome(0, 0, W), Is.EqualTo("dead"));
@@ -169,7 +170,7 @@ public class AnalysisTests
 
     [Test]
     public void CsvRowsMatchTheHeader() =>
-        Assert.That(Metrics.Measure(0, new float[2 * W * H], null, 2, W, H, 1, 0.1).ToCsv().Split(','),
+        Assert.That(Metrics.Measure(0, new float[2 * W * H], null, 2, new Grid(W, H), 1, 0.1).ToCsv().Split(','),
             Has.Length.EqualTo(Metrics.CsvHeader(["a", "b"]).Split(',').Length));
 
     [Test]

@@ -30,7 +30,7 @@ public static class SearchCommand
           --trials N          repetitions of the survival test (default 6)
           --seed N            another seed tries other recipes (default 1)
           --out DIR           output folder (default runs/search-<time>)
-          {Portrait.Help}
+          {Pictures.ZoomHelp}
         {PaletteOption.Help}
           --force             replace an existing search in the output folder
         """;
@@ -62,6 +62,7 @@ public static class SearchCommand
         var plan = new SearchPlan(given, random ?? (given.Length == 0 ? [1, 2, 3] : []), seed, change, distance, trials, flow);
 
         using var gpu = new GpuContext();
+        using var pictures = new Pictures(gpu, palette, VolumeOptions.Default);
         var folder = RunFolder.Create(outPath, "search", force, files);
         var search = new CreatureSearch(new Batch(gpu, OutputFile.Workers), plan);
         var portraits = new Dictionary<string, Image>();
@@ -106,7 +107,7 @@ public static class SearchCommand
         {
             foreach (var creature in search.Archive.Where(a => !portraits.ContainsKey(a.Name)))
             {
-                portraits[creature.Name] = Portrait.Of(creature.Example, zoom, TileSize, palette);
+                portraits[creature.Name] = pictures.Portrait(creature.Example, zoom, TileSize);
                 if (creature.Known) continue;
                 Directory.CreateDirectory(folder.PathOf("creatures"));
                 File.WriteAllText(folder.PathOf($"creatures/{creature.Name}.json"), RecipeFile.ToJson(creature.Recipe));

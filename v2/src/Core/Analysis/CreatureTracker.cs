@@ -1,3 +1,5 @@
+using KernelAutomata.Core.Model;
+
 namespace KernelAutomata.Core.Analysis;
 
 /// <summary>
@@ -5,11 +7,12 @@ namespace KernelAutomata.Core.Analysis;
 /// Events count only when they last: a speck that is shed and dissolves is no division, and two creatures that touch
 /// and part again have not merged.
 /// </summary>
-public sealed class CreatureTracker(int width, int height, double scale, double dt)
+public sealed class CreatureTracker(Grid grid, double scale, double dt)
 {
     /// <summary>An event is confirmed after this many units of time.</summary>
     public const double ConfirmationTime = 10;
 
+    private readonly double unit = grid.PixelsPerUnit(scale);
     private readonly List<Creature> creatures = [];
     private readonly List<(Creature Creature, Creature Host, long Step)> recentMergers = [];
     private List<Creature> alive = []; // in the order of the labels in the last map
@@ -98,7 +101,7 @@ public sealed class CreatureTracker(int width, int height, double scale, double 
         {
             if (next[n] != null) continue;
             var parent = mainOld[n] is int o ? alive[o] : null;
-            double area = map.Blobs[n].Area / (scale * scale);
+            double area = map.Blobs[n].Area / unit;
             int parted = parent == null ? -1 : recentMergers
                 .Select((m, i) => (m, i)).Where(x => x.m.Host == parent && x.m.Step < step && Similar(area, x.m.Creature.Last.Area))
                 .OrderBy(x => Math.Abs(x.m.Creature.Last.Area - area)).Select(x => x.i).FirstOrDefault(-1);
@@ -122,15 +125,16 @@ public sealed class CreatureTracker(int width, int height, double scale, double 
             if (mainNew[o] != null) continue;
             var c = alive[o];
             var before = c.Sightings.Count > 1 ? c.Sightings[^2] : c.Last;
-            double x = 2 * c.Last.X - before.X, y = 2 * c.Last.Y - before.Y, reach = 1.5 * Math.Sqrt(c.Last.Area);
+            double x = 2 * c.Last.X - before.X, y = 2 * c.Last.Y - before.Y, z = 2 * c.Last.Z - before.Z;
+            double reach = 1.5 * (grid.IsFlat ? Math.Sqrt(c.Last.Area) : Math.Cbrt(c.Last.Area));
             int best = -1;
             for (int n = 0; n < next.Length; n++)
             {
                 if (next[n] != null || mainOld[n] != null) continue;
                 var blob = map.Blobs[n];
-                double dx = Nearest(blob.X / scale - x, width / scale), dy = Nearest(blob.Y / scale - y, height / scale);
-                double distance = Math.Sqrt(dx * dx + dy * dy);
-                if (!Similar(blob.Area / (scale * scale), c.Last.Area) || distance >= reach) continue;
+                double dx = Nearest(blob.X / scale - x, grid.Width / scale), dy = Nearest(blob.Y / scale - y, grid.Height / scale);
+                double dz = Nearest(blob.Z / scale - z, grid.Depth / scale), distance = Math.Sqrt(dx * dx + dy * dy + dz * dz);
+                if (!Similar(blob.Area / unit, c.Last.Area) || distance >= reach) continue;
                 (best, reach) = (n, distance);
             }
             if (best >= 0) next[best] = c;
@@ -149,13 +153,14 @@ public sealed class CreatureTracker(int width, int height, double scale, double 
 
     private Sighting Locate(long step, Blob blob, Creature creature, bool jumped)
     {
-        double x = blob.X / scale, y = blob.Y / scale;
+        double x = blob.X / scale, y = blob.Y / scale, z = blob.Z / scale;
         if (creature.Sightings.Count > 0)
         {
-            x = creature.Last.X + Nearest(x - creature.Last.X, width / scale);
-            y = creature.Last.Y + Nearest(y - creature.Last.Y, height / scale);
+            x = creature.Last.X + Nearest(x - creature.Last.X, grid.Width / scale);
+            y = creature.Last.Y + Nearest(y - creature.Last.Y, grid.Height / scale);
+            z = creature.Last.Z + Nearest(z - creature.Last.Z, grid.Depth / scale);
         }
-        return new Sighting(step, x, y, blob.Area / (scale * scale), blob.Elongation, blob.Stretch, blob.Holes, blob.Spans, jumped);
+        return new Sighting(step, x, y, blob.Area / unit, blob.Elongation, blob.Stretch, blob.Holes, blob.Spans, jumped) { Z = z, Meshes = blob.Meshes };
     }
 
     /// <summary>The shortest way in a world of this size that wraps around.</summary>

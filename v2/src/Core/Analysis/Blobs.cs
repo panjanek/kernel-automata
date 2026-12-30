@@ -1,3 +1,5 @@
+using KernelAutomata.Core.Model;
+
 namespace KernelAutomata.Core.Analysis;
 
 /// <summary>A connected region of matter with everything it encloses, such as a cell and its nucleus. Positions and lengths in pixels.</summary>
@@ -9,7 +11,14 @@ namespace KernelAutomata.Core.Analysis;
 /// <param name="Holes">Enclosed empty areas: 1 for a ring or a cell with an empty middle.</param>
 /// <param name="Meshes">Holes much wider than the strands around them: many in a net, none in the beads of a worm.</param>
 /// <param name="Spans">Reaches around the whole world, so it has no meaningful position.</param>
-public sealed record Blob(double X, double Y, int Area, double Elongation, double Stretch, int Holes, int Meshes, bool Spans);
+/// <remarks>
+/// In a volume Area is the volume, Stretch is surface³ / (36π volume²), which is 1 for a ball, Holes are cavities without
+/// a way out, and Meshes are tunnels: 1 for a torus.
+/// </remarks>
+public sealed record Blob(double X, double Y, int Area, double Elongation, double Stretch, int Holes, int Meshes, bool Spans)
+{
+    public double Z { get; init; }
+}
 
 /// <param name="Labels">For every pixel 0 (empty) or the index of its blob plus 1.</param>
 public sealed record BlobMap(int[] Labels, IReadOnlyList<Blob> Blobs);
@@ -44,7 +53,10 @@ public static class BlobFinder
     private const double EdgeLength = Math.PI / 4;
 
     /// <param name="matter">One byte per pixel; the world starts at the offset.</param>
-    public static BlobMap Find(byte[] matter, int offset, int width, int height, double scale)
+    public static BlobMap Find(byte[] matter, int offset, Grid grid, double scale) =>
+        grid.IsFlat ? FindFlat(matter, offset, grid.Width, grid.Height, scale) : VolumeBlobs.Find(matter, offset, grid, scale);
+
+    private static BlobMap FindFlat(byte[] matter, int offset, int width, int height, double scale)
     {
         int minimumArea = (int)Math.Ceiling(MinimumArea * scale * scale), minimumHole = (int)Math.Ceiling(MinimumHole * scale * scale);
         int hair = (int)Math.Round((HairWidth + JoinDistance) * scale / 2);

@@ -1,4 +1,5 @@
 using System.Globalization;
+using KernelAutomata.Core.Gpu;
 using KernelAutomata.Core.Output;
 
 namespace KernelAutomata.Cli;
@@ -14,9 +15,14 @@ public static class RenderCommand
           Draws every saved state of a run (see --states-every) as one frame.
 
           --from N, --to N    first and last step to draw
-          --crop X,Y,W,H      part of the world in world units; may reach across its edges
-          --width N           width of the picture in pixels (default: as simulated)
+          --crop X,Y,W,H      part of the world in world units; may reach across its edges; in a volume X,Y,Z,W,H,D
+          --width N           width of the picture in pixels (default: as simulated, for volumes 720)
         {PaletteOption.Help}
+        {VolumeOptions.Help}
+          --zoom V            enlarges the middle of the picture (default 1)
+          --height N          height of the picture in pixels (default: like the width)
+          --frames N          spreads the states over N pictures; one state is enough for a walk around it
+          --slice Z           draws the layer at this depth as if it were a flat world
           --fps N             frames per second (default 30)
           --quality N         0 lossless, 16 default, larger is smaller and worse
           --ffmpeg PATH       default: the variable {FfmpegVariable}, then the search path
@@ -30,6 +36,9 @@ public static class RenderCommand
         double[]? crop = args.Text("crop") is string text ? ReadCrop(text) : null;
         int? outputWidth = (int?)args.Integer("width", 16);
         var palette = PaletteOption.Read(args);
+        var volume = VolumeOptions.Read(args, zoomable: true);
+        int? outputHeight = (int?)args.Integer("height", 16), frames = (int?)args.Integer("frames", 1);
+        double? slice = args.Number("slice", orZero: true);
         double framesPerSecond = args.Number("fps") ?? 30;
         int quality = (int)(args.Integer("quality", 0) ?? 16);
         if (quality > 51) throw new UsageException("--quality must be 0 to 51");
@@ -42,21 +51,48 @@ public static class RenderCommand
         if (states.Length == 0)
             throw new UsageException($"{source} has no saved states{(run.States.Count > 0 ? " between these steps" : "; use ka run with --states-every")}");
 
-        var (_, _, width, height) = Npz.Read(states[0].Path);
-        var view = MakeView(width, height, run.Scale, crop, outputWidth, even: video);
+        var model = run.Model;
+        var grid = model.Grid;
+        bool flat = grid.IsFlat || slice != null;
+        if (grid.IsFlat && slice != null) throw new UsageException("--slice works only for worlds with three dimensions");
+        if (flat && outputHeight != null) throw new UsageException("--height follows from --width and --crop for flat pictures");
+        if (crop != null && crop.Length != (flat ? 4 : 6)) throw new UsageException($"--crop must be {(flat ? "X,Y,WIDTH,HEIGHT" : "X,Y,Z,WIDTH,HEIGHT,DEPTH")} here");
+        var view = flat ? MakeView(grid.Width, grid.Height, run.Scale, crop, outputWidth, even: video) : VolumeView(outputWidth ?? VolumeWidth, outputHeight, even: video);
+        var box = flat || crop == null ? null : new Box(crop[0] * run.Scale, crop[1] * run.Scale, crop[2] * run.Scale, crop[3] * run.Scale, crop[4] * run.Scale, crop[5] * run.Scale);
+        if (box != null && (box.Width > grid.Width || box.Height > grid.Height || box.Depth > grid.Depth)) throw new UsageException("--crop is larger than the world");
         if (video) OutputFile.Check(output, VideoExtension, force);
         else PreparePictureFolder(output, force);
 
+        using var gpu = flat ? null : new GpuContext();
+        using var pictures = new Pictures(gpu, palette, volume);
         using var film = video ? new Video(ffmpeg, output, view.OutputWidth, view.OutputHeight, framesPerSecond, quality) : null;
-        int drawn = 0;
-        var waiting = new Queue<Task<Image>>();
-        foreach (var (step, path) in states)
+        int drawn = 0, count = frames ?? states.Length;
+        if (flat)
         {
-            if (cancel.IsCancellationRequested) break;
-            waiting.Enqueue(Task.Run(() => Draw(step, path)));
-            if (waiting.Count >= OutputFile.Workers) UseNext(); // frames enter the video in order
+            var waiting = new Queue<Task<Image>>();
+            for (int n = 0; n < count && !cancel.IsCancellationRequested; n++)
+            {
+                var state = StateOf(n);
+                waiting.Enqueue(Task.Run(() => pictures.Flat(Layer(run.Read(state.Path)), grid, view)));
+                if (waiting.Count >= OutputFile.Workers) Use(waiting.Dequeue().GetAwaiter().GetResult()); // frames enter the video in order
+            }
+            while (waiting.TryDequeue(out var next)) Use(next.GetAwaiter().GetResult());
         }
-        while (waiting.Count > 0) UseNext();
+        else
+        {
+            // the next state is read from disk while the GPU draws
+            string? shown = null;
+            (string Path, Task<float[]> State)? ahead = null;
+            for (int n = 0; n < count && !cancel.IsCancellationRequested; n++)
+            {
+                string path = StateOf(n).Path;
+                if (path != shown) pictures.Load(model, ahead?.Path == path ? ahead.Value.State.GetAwaiter().GetResult() : run.Read(path));
+                shown = path;
+                string next = StateOf(Math.Min(n + 1, count - 1)).Path;
+                if (next != shown && ahead?.Path != next) ahead = (next, Task.Run(() => run.Read(next)));
+                Use(pictures.Again(volume.CameraAt(count == 1 ? 0 : n / (count - 1.0)), view.OutputWidth, view.OutputHeight, box));
+            }
+        }
         film?.Finish();
         return new
         {
@@ -66,25 +102,36 @@ public static class RenderCommand
             frames = drawn,
             size = new[] { view.OutputWidth, view.OutputHeight },
             seconds = video ? Math.Round(drawn / framesPerSecond, 2) : (double?)null,
-            interrupted = drawn < states.Length ? true : (bool?)null,
+            interrupted = drawn < count ? true : (bool?)null,
         };
 
-        Image Draw(long step, string path)
-        {
-            var (state, channels, w, h) = run.ReadShown(path);
-            if (w != width || h != height)
-                throw new IOException($"{path} is {w} x {h}, but the first state is {width} x {height}");
-            var picture = palette.Paint(view.Apply(state, channels, w, h), channels, view.OutputWidth, view.OutputHeight);
-            if (!video) picture.Save(Path.Combine(output, $"{step:D8}.png"));
-            return picture;
-        }
+        (long Step, string Path) StateOf(int picture) => states[(int)((long)picture * states.Length / count)];
 
-        void UseNext()
+        // pictures of the same state would overwrite each other if they were numbered by steps
+        void Use(Image picture)
         {
-            film?.Add(waiting.Peek().GetAwaiter().GetResult());
-            waiting.Dequeue().GetAwaiter().GetResult();
+            film?.Add(picture);
+            if (!video) picture.Save(Path.Combine(output, $"{(frames == null ? StateOf(drawn).Step : drawn):D8}.png"));
             drawn++;
         }
+
+        // a layer of a volume, or the state as it is
+        (float[] Values, int Channels) Layer(float[] state)
+        {
+            int channels = model.Shown.Length, cells = grid.Width * grid.Height;
+            float[] shownState = model.Show(state);
+            if (slice == null) return (shownState, channels);
+            int z = (int)Math.Min(slice.Value * run.Scale, grid.Depth - 1);
+            return ([.. Enumerable.Range(0, channels).SelectMany(c => shownState.AsSpan((c * grid.Depth + z) * cells, cells).ToArray())], channels);
+        }
+    }
+
+    private const int VolumeWidth = 720;
+
+    private static View VolumeView(int width, int? height, bool even)
+    {
+        int h = height ?? width;
+        return even ? new View(0, 0, 1, 1, (width + 1) / 2 * 2, (h + 1) / 2 * 2) : new View(0, 0, 1, 1, width, h);
     }
 
     /// <param name="crop">World units, or the whole world.</param>
@@ -102,8 +149,8 @@ public static class RenderCommand
     private static double[] ReadCrop(string text)
     {
         double[] parts = [.. text.Split(',').Select(p => double.TryParse(p, NumberStyles.Float, CultureInfo.InvariantCulture, out double v) ? v : double.NaN)];
-        return parts.Length == 4 && parts.All(double.IsFinite) && parts[2] > 0 && parts[3] > 0 ? parts
-            : throw new UsageException($"--crop must be X,Y,WIDTH,HEIGHT, got '{text}'");
+        return parts.Length is 4 or 6 && parts.All(double.IsFinite) && parts[(parts.Length / 2)..].All(p => p > 0) ? parts
+            : throw new UsageException($"--crop must be X,Y,WIDTH,HEIGHT, or X,Y,Z,WIDTH,HEIGHT,DEPTH in a volume, got '{text}'");
     }
 
     private static void PreparePictureFolder(string folder, bool force)

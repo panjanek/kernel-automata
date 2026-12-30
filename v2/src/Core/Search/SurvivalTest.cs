@@ -202,9 +202,9 @@ public sealed class SurvivalTest(Batch batch, int trials = 6)
     private static Patch? Typical(BatchResult r, IReadOnlyList<int>? watched)
     {
         var model = r.Model;
-        var map = BlobFinder.Find(Metrics.Matter(r.State, model.Structure.Channels, model.Width * model.Height, watched), 0, model.Width, model.Height, model.Scale);
+        var map = BlobFinder.Find(Metrics.Matter(r.State, model.Structure.Channels, model.Grid.Cells, watched), 0, model.Grid, model.Scale);
         if (map.Blobs.Count == 0) return null;
-        double middle = Metrics.Median(r.Tracker.Alive.Where(c => c.Established).Select(c => (c.Last.Area * model.Scale * model.Scale, 1.0)));
+        double middle = Metrics.Median(r.Tracker.Alive.Where(c => c.Established).Select(c => (c.Last.Area * model.Grid.PixelsPerUnit(model.Scale), 1.0)));
         int index = Enumerable.Range(0, map.Blobs.Count).MinBy(i => Math.Abs(map.Blobs[i].Area - middle));
         return Cutout.Take(model, r.State, map, index);
     }

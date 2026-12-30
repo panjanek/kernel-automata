@@ -34,5 +34,20 @@ internal sealed class ComputeShader : IDisposable
     /// <summary>Sets the uniform at location 0.</summary>
     public void SetClock(uint value) => GL.ProgramUniform1((uint)program, 0, value);
 
+    /// <summary>Sets a uniform number or vector by its name. Names the shader does not use are ignored.</summary>
+    public void Set(string name, params ReadOnlySpan<double> values)
+    {
+        int location = GL.GetUniformLocation(program, name);
+        if (location < 0) return;
+        float At(ReadOnlySpan<double> v, int i) => (float)v[i];
+        switch (values.Length)
+        {
+            case 1: GL.ProgramUniform1(program, location, At(values, 0)); break;
+            case 2: GL.ProgramUniform2(program, location, At(values, 0), At(values, 1)); break;
+            case 3: GL.ProgramUniform3(program, location, At(values, 0), At(values, 1), At(values, 2)); break;
+            default: throw new ArgumentException("1 to 3 values are supported", nameof(values));
+        }
+    }
+
     public void Dispose() => GL.DeleteProgram(program);
 }

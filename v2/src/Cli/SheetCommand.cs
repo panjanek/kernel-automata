@@ -1,3 +1,4 @@
+using KernelAutomata.Core.Gpu;
 using KernelAutomata.Core.Output;
 
 namespace KernelAutomata.Cli;
@@ -13,6 +14,7 @@ public static class SheetCommand
           --tile N            largest width and height of a picture in pixels (default 256)
           --columns N         pictures per row
         {PaletteOption.Help}
+        {VolumeOptions.Help}
           --force             replace an existing file
         """;
 
@@ -23,6 +25,7 @@ public static class SheetCommand
         int tile = (int)(args.Integer("tile", 16) ?? 256);
         int? columns = (int?)args.Integer("columns", 1);
         var palette = PaletteOption.Read(args);
+        var volume = VolumeOptions.Read(args);
         bool force = args.Flag("force");
         args.RejectUnknown(folders.Length);
         OutputFile.Check(path, ".png", force);
@@ -34,8 +37,11 @@ public static class SheetCommand
         if (pictures.Length == 0)
             throw new UsageException("there are no saved states to show");
 
-        var tiles = pictures.AsParallel().AsOrdered().WithDegreeOfParallelism(OutputFile.Workers)
-            .Select(p => (p.Label, p.Run.Thumbnail(p.Path, tile, palette))).ToArray();
+        using var gpu = runs.Any(r => !r.Model.Grid.IsFlat) ? new GpuContext() : null;
+        using var painter = new Pictures(gpu, palette, volume);
+        (string, Image) Draw((string Label, RunReader Run, string Path) p) => (p.Label, painter.Thumbnail(p.Run.Model, p.Run.Read(p.Path), tile));
+        var tiles = gpu != null ? pictures.Select(Draw).ToArray()
+            : pictures.AsParallel().AsOrdered().WithDegreeOfParallelism(OutputFile.Workers).Select(Draw).ToArray();
         var page = Sheet.Compose(tiles, columns);
         page.Save(path);
         return new { command = "sheet", ok = true, @out = path, pictures = tiles.Length, size = new[] { page.Width, page.Height } };

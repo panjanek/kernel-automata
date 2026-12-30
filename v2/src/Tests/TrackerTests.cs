@@ -1,4 +1,5 @@
 using KernelAutomata.Core.Analysis;
+using KernelAutomata.Core.Model;
 
 namespace KernelAutomata.Tests;
 
@@ -9,7 +10,7 @@ public class TrackerTests
 
     private static CreatureTracker Watch(int steps, Func<int, IEnumerable<(double X, double Y, double Radius)>> discsAt, int every = 1)
     {
-        var tracker = new CreatureTracker(Size, Size, 1, 1);
+        var tracker = new CreatureTracker(new Grid(Size, Size), 1, 1);
         for (int t = 0; t <= steps; t += every)
         {
             var matter = new byte[Size * Size];
@@ -19,7 +20,7 @@ public class TrackerTests
                     double dx = Math.IEEERemainder(i % Size - cx, Size), dy = Math.IEEERemainder(i / Size - cy, Size);
                     if (dx * dx + dy * dy < r * r) matter[i] = 255;
                 }
-            tracker.Add(t, BlobFinder.Find(matter, 0, Size, Size, 1));
+            tracker.Add(t, BlobFinder.Find(matter, 0, new Grid(Size, Size), 1));
         }
         return tracker;
     }

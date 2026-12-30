@@ -39,6 +39,7 @@ public sealed class Palette
     };
 
     private readonly Color background;
+    private readonly Color[] colors;
     private readonly bool light;
     private readonly float full = 1;
     private readonly float[][] passed; // per channel: share of red, green, blue left over at every level
@@ -50,18 +51,28 @@ public sealed class Palette
     public Palette(Color background, Color[] colors)
     {
         this.background = background;
+        this.colors = colors;
         light = background.R + background.G + background.B > 1.5f;
         passed = [.. colors.Select(c => light ? Ink(c) : Light(c))];
     }
 
     private Palette(Palette source, float full)
     {
-        (background, light, passed) = (source.background, source.light, source.passed);
+        (background, colors, light, passed) = (source.background, source.colors, source.light, source.passed);
         this.full = full;
     }
 
     /// <summary>The same colours, but this value gets the full brightness instead of 1.</summary>
     public Palette WithFull(double value) => new(this, (float)value);
+
+    public Color Background => background;
+
+    public bool HasLightBackground => light;
+
+    /// <summary>The value with full brightness.</summary>
+    public float Full => full;
+
+    public Color ColorOf(int channel) => colors[channel % colors.Length];
 
     public static IEnumerable<string> Names => Named.Keys;
 

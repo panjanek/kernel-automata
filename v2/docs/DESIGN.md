@@ -342,7 +342,7 @@ worlds of 256² with a ring of radius 6, made to see that the engine can do it, 
 | Step | Content | Done when |
 |---|---|---|
 | **M6a Engine** (done) | FFT along three axes, spherical shells instead of rings, recipes with a third dimension | The self-test agrees with direct convolution in 3D; speed is measured at 64³, 128³ and 256³ (reached, see below) |
-| **M6b Seeing it** | Slices, and a lit volume seen from a moving camera; sheets and videos from saved states | One saved state gives a picture in which the shape of a creature is clear |
+| **M6b Seeing it** (done) | Slices, and a lit volume seen from a moving camera; sheets and videos from saved states | One saved state gives a picture in which the shape of a creature is clear (reached) |
 | **M6c First life** | Carry 2D recipes over. The same radii weigh distances differently in a volume, so growth centres must be found again with sweeps. Tracking, cutting out and the survival test in 3D | One 3D creature survives alone, turned and disturbed |
 | **M6d Search** | `ka search` for volumes | An unattended run yields 10 or more distinct verified creatures |
 | **M6e Only in 3D** | Closed shells, tubes, knots and links, corkscrew paths | A short written result, including negative ones |

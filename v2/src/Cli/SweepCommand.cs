@@ -22,6 +22,7 @@ public static class SweepCommand
                               as in ka run; --set world.size=[256,256] makes sweeps faster
           --tile N            largest width and height of a picture in pixels (default 160)
         {PaletteOption.Help}
+        {VolumeOptions.Help}
           --force             replace an existing sweep in the output folder
         """;
 
@@ -35,6 +36,7 @@ public static class SweepCommand
         long steps = args.Integer("steps", 2) ?? 2000;
         int tile = (int)(args.Integer("tile", 16) ?? 160);
         var palette = PaletteOption.Read(args);
+        var volume = VolumeOptions.Read(args);
         var start = StartOptions.Read(args, recipePath);
         string? outPath = args.Text("out");
         bool force = args.Flag("force");
@@ -47,24 +49,25 @@ public static class SweepCommand
         var recipe = start.Load();
         var models = rows.SelectMany(vy => x.Values.Select(vx =>
             new SimulationModel(start.Load(y == null ? [$"{x.Path}={vx}"] : [$"{x.Path}={vx}", $"{y.Path}={vy}"]), start.Scale))).ToArray();
-        if (models.Any(m => m.Width != models[0].Width || m.Height != models[0].Height))
+        if (models.Any(m => m.Grid != models[0].Grid))
             throw new UsageException("the size of the world cannot change within a sweep");
         foreach (string warning in models.SelectMany(m => m.Warnings).Distinct())
             Console.Error.WriteLine($"warning: {warning}");
         int[]? watched = start.Watched(recipe);
 
         using var gpu = new GpuContext();
+        using var pictures = new Pictures(gpu, palette, volume);
         var folder = RunFolder.Create(outPath, $"{recipe.Name}-sweep", force);
         folder.WriteSummary(new { command = "sweep", ok = false, recipe = recipe.Name, outcome = "running" }); // replaced at the end
         File.WriteAllText(folder.PathOf("recipe.json"), RecipeFile.ToJson(recipe));
-        Console.Error.WriteLine($"{recipe.Name}: {models.Length} worlds of {models[0].Width} x {models[0].Height}, {steps} steps on {gpu.Name}");
+        Console.Error.WriteLine($"{recipe.Name}: {models.Length} worlds of {models[0].Grid}, {steps} steps on {gpu.Name}");
 
         var results = new BatchResult?[models.Length];
         var tiles = new Image?[models.Length];
         int done = 0;
         foreach (var (index, result) in new Batch(gpu, OutputFile.Workers).Run(models, steps, watched, cancel))
         {
-            tiles[index] = RunReader.Thumbnail(result.Model, result.State, tile, palette);
+            tiles[index] = pictures.Thumbnail(result.Model, result.State, tile);
             results[index] = result with { State = [] }; // states of all worlds may not fit into memory
             if (++done % 16 == 0 || done == models.Length) Console.Error.WriteLine($"{done} of {models.Length} worlds");
         }

@@ -25,6 +25,7 @@ public static class RunCommand
           --states-every N    steps between saved states (default: only the last state)
           --watch A,B         channels that make up the creatures (default all)
         {PaletteOption.Help}
+        {VolumeOptions.Help}
           --force             replace an existing run in the output folder
         """;
 
@@ -45,6 +46,7 @@ public static class RunCommand
         long statesEvery = args.Integer("states-every", 1) ?? steps;
         long? trackOption = args.Integer("track-every", 0);
         var palette = PaletteOption.Read(args);
+        var volume = VolumeOptions.Read(args);
         bool force = args.Flag("force");
         args.RejectUnknown(1);
 
@@ -58,17 +60,19 @@ public static class RunCommand
 
         using var gpu = new GpuContext();
         using var engine = Engine.Create(gpu, model);
+        using var pictures = new Pictures(gpu, palette, volume);
         var folder = RunFolder.Create(outPath, recipe.Name, force);
         folder.WriteSummary(new { command = "run", ok = false, recipe = recipe.Name, outcome = "running" }); // replaced at the end
         File.WriteAllText(folder.PathOf("recipe.json"), RecipeFile.ToJson(recipe));
-        Console.Error.WriteLine($"{recipe.Name}: {model.Width} x {model.Height}, {recipe.Channels.Length} channels, {steps} steps on {gpu.Name}");
+        Console.Error.WriteLine($"{recipe.Name}: {model.Grid}, {recipe.Channels.Length} channels, {steps} steps on {gpu.Name}");
 
-        int planes = model.Structure.Planes, width = model.Width, height = model.Height;
-        long stateBytes = (long)planes * width * height * sizeof(float);
+        int planes = model.Structure.Planes;
+        var grid = model.Grid;
+        long stateBytes = (long)planes * grid.Cells * sizeof(float);
         var background = new BackgroundWriter((int)Math.Clamp(PendingBytes / (2 * stateBytes), 2, 2 * Environment.ProcessorCount));
         double dt = recipe.World.Dt;
         long trackEvery = trackOption ?? Math.Max(1, (long)Math.Round(1 / dt));
-        var tracker = trackEvery > 0 ? new CreatureTracker(width, height, scale, dt) : null;
+        var tracker = trackEvery > 0 ? new CreatureTracker(grid, scale, dt) : null;
         using var csv = new StreamWriter(folder.PathOf("metrics.csv"));
         csv.WriteLine(Metrics.CsvHeader(model.Shown.Select(s => s.Name)) + (tracker != null ? "," + Population.CsvHeader : ""));
         var observations = new Observations(background, csv, tracker, dt);
@@ -129,7 +133,7 @@ public static class RunCommand
         if (tracker != null)
         {
             CreatureReport.WriteCreatures(folder.PathOf("creatures.csv"), tracker, dt);
-            CreatureReport.WriteTracks(folder.PathOf("tracks.csv"), tracker, recipe.World.Size[0], recipe.World.Size[1]);
+            CreatureReport.WriteTracks(folder.PathOf("tracks.csv"), tracker, recipe.World.Size);
         }
 
         string? error = last.IsValid ? null : $"the state became invalid (not a number) at or before step {last.Step}";
@@ -150,7 +154,7 @@ public static class RunCommand
             seed = recipe.Init.Seed,
             scale,
             watch = start.Watch,
-            size = new[] { width, height },
+            size = grid.IsFlat ? new[] { grid.Width, grid.Height } : [grid.Width, grid.Height, grid.Depth],
             stepsPerSecond = Math.Round(step / simulating.Elapsed.TotalSeconds, 1),
             seconds = Math.Round(total.Elapsed.TotalSeconds, 2),
             last = last.IsValid ? new
@@ -189,14 +193,14 @@ public static class RunCommand
         void Tile()
         {
             var current = state;
-            tiles.Add((step, background.Run(() => RunReader.Thumbnail(model, current, SheetTileSize, palette))));
+            tiles.Add((step, grid.IsFlat ? background.Run(() => pictures.Thumbnail(model, current, SheetTileSize)) : Task.FromResult(pictures.Thumbnail(model, current, SheetTileSize))));
         }
 
         void Track()
         {
             if (tracker == null) return;
             byte[] matter = engine.ReadMatter(watched);
-            observations.Track(step, () => BlobFinder.Find(matter, 0, width, height, scale));
+            observations.Track(step, () => BlobFinder.Find(matter, 0, grid, scale));
         }
 
         void Measure(float[]? previous, float[]? earlier = null)
@@ -211,12 +215,13 @@ public static class RunCommand
             if (frame)
             {
                 string path = folder.Numbered("frames", step, "png");
-                background.Run(() => palette.Paint(model.Show(current), model.Shown.Length, width, height).Save(path));
+                var picture = grid.IsFlat ? null : pictures.Whole(model, current);
+                background.Run(() => (picture ?? pictures.Whole(model, current)).Save(path));
             }
             if (full)
             {
                 string path = folder.Numbered("states", step, "npz");
-                background.Run(() => Npz.Write(path, current, planes, width, height));
+                background.Run(() => Npz.Write(path, current, planes, grid));
             }
         }
     }

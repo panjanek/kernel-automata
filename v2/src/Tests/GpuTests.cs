@@ -3,6 +3,7 @@ using KernelAutomata.Core.Analysis;
 using KernelAutomata.Core.Diagnostics;
 using KernelAutomata.Core.Gpu;
 using KernelAutomata.Core.Model;
+using KernelAutomata.Core.Output;
 using KernelAutomata.Core.Recipes;
 using KernelAutomata.Core.Search;
 
@@ -179,5 +180,42 @@ public class GpuTests
         foreach (int n in new[] { 1, 0, 2, 27 }) split.Step(n);
         Assert.That(split.ReadState(), Is.EqualTo(once.ReadState()));
         Assert.That(once.ReadState().Sum(), Is.GreaterThan(0));
+    }
+
+    /// <summary>Seen from the front, x points right, y down and z away.</summary>
+    [Test]
+    public void VolumesAreDrawnTheRightWayRound()
+    {
+        var grid = new Grid(64, 64, 64);
+        const int size = 200;
+        using var painter = new VolumePainter(gpu);
+        var front = new Camera(0, 0);
+        var look = new VolumeLook(5, Frame: false);
+
+        painter.Load(new float[grid.Cells], 1, grid);
+        var empty = painter.Draw(Palette.Default, front, look, size, size);
+        Assert.That(empty.Rgb.Max(), Is.LessThan(20));
+
+        var middle = Spot(32, 32, 32, front);
+        Assert.That((middle.X, middle.Y), Is.EqualTo((99.5, 99.5)).Within(1));
+        Assert.That(Spot(48, 32, 32, front).X, Is.GreaterThan(120), "larger x is further right");
+        Assert.That(Spot(32, 48, 32, front).Y, Is.GreaterThan(120), "larger y is further down");
+        Assert.That(Spot(32, 32, 56, front).Pixels, Is.LessThan(0.85 * middle.Pixels), "larger z is further away");
+        Assert.That(Spot(32, 32, 48, new Camera(90, 0)).X, Is.LessThan(80), "from the left side, what is far away in z is on the left");
+        Assert.That(Spot(32, 32, 48, new Camera(0, 60)).Y, Is.LessThan(80), "from above, what is far away is higher up");
+
+        (double X, double Y, int Pixels) Spot(double x, double y, double z, Camera camera)
+        {
+            var state = new float[grid.Cells];
+            for (int i = 0; i < state.Length; i++)
+            {
+                double dx = i % 64 + 0.5 - x, dy = i / 64 % 64 + 0.5 - y, dz = i / 4096 + 0.5 - z;
+                state[i] = dx * dx + dy * dy + dz * dz < 36 ? 1 : 0;
+            }
+            painter.Load(state, 1, grid);
+            var picture = painter.Draw(Palette.Default, camera, look, size, size);
+            var bright = Enumerable.Range(0, size * size).Where(i => picture.Rgb[3 * i + 1] > 60).ToArray();
+            return bright.Length == 0 ? default : (bright.Average(i => i % size), bright.Average(i => i / size), bright.Length);
+        }
     }
 }

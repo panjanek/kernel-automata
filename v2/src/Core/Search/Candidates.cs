@@ -12,8 +12,8 @@ public static class Candidates
     /// <summary>The most ordinary creature first, then others that differ clearly in size or composition.</summary>
     public static List<Patch> Pick(SimulationModel model, float[] state, IReadOnlyList<int>? watched, int maximum)
     {
-        int channels = model.Structure.Channels, cells = model.Width * model.Height;
-        var map = BlobFinder.Find(Metrics.Matter(state, channels, cells, watched), 0, model.Width, model.Height, model.Scale);
+        int channels = model.Structure.Channels, cells = model.Grid.Cells;
+        var map = BlobFinder.Find(Metrics.Matter(state, channels, cells, watched), 0, model.Grid, model.Scale);
         var features = map.Blobs.Select(_ => new double[channels + 1]).ToArray();
         for (int i = 0; i < cells; i++)
             if (map.Labels[i] is var label and > 0)
@@ -46,7 +46,7 @@ public static class Candidates
     public static Patch? At(SimulationModel model, float[] state, IReadOnlyList<int>? watched, double x, double y)
     {
         int channels = model.Structure.Channels;
-        var map = BlobFinder.Find(Metrics.Matter(state, channels, model.Width * model.Height, watched), 0, model.Width, model.Height, model.Scale);
+        var map = BlobFinder.Find(Metrics.Matter(state, channels, model.Grid.Cells, watched), 0, model.Grid, model.Scale);
         if (map.Blobs.Count == 0) return null;
         int nearest = Enumerable.Range(0, map.Blobs.Count).MinBy(i =>
         {

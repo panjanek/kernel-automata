@@ -41,25 +41,16 @@ public sealed class RunReader
     /// <summary>Pixels per world unit.</summary>
     public double Scale => (double?)summary["scale"] ?? 1;
 
+    public SimulationModel Model => model.Value;
+
     public IReadOnlyList<(long Step, string Path)> States { get; }
 
     public static bool IsRun(string folder) => File.Exists(Path.Combine(folder, RunFolder.Marker));
 
-    /// <summary>A saved state for pictures: channels, or species of moving matter.</summary>
-    public (float[] State, int Channels, int Width, int Height) ReadShown(string statePath)
+    /// <summary>A saved state as it came from the engine.</summary>
+    public float[] Read(string statePath)
     {
-        var (state, planes, width, height) = Npz.Read(statePath);
-        if (planes != model.Value.Structure.Planes || width != model.Value.Width || height != model.Value.Height)
-            throw new IOException($"{statePath} does not belong to the recipe in {Folder}");
-        return (model.Value.Show(state), model.Value.Shown.Length, width, height);
-    }
-
-    public Image Thumbnail(string statePath, int limit, Palette palette) => Thumbnail(model.Value, Npz.Read(statePath).State, limit, palette);
-
-    public static Image Thumbnail(SimulationModel model, float[] state, int limit, Palette palette)
-    {
-        var view = View.Thumbnail(model.Width, model.Height, limit);
-        int channels = model.Shown.Length;
-        return palette.Paint(view.Apply(model.Show(state), channels, model.Width, model.Height), channels, view.OutputWidth, view.OutputHeight);
+        var (state, planes, grid) = Npz.Read(statePath);
+        return planes == Model.Structure.Planes && grid == Model.Grid ? state : throw new IOException($"{statePath} does not belong to the recipe in {Folder}");
     }
 }

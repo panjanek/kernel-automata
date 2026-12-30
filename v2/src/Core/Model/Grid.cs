@@ -12,5 +12,8 @@ public readonly record struct Grid(int Width, int Height, int Depth = 1)
 
     public int Cells => Width * Height * Depth;
 
+    /// <summary>Pixels in a square unit of a flat world or a cubic unit of a volume.</summary>
+    public double PixelsPerUnit(double scale) => IsFlat ? scale * scale : scale * scale * scale;
+
     public override string ToString() => IsFlat ? $"{Width} x {Height}" : $"{Width} x {Height} x {Depth}";
 }

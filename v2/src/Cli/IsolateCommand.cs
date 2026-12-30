@@ -23,8 +23,9 @@ public static class IsolateCommand
           --watch A,B         channels that make up the creatures (default: as in the run)
           --trials N          repetitions (default 6)
           --out DIR           output folder (default runs/<name>-alone-<time>)
-          {Portrait.Help}
+          {Pictures.ZoomHelp}
         {PaletteOption.Help}
+        {VolumeOptions.Help}
           --force             replace an existing result in the output folder
         """;
 
@@ -41,6 +42,7 @@ public static class IsolateCommand
         string? outPath = args.Text("out");
         double zoom = args.Number("zoom") ?? 128;
         var palette = PaletteOption.Read(args);
+        var volume = VolumeOptions.Read(args);
         bool force = args.Flag("force");
         args.RejectUnknown(1);
 
@@ -56,6 +58,7 @@ public static class IsolateCommand
         int[]? watched = StartOptions.Channels(watch, recipe);
 
         using var gpu = new GpuContext();
+        using var pictures = new Pictures(gpu, palette, volume);
         var test = new SurvivalTest(new Batch(gpu, OutputFile.Workers), trials);
         var ready = new List<(Recipe Recipe, Patch Patch, Verdict Settled)>();
         var failures = new List<string>();
@@ -89,7 +92,7 @@ public static class IsolateCommand
             string name = passed && run != null && !recipe.Name.Contains(best.Traits!.Kind) ? $"{recipe.Name}-{best.Traits.Kind}" : recipe.Name;
             best.Recipe.Name = name;
             if (passed) File.WriteAllText(folder.PathOf("creature.json"), RecipeFile.ToJson(best.Recipe));
-            Sheet.Compose([.. best.States.Select((s, i) => ($"{(i == 0 ? "as saved" : test.IsSharp(i) ? "sharp copy" : $"copy {i}")}: {Say(best.Trials[i])}", Portrait.Of(s, zoom, TileSize, palette)))])
+            Sheet.Compose([.. best.States.Select((s, i) => ($"{(i == 0 ? "as saved" : test.IsSharp(i) ? "sharp copy" : $"copy {i}")}: {Say(best.Trials[i])}", pictures.Portrait(s, zoom, TileSize)))])
                 .Save(folder.PathOf("sheet.png"));
         }
         var summary = new
