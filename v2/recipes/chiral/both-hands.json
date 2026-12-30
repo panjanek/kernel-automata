@@ -1,0 +1,288 @@
+{
+ "schema": 1,
+ "name": "both-hands",
+ "world": {
+  "size": [
+   512,
+   512
+  ],
+  "dt": 0.1
+ },
+ "channels": [
+  "a",
+  "b"
+ ],
+ "kernels": {
+  "a_from_a": {
+   "rings": [
+    {
+     "r": 20.5716,
+     "width": 5.70478,
+     "weight": -1,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 32
+    },
+    {
+     "r": 5.58931,
+     "width": 4.70478,
+     "weight": 0.0997921,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 37.6549
+    }
+   ],
+   "angular": 0
+  },
+  "b_from_a": {
+   "rings": [
+    {
+     "r": 4.60501,
+     "width": 2,
+     "weight": 1,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 32
+    },
+    {
+     "r": 14.371,
+     "width": 5.32224,
+     "weight": -0.324324,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 35.5592
+    }
+   ],
+   "angular": 0
+  },
+  "b_from_b": {
+   "rings": [
+    {
+     "r": 8.6,
+     "width": 4,
+     "weight": 1,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 32
+    },
+    {
+     "r": 24,
+     "width": 7,
+     "weight": -1.18328,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 32
+    }
+   ],
+   "angular": 0
+  },
+  "a_from_b": {
+   "rings": [
+    {
+     "r": 12,
+     "width": 3.24761,
+     "weight": -0.0519751,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 64
+    },
+    {
+     "r": 36,
+     "width": 8,
+     "weight": 0.35,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 64
+    }
+   ],
+   "angular": 0
+  },
+  "chiral_near": {
+   "rings": [
+    {
+     "r": 7.505,
+     "width": 3.752
+    }
+   ],
+   "angular": 1
+  },
+  "chiral_far": {
+   "rings": [
+    {
+     "r": 16.885,
+     "width": 3.752
+    }
+   ],
+   "angular": 1
+  }
+ },
+ "potentials": {
+  "u_a": [
+   {
+    "kernel": "a_from_a",
+    "from": "a",
+    "weight": 1.08659
+   },
+   {
+    "kernel": "a_from_b",
+    "from": "b",
+    "weight": 1
+   }
+  ],
+  "u_b": [
+   {
+    "kernel": "b_from_a",
+    "from": "a",
+    "weight": 0.676667
+   },
+   {
+    "kernel": "b_from_b",
+    "from": "b",
+    "weight": 1
+   }
+  ],
+  "chiral_a": [
+   {
+    "kernel": "chiral_near",
+    "from": "a"
+   },
+   {
+    "kernel": "chiral_near",
+    "from": "b"
+   }
+  ],
+  "chiral_b": [
+   {
+    "kernel": "chiral_far",
+    "from": "a"
+   },
+   {
+    "kernel": "chiral_far",
+    "from": "b"
+   }
+  ]
+ },
+ "params": {
+  "mu_a": 0.0757798,
+  "sigma_a": 0.0310952,
+  "mu_b": 0.119231,
+  "sigma_b": 0.022845,
+  "kappa": 2
+ },
+ "growth": {
+  "a": "bump(u_a + kappa*cross(chiral_a, chiral_b), mu_a, sigma_a)",
+  "b": "bump(u_b + kappa*cross(chiral_a, chiral_b), mu_b, sigma_b)"
+ },
+ "init": {
+  "type": "creature",
+  "patch": {
+   "size": [
+    40,
+    44
+   ],
+   "scale": 1,
+   "data": "Y2AYBaNgFIyCUTAKRsEowAPYFIztTTgJKuNUdU6tb+3q8SSsUtGjcePGDeu0CdrMI2g879LZE6kcuFQwA7GgvJaOrq5e/esn9+pNcJrFoWRoYW5qbGJm1vnry70+Pxwe4tKxNteQFhYUElfWWfP//9GpkQLYlLFq2RhIQF3FbX/43eV900OZsahTsDIVQ/By1m09sHuCExZbDa1V2RBcm4yyufu3lEtgqJO0sUIyjsHCyTxx+aGFmCGu5mSB5GwlFzM+9cpduwox1Bl4WgnCOXJ23voMDF6LDvdJo4edZYATXEzf1j1EjYFBvfXAQn00dezOMUE6EH9ImDl4hviJMzAI5+1cZYlur395tqck0GG65g4egeGx1qzAUEzcjKnOdeamLudTHQnBIZEx8Sk+SkAhgaQNi3XQ1SlO+fAfCPZNrMlPjvTW5wL5pmDLZHEMD4eeB6n7/3J7kr+DHjgoTdu2VmCJuJLvYIXT09yNFQUYGRjkoxcs98aiTmwWSNn3jR3JbnqyggJKXq1rWsWxpRiWoIZVZ25e2DohJ8Da2DqkbtkcD6wJkEk1un/HxetnNk+tzkwv7l66IAl7SmUSdy1beOD8xWNblsyavXjl7FQJ7AmaiU8vumXZrmPHDu7aumFpV7gEzgwiaR5dO2XpmrXL5nSkW/LizEhMnOI6LhFpudlJfsaiTPiyLwu3sLSCoqwwJyPBIoGRcbScJQEAAA=="
+  },
+  "places": [
+   {
+    "x": 64,
+    "y": 64,
+    "angle": 0,
+    "mirror": false
+   },
+   {
+    "x": 192,
+    "y": 64,
+    "angle": 47,
+    "mirror": true
+   },
+   {
+    "x": 320,
+    "y": 64,
+    "angle": 94,
+    "mirror": false
+   },
+   {
+    "x": 448,
+    "y": 64,
+    "angle": 141,
+    "mirror": true
+   },
+   {
+    "x": 64,
+    "y": 192,
+    "angle": 188,
+    "mirror": true
+   },
+   {
+    "x": 192,
+    "y": 192,
+    "angle": 235,
+    "mirror": false
+   },
+   {
+    "x": 320,
+    "y": 192,
+    "angle": 282,
+    "mirror": true
+   },
+   {
+    "x": 448,
+    "y": 192,
+    "angle": 329,
+    "mirror": false
+   },
+   {
+    "x": 64,
+    "y": 320,
+    "angle": 376,
+    "mirror": false
+   },
+   {
+    "x": 192,
+    "y": 320,
+    "angle": 423,
+    "mirror": true
+   },
+   {
+    "x": 320,
+    "y": 320,
+    "angle": 470,
+    "mirror": false
+   },
+   {
+    "x": 448,
+    "y": 320,
+    "angle": 517,
+    "mirror": true
+   },
+   {
+    "x": 64,
+    "y": 448,
+    "angle": 564,
+    "mirror": true
+   },
+   {
+    "x": 192,
+    "y": 448,
+    "angle": 611,
+    "mirror": false
+   },
+   {
+    "x": 320,
+    "y": 448,
+    "angle": 658,
+    "mirror": true
+   },
+   {
+    "x": 448,
+    "y": 448,
+    "angle": 705,
+    "mirror": false
+   }
+  ],
+  "noise": 0.2,
+  "seed": 1
+ },
+ "notes": "Eight spinners and their mirror images. With kappa 2 both hands live side by side; from about 5 on, --set params.kappa=6, the anticlockwise ones turn round and all sixteen spin clockwise."
+}

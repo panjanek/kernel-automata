@@ -1,0 +1,196 @@
+{
+ "schema": 1,
+ "name": "one-colour-spinner",
+ "notes": "A creature of one colour can be chiral too: the direction to nearby matter is compared with the direction to matter further away. With kappa 0 it flies straight, with 0.5 on wide circles, from 1 on it spins.",
+ "world": {
+  "size": [
+   256,
+   256
+  ],
+  "dt": 0.1
+ },
+ "channels": [
+  "a",
+  "b"
+ ],
+ "kernels": {
+  "a_from_a": {
+   "rings": [
+    {
+     "r": 19.449,
+     "width": 6.6137,
+     "weight": -1,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 30.253
+    },
+    {
+     "r": 5.5893,
+     "width": 5.7242,
+     "weight": 0.099792,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 37.655
+    }
+   ],
+   "angular": 0
+  },
+  "b_from_a": {
+   "rings": [
+    {
+     "r": 4.605,
+     "width": 2,
+     "weight": 1,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 32
+    },
+    {
+     "r": 17.7,
+     "width": 5.3222,
+     "weight": -0.32432,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 43.796
+    }
+   ],
+   "angular": 0
+  },
+  "b_from_b": {
+   "rings": [
+    {
+     "r": 9.9278,
+     "width": 4,
+     "weight": 0.93988,
+     "innerSlope": 1,
+     "outerSlope": 1.0418,
+     "cutoff": 36.94
+    },
+    {
+     "r": 24,
+     "width": 7,
+     "weight": -1.1833,
+     "innerSlope": 0.9641,
+     "outerSlope": 1,
+     "cutoff": 32
+    }
+   ],
+   "angular": 0
+  },
+  "a_from_b": {
+   "rings": [
+    {
+     "r": 12,
+     "width": 3.2476,
+     "weight": -0.051975,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 64
+    },
+    {
+     "r": 36,
+     "width": 7.7812,
+     "weight": 0.35,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 64
+    }
+   ],
+   "angular": 0
+  },
+  "chiral_near": {
+   "rings": [
+    {
+     "r": 6.645,
+     "width": 3.323
+    }
+   ],
+   "angular": 1
+  },
+  "chiral_far": {
+   "rings": [
+    {
+     "r": 14.952,
+     "width": 3.323
+    }
+   ],
+   "angular": 1
+  }
+ },
+ "potentials": {
+  "u_a": [
+   {
+    "kernel": "a_from_a",
+    "from": "a",
+    "weight": 1.0866
+   },
+   {
+    "kernel": "a_from_b",
+    "from": "b",
+    "weight": 1.0846
+   }
+  ],
+  "u_b": [
+   {
+    "kernel": "b_from_a",
+    "from": "a",
+    "weight": 0.67667
+   },
+   {
+    "kernel": "b_from_b",
+    "from": "b",
+    "weight": 1
+   }
+  ],
+  "chiral_a": [
+   {
+    "kernel": "chiral_near",
+    "from": "a"
+   },
+   {
+    "kernel": "chiral_near",
+    "from": "b"
+   }
+  ],
+  "chiral_b": [
+   {
+    "kernel": "chiral_far",
+    "from": "a"
+   },
+   {
+    "kernel": "chiral_far",
+    "from": "b"
+   }
+  ]
+ },
+ "params": {
+  "mu_a": 0.07578,
+  "sigma_a": 0.029906,
+  "mu_b": 0.11923,
+  "sigma_b": 0.022845,
+  "kappa": 1
+ },
+ "growth": {
+  "a": "bump(u_a + kappa*cross(chiral_a, chiral_b), mu_a, sigma_a)",
+  "b": "bump(u_b + kappa*cross(chiral_a, chiral_b), mu_b, sigma_b)"
+ },
+ "init": {
+  "type": "creature",
+  "patch": {
+   "size": [
+    40,
+    42
+   ],
+   "scale": 1,
+   "data": "Y2AYBaNgFIyCUTAKRsGwA3zGPmFBdgos+FUppMw7+ej104urSkyY8SjzWfT2PwR83RzDgVNZ9MH/CHApC5eJPgdA8r9Obtxy/i+QcT4CuzKV+SBlu9NNFDR9eh4AmWs1sapLBLltlgaYLV3z4f//T9nYlAnMAxkhDeUpLgXyFgthUWdxByjjhjAdyDtlikVdKtCmzcJwruGT//8f+mBRt+bb//8OCK7Ulf//X4ZiKlNe//P/BSS+7D2geb6Y6vLW//hficS3BbrvpBWmuuzVn/9bIPHrgeoWSmIoU01b9uossveO////NwfTOKWEuffSPRCpSQto3EE9THXi4RPdg8MQ9kz5//9FIZZQ4fZu4bWJsOaCcrX///+wQxJbtFk7Mci5BRoLMIHStOnc/x/2dGFNBcD4Z9H08LPTUVI19U8983JXtz5WdaAo59B08PTzDwoP8761sTMBT7pnltIxtbI2UhNf0hBljDcjMXLxcjIy6BYHaBGTORMcZIjKxFqcowXZwAAA"
+  },
+  "places": [
+   {
+    "x": 128,
+    "y": 128,
+    "angle": 0
+   }
+  ],
+  "seed": 1
+ }
+}

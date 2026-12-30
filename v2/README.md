@@ -192,7 +192,8 @@ Two options make a kernel depend on direction:
 | `min max clamp mix abs exp sqrt pow sin cos tanh` | As usual; `mix(a, b, t)` goes from `a` to `b` |
 
 **Starts** (`init`): `noise` everywhere, random `patches` of noise, uniform `spots` at given places, or a saved `creature`,
-also several copies of it: `"places": [ { "x": 100, "y": 128, "angle": 45 }, … ]`. A start depends only on the recipe and
+also several copies of it: `"places": [ { "x": 100, "y": 128, "angle": 45, "mirror": true }, … ]`. Other creatures of the
+same rule go into `"patches": { "name": … }`, and a place asks for one with `"creature": "name"`. A start depends only on the recipe and
 its `seed`, not on the scale.
 
 ## Repeating results
@@ -204,6 +205,7 @@ creature is the safest thing to share: it starts alone, and it has already survi
 ## Recipes
 
 - `recipes/chiral-hoppers.json`: gliders that all circle the same way.
+- `recipes/chiral/`: what a rule that tells left from right does to creatures, from [study 1](docs/studies/1-chirality.md).
 - `recipes/smoothlife.json`: SmoothLife gliders that turn into a net.
 - `recipes/from-v1/`: 63 patterns converted from v1 by `tools/convert_v1.py`, as starting points for search.
 - `recipes/found/`: 35 creatures found by `ka search`, with [an overview](recipes/found/README.md). Each file holds the
@@ -220,7 +222,7 @@ creature is the safest thing to share: it starts alone, and it has already survi
 
 Studies in M4, in this order:
 
-1. **Chirality:** how the coupling strength relates to speed and turning, left- and right-handed creatures in one world,
+1. **Chirality** ([done](docs/studies/1-chirality.md))**:** how the coupling strength relates to speed and turning, left- and right-handed creatures in one world,
    chiral snakes and dividing cells.
 2. **Do more colours give more complex patterns?** Compare 1 to 4 channels at an equal number of parameters, then cut
    the links between the channels of each creature found: if it survives, it never needed the extra colour.
