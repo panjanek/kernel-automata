@@ -1,0 +1,142 @@
+{
+  "schema": 1,
+  "name": "divider-0113",
+  "notes": "Found by ka search (creature: mitosis2). Survived 6 of 6 times alone, turned and with every value changed by up to 30%.",
+  "world": {
+    "size": [
+      256,
+      256
+    ],
+    "dt": 0.1
+  },
+  "channels": [
+    "a",
+    "b"
+  ],
+  "kernels": {
+    "a_from_a": {
+      "rings": [
+        {
+          "r": 9,
+          "width": 3,
+          "weight": 1,
+          "innerSlope": 1,
+          "outerSlope": 1,
+          "cutoff": 64
+        },
+        {
+          "r": 22,
+          "width": 6,
+          "weight": -0.37191,
+          "innerSlope": 1,
+          "outerSlope": 1,
+          "cutoff": 64
+        }
+      ],
+      "angular": 0
+    },
+    "b_from_a": {
+      "rings": [
+        {
+          "r": 10,
+          "width": 3,
+          "weight": 0.8,
+          "innerSlope": 1,
+          "outerSlope": 1,
+          "cutoff": 64
+        }
+      ],
+      "angular": 0
+    },
+    "b_from_b": {
+      "rings": [
+        {
+          "r": 14,
+          "width": 5,
+          "weight": -0.6,
+          "innerSlope": 1,
+          "outerSlope": 1,
+          "cutoff": 64
+        }
+      ],
+      "angular": 0
+    },
+    "a_from_b": {
+      "rings": [
+        {
+          "r": 14.36,
+          "width": 4,
+          "weight": 1,
+          "innerSlope": 1,
+          "outerSlope": 1,
+          "cutoff": 76.584
+        },
+        {
+          "r": 26,
+          "width": 7,
+          "weight": -0.6,
+          "innerSlope": 1,
+          "outerSlope": 1,
+          "cutoff": 64
+        }
+      ],
+      "angular": 0
+    }
+  },
+  "potentials": {
+    "u_a": [
+      {
+        "kernel": "a_from_a",
+        "from": "a",
+        "weight": 1
+      },
+      {
+        "kernel": "a_from_b",
+        "from": "b",
+        "weight": 1
+      }
+    ],
+    "u_b": [
+      {
+        "kernel": "b_from_a",
+        "from": "a",
+        "weight": 0.75074
+      },
+      {
+        "kernel": "b_from_b",
+        "from": "b",
+        "weight": 0.93152
+      }
+    ]
+  },
+  "params": {
+    "mu_a": 0.113,
+    "sigma_a": 0.0098995,
+    "mu_b": 0.069461,
+    "sigma_b": 0.015867
+  },
+  "growth": {
+    "a": "bump(u_a, mu_a, sigma_a)",
+    "b": "bump(u_b, mu_b, sigma_b)"
+  },
+  "init": {
+    "type": "creature",
+    "patch": {
+      "size": [
+        56,
+        60
+      ],
+      "scale": 1,
+      "data": "Y2AYBYMPcKFyJfjZyTHF2oIcXbKhwaRr4tASsDQmWZe8lRQDAyepuix8tMnwlmm0PYjiZODR84mKi4+LMCNGF19smDwDC5ehqrmHkxIjUIBdK7LYjaA2pzJvWSUtNyM9VV6EoE1HMgFtOf2+ZsYaYmixzxA3J5gJn7bSdTEmkqyY4u4LGsTxaNM40inHiE0iaXGLOh9ufXEXdbGKB0+aka8tx41TX/U6LILs88+v6s4L1NeU4cGhja2hGkNsxdWHm9rv3j9obaajJY9Do1qRL7rQlSQBISEhYdGNjz2jIiwU2LBpY3KIMgHGO7LQHVMJKWlJMX4BvifPumZNyxfDpk/Cx8tQmEEVSST0oZqSlISkOA8n5/7LSyeu3FHDjMU6HT9vRweGACSh//7iAoISUuJcLGytWyxYTLrW2mPq47cICI0uc5yGlOb+AzMTq5iiIDAlxILCRH5GIaY+aWv/mKKFE08nwkXKtycwMDArKvPDRRJ6edG1McuZuwWWrtl9/4wlVEQgPaBHmIHbwRyRhKQWGGBEnryBhW3Oor2vb8yzgYgoeRrKFS/+uSMUSdWcSAx9cjqGNoULdt28dzwCEjZyJopiCg5OoCQDV9Xdja6PVVbfImvq1iP77u3xgQaUhoyotKoAiqqGHRj+kzYPXnrq+sVNW+tMoEKSclIykqiqdi7DCE9J+8ZLL27vqPbXFIUJiUtK8qMq+i+MoU/EYeqd8/MTgBKI8GNGSx9B/7HUDGa9JydD0gMLroz25BgWQZXcXanQMMKhbc4bTyyiAh5b4/AVPtq9C0LVsUmoz6jCrYspqDuGPUIEmxSvy0p5HLoE7KMmAIM8HHuVIdFch13c1LEhHEhrBTBjN1ZxcSyaCKe0Q0TNjLkJoCDmsPTA5QuFNemotYVl2vTFK7VVwdEv4+GA0/sCs5dKwNiQ+Feyc7VUFWJnZBU2CtHHE9xmJxbrIHiiDuFRfvb6KlISMvpewfx4Kxf7I8ertcAsGYfozOzU6AB3WzMTK/8YgvW2zNxj6zpyk5KzCkpKSwuyMxKjQoNjE5yIqD4lY3smtNWUl5QUl1ZUVpQW5GQn2BBVWzPLO4fGJaZmF5ZWVJSV5Cf5KxFbz7NJGLoGRsTEx8eG+9srktREYBeWU9HQUBIjq7E1CkbBKBgFo2CYAzJrB0Fm8vQx08NPTNysTOTo45Y2cg3KSGEhVR+nfMTMD+fnCpDsTqWyjz+e7DYn2aFqE////nynH78iLJ1hw9X////6/LgZv6uwdL1P/f///8/Pry8azUmyL+vVfxhYla1HvP9m/P//+C1U46WppkQHy9H/79Z2rX0G1ndtUzyxiS3y0Z/jjQEhrUdA+g4uSeInThtrw/M7C9LtDRwqtt8/c2B1hz8XcfrkJl7c3Rrvbu9TsPzqzU2dibpEOtN4wvaVbbkZhb173nzaUxOmx0qkPvOWhcsWLVx96NHfT2sjTcSIjgXtwsmLd5578uHN0VJlUoa1BL2L2qYuWtgZKUpqoaJlaiDHOlomj4JRMAoGAgAA"
+    },
+    "places": [
+      {
+        "x": 128,
+        "y": 128,
+        "angle": 0
+      }
+    ],
+    "noise": 0,
+    "seed": 1
+  }
+}

@@ -1,6 +1,6 @@
 # Kernel Automata v2: review, design and roadmap
 
-Status: M1 and M2 are built (see [the README](../README.md) for how they work today); the rest is planned. Written 2026-12-30.
+Status: M1, M2 and M3 are built (see [the README](../README.md) for how they work today); the rest is planned. Written 2026-12-30.
 Numbers marked *measured* come from the prototype in `v2/prototype`, run on this
 machine (Intel Arc 140T integrated GPU, Core Ultra 7 265H, 64 GB). Compatibility with v1 is not a goal.
 
@@ -186,7 +186,7 @@ million gives an unrelated picture within 500 steps. Another GPU's rounding will
 
 ## 7. The command-line application
 
-Working name `ka`. Available today: everything below except `search` and `isolate`. The README and `ka help` have the
+Working name `ka`. Available today: everything below. The README and `ka help` have the
 exact options; this section is the original sketch.
 
 | Command | Purpose |
@@ -256,8 +256,23 @@ it belongs with the colour study in M4.
 3. **Isolation test:** copy one blob into an empty world, in several rotated and slightly perturbed versions. It must
    survive as one individual, or divide into individuals. This is adapted from the agency tests in the literature.
 4. Measure descriptors: speed, turning rate, size, elongation, division rate, channel composition.
-5. Keep the best example per descriptor cell (MAP-Elites), so the archive collects variety rather than near-copies.
+5. Keep a creature when it is far enough from all others in descriptor space, so the archive collects variety rather
+   than near-copies. (Planned as a grid, MAP-Elites. A minimum distance was simpler and has no cell borders, where two
+   almost equal creatures would count twice.)
 6. Contact sheet for you and me to review, then a high-resolution re-run of the favourites.
+
+**First result (M3).** One unattended run of 15 minutes tried 1728 recipes, two per second, and found 36 creatures that
+differ from the 22 known ones: 12 dividers, 10 spinners, 8 gliders, 4 wobblers and 2 pulsers. What it showed:
+
+- *Changing what works beats starting from nothing.* 30 finds came from changed creatures, 6 from changed recipes, none
+  from 409 random recipes; 280 of those froze. Up to four generations lie between a find and its v1 ancestor.
+- *The distance is a convention.* With a limit 25% higher, 23 of the 36 remain; with 50%, 16. Some finds are clearly
+  relatives of each other.
+- *The survival test needed a finer grid.* In an earlier run, 2 of the first 35 finds froze at double resolution: their
+  motion was an effect of the pixels. The last repetition therefore runs at double resolution.
+- *Shape measures are fooled by thin membranes.* A cell whose membrane had a gap counted as a worm, and so as new. Hairs
+  on a thicker body are now ignored.
+- *New means new to this repository.* The finds have not been compared with the literature (see Rediscovery in section 10).
 
 ## 8. Roadmap
 
@@ -265,7 +280,7 @@ it belongs with the colour study in M4.
 |---|---|---|
 | **M1 Engine and `run`** (done) | Engine, recipe format, metrics, frames | Self-test passes; 1024² with 2 channels is at least 25× faster than v1 (reached: 32×) |
 | **M2 Observation** (done) | Creature tracking, contact sheets, `render`, `sweep`, behaviour labels | A metrics file alone tells hoppers, dividing cells and worms apart (reached) |
-| **M3 Search** | Batching, isolation test, archive, `isolate` | An unattended run yields 20 or more distinct verified specimens |
+| **M3 Search** (done) | Batching, isolation test, archive, `isolate` | An unattended run yields 20 or more distinct verified specimens (reached: 36 in 15 minutes, 35 confirmed by further tests) |
 | **M4 Research** | The studies below | Each has a short written result, including negative ones |
 | **M5 New physics** | Mass conservation, rules carried by matter | A stable world with two or more competing species |
 | **M6 Gallery and video** | Palettes, high-resolution masters, published recipes and specimens | Someone else replays a specimen from the repository |

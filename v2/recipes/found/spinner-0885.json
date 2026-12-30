@@ -1,0 +1,150 @@
+{
+  "schema": 1,
+  "name": "spinner-0885",
+  "notes": "Found by ka search (creature: hoppers). Survived 6 of 6 times alone, turned and with every value changed by up to 30%.",
+  "world": {
+    "size": [
+      256,
+      256
+    ],
+    "dt": 0.1
+  },
+  "channels": [
+    "a",
+    "b"
+  ],
+  "kernels": {
+    "a_from_a": {
+      "rings": [
+        {
+          "r": 9.0934,
+          "width": 3.7689,
+          "weight": 1.0322,
+          "innerSlope": 1.0094,
+          "outerSlope": 0.94157,
+          "cutoff": 29.099
+        },
+        {
+          "r": 26.966,
+          "width": 8.1834,
+          "weight": -0.41337,
+          "innerSlope": 0.80057,
+          "outerSlope": 0.87504,
+          "cutoff": 35.955
+        }
+      ],
+      "angular": 0
+    },
+    "b_from_a": {
+      "rings": [
+        {
+          "r": 25.452,
+          "width": 3.9261,
+          "weight": -1.0825,
+          "innerSlope": 0.78522,
+          "outerSlope": 1.0097,
+          "cutoff": 37.407
+        },
+        {
+          "r": 5.7219,
+          "width": 2.0931,
+          "weight": 0.28978,
+          "innerSlope": 0.83352,
+          "outerSlope": 1.2574,
+          "cutoff": 32.716
+        }
+      ],
+      "angular": 0
+    },
+    "b_from_b": {
+      "rings": [
+        {
+          "r": 16.905,
+          "width": 1.9619,
+          "weight": 1.2653,
+          "innerSlope": 0.91331,
+          "outerSlope": 0.87006,
+          "cutoff": 25.313
+        }
+      ],
+      "angular": 0
+    },
+    "a_from_b": {
+      "rings": [
+        {
+          "r": 10.915,
+          "width": 6.3921,
+          "weight": 0.80279,
+          "innerSlope": 0.8894,
+          "outerSlope": 0.82089,
+          "cutoff": 34.926
+        },
+        {
+          "r": 49.016,
+          "width": 30.545,
+          "weight": -0.16598,
+          "innerSlope": 1.1801,
+          "outerSlope": 1.017,
+          "cutoff": 89.553
+        }
+      ],
+      "angular": 0
+    }
+  },
+  "potentials": {
+    "u_a": [
+      {
+        "kernel": "a_from_a",
+        "from": "a",
+        "weight": 1.1346
+      },
+      {
+        "kernel": "a_from_b",
+        "from": "b",
+        "weight": 1.2774
+      }
+    ],
+    "u_b": [
+      {
+        "kernel": "b_from_a",
+        "from": "a",
+        "weight": 1.2295
+      },
+      {
+        "kernel": "b_from_b",
+        "from": "b",
+        "weight": 0.91386
+      }
+    ]
+  },
+  "params": {
+    "mu_a": 0.18492,
+    "sigma_a": 0.019756,
+    "mu_b": 0.10193,
+    "sigma_b": 0.012867
+  },
+  "growth": {
+    "a": "bump(u_a, mu_a, sigma_a)",
+    "b": "bump(u_b, mu_b, sigma_b)"
+  },
+  "init": {
+    "type": "creature",
+    "patch": {
+      "size": [
+        42,
+        44
+      ],
+      "scale": 1,
+      "data": "Y2AYBeQBZlY2JsKqhB3CYqKCfJysTY301MRxqxNM7pnU11pblJEQFeLjZGmoo8qLXaHjzHVz2mvKK6qqynKirKXBYuzYFIZuXlsdYGPuEJRR3VoRroDbaq+tC3xFBXh5+YVVfTKzPPTk2HEoVF2+0JoZxhGX17Kw0hTFqpCxYoUXSlCJ6pgZSGFTaTK7khNVhEfNVB+LqaxxU32RQlUOpItL3ViDE0OlbEGLOZxjayjDBqKFDEwkMFTqF1WawdgxnkaSjCAGi5qlKoblFnmlzmwQdll6kCk0HmWt9dFVclmll0VosjAwsIlm99YlWfNAhKUczNBV8lnFleQEWBqZuwZtWj2vAO56T2t0lfzmYYWVxXl5VR2bTh/dnwoVZdIKM8cw08g3vbZjwty1u549vHtjFlSU1zVBDV0lr45bbEnHvE2HL3/98unDBRuwIIthZhxGkuZWtwtKrZm0et+Zd//////XHqDCxSZqlllrhxGcHEqWHpHZ9ZOXbtoPVPn/6KTCyMD4mu40NgyVTFKGjn7RmZVt/dN3AlX+3rty1vS58ypVseULTStXv4jk7MKiyi1ApW/P7N+6pEofW1LikDe0dvYKjIiNj4vpefr//41t09KVsCdkIQ1TawdnT7/AoEA/34al8ypdBBixq2QV1zI1s7Z1cHZ1c3Wys9RXFmLFlY04JbUMTU3MLa2srK1MdZSFOXDnOE4xNW0DI2MTE2M9LUVhLryljJCMmqaWtramirQQJ4Gyhk1ATEJKUkyYh5mo4ouVebQQHwWDGQjJivMRoUzczsXc3EhfV5GDgEJnb3M1VSU5aUlJGWF86uRifQ30tFTlJUX4OdkYWHAr1CwItjY3MdRUkhLiZsVnonp9hqOluaW5kYa8mAAnnnaDdHOLja6mgaWDtb6ylIQID06FvKXTnSUERNWsXW20pEQEBXCrjO6PBZYc3MoOHoaieB1pV5oGqiTZVN2dVfEGpVRcvDG4DFH1ctMV5WPHrdIm0loAzJD3DvX28Mvod8KhkMvHVRFa4luHJ1dV9G//n4JdpYyXsRC0CJPUS1ERZFI69gdHe8VJHV5kWkKo//HYo8daDl4B8ENV7sKqUskUoxH36z1WlaLaEoh4VgcR9v+nY1XJrS0LV6kS0xcdtuPFf1whr8CPaGUt3H/2ZZoqDpU8CuJI9QWLrLkm7jaqrDg8CtnltJXwNWfFJfnA+YGJV0pdDG9m45IUEwc2KwUlFWQECeVgDhFJEBBiGi3zhjkAAA=="
+    },
+    "places": [
+      {
+        "x": 128,
+        "y": 128,
+        "angle": 0
+      }
+    ],
+    "noise": 0,
+    "seed": 1
+  }
+}

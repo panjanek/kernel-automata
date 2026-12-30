@@ -22,6 +22,8 @@ dotnet build src/Cli -c Release
 |---|---|
 | `ka run <recipe>` | Simulate one recipe. `ka help` lists all options |
 | `ka sweep <recipe>` | Try many values of one or two parameters and draw the map |
+| `ka search <recipes>` | Try thousands of recipes unattended and collect different creatures that survive alone |
+| `ka isolate <run>` | Cut out one creature, test whether it lives alone, save it as a small recipe |
 | `ka render <run>` | Turn the saved states of a run into a video or pictures |
 | `ka sheet <run>...` | Put many moments of one run, or the last states of many runs, on one page |
 | `ka bench` | Measure speed for common sizes, or for one recipe with `--recipe` |
@@ -64,14 +66,15 @@ colours. Rendering never simulates, so the same run can be drawn again in other 
 ## Creatures
 
 A creature is a connected piece of matter with what it encloses, such as a cell and its nucleus. It is followed from one
-look to the next (`--track-every`, by default once per unit of time). When one channel fills the world like a tissue, `--watch body` counts only the channels that matter. All lengths
-are in world units, times in units of `dt * steps`, angles in degrees; positive turning is clockwise on the picture.
+look to the next (`--track-every`, by default once per unit of time). When one channel fills the world like a tissue,
+`--watch body` counts only the channels that matter. All lengths are in world units, times in units of `dt * steps`,
+angles in degrees; positive turning is clockwise on the picture.
 
 | Column | Meaning |
 |---|---|
 | `speed`, `drift` | Length of the path per unit of time, and the straight distance per unit of time. Circling and wobbling creatures have speed but little drift |
 | `turning` | Steady change of direction per unit of time |
-| `stretch` | 1 for a disc, more for longer shapes, also when they curl: about a third of length / width |
+| `stretch` | 1 for a disc, more for longer shapes, also when they curl: about a third of length / width. Thin hairs on a thicker body do not count |
 | `holes`, `meshes` | Enclosed empty areas, and those much wider than the strands around them |
 | `divisions`, `mergers`, `deaths` | Events since the start. They count once they have lasted 10 units of time |
 
@@ -87,6 +90,46 @@ are in world units, times in units of `dt * steps`, angles in degrees; positive 
 
 The word is a rough guide for sorting many worlds, so look at the sheet before believing it. In mixed worlds the larger
 creatures decide.
+
+## Searching for creatures
+
+```powershell
+./src/Cli/bin/Release/net10.0/ka.exe search recipes --random 1,2,3 --count 2000 --out runs/search
+```
+
+Expect the first finds after a few minutes. Random recipes mostly freeze or die: in a run with 409 of them none gave a new
+creature, so give the search something to start from. Half of the new recipes are changed copies of creatures found so far, the others are changed copies of the given recipes
+or random ones (`--random` sets their numbers of channels). Without recipes, everything starts from random. The creatures
+of the given recipes are learned first, so that they are not reported as finds. A `creatures` folder of an earlier search
+can be given to continue from there. The same `--seed` repeats a search exactly.
+
+A creature is kept when it passes two tests:
+
+1. **It lives alone.** It is cut out, settles alone for 100 units of time in an empty world and is cut out again. Then this
+   creature must survive 200 more units in six copies: one as it is, five turned and with every value changed at random by
+   up to 30%. The last copy lives at double resolution, because some shapes only exist on a coarse grid. All copies must
+   do the same thing: stay one creature of the same size, or divide into creatures of its size. Growing without end,
+   falling apart, freezing and dying all fail.
+2. **It is different.** Speed, straightness, turning, stretch, holes, size, activity, division rate and the mix of channels
+   give a distance between two creatures. A new one must be at least 1 away from all others (`--distance`), and further
+   away than its own copies are from each other. Bigger, mirrored or recoloured versions do not count.
+
+| File | Content |
+|---|---|
+| `creatures/*.json` | One recipe per find, with the creature inside. `ka run` plays it, and it can be shared as it is |
+| `sheet.png` | A close-up of every find |
+| `archive.csv` | Traits of all known and new creatures, and the nearest other one |
+| `run.json` | The settings, and how many recipes ended in which way |
+| `experiments.csv` | How far every recipe got: `dead`, `frozen`, `filled`, `no creature`, `dies alone`, `grows`, `freezes`, `unstable`, `known` or `new` |
+
+The names begin with what the creature does: `divider`, `worm` (stretched), `pulser` (stays in place), `spinner` (turns
+steadily), `glider` (gets somewhere) or `wobbler` (moves without getting anywhere).
+
+`ka isolate runs/first` does the same test with a creature of one run and writes `creature.json`. `ka isolate creature.json`
+repeats it, for example to check a shared creature on another computer.
+
+`tools/replay.py creature.json` plays a creature with nothing but Python and NumPy. It is slow and independent of the GPU
+engine, so what lives in both does not depend on either.
 
 ## How a world works
 
@@ -148,19 +191,23 @@ Two options make a kernel depend on direction:
 | `dot(v, w)`, `cross(v, w)`, `length(v)` | From vectors to numbers |
 | `min max clamp mix abs exp sqrt pow sin cos tanh` | As usual; `mix(a, b, t)` goes from `a` to `b` |
 
-**Starts** (`init`): `noise` everywhere, random `patches` of noise, or uniform `spots` at given places. A start depends
-only on the recipe and its `seed`, not on the scale.
+**Starts** (`init`): `noise` everywhere, random `patches` of noise, uniform `spots` at given places, or a saved `creature`,
+also several copies of it: `"places": [ { "x": 100, "y": 128, "angle": 45 }, … ]`. A start depends only on the recipe and
+its `seed`, not on the scale.
 
 ## Repeating results
 
 The same recipe gives bit-identical results on the same GPU and driver. Elsewhere, tiny rounding differences grow until
-individual creatures end up in different places, so expect the same kinds of patterns but not the same picture.
+individual creatures end up in different places, so expect the same kinds of patterns but not the same picture. A saved
+creature is the safest thing to share: it starts alone, and it has already survived being disturbed.
 
 ## Recipes
 
 - `recipes/chiral-hoppers.json`: gliders that all circle the same way.
 - `recipes/smoothlife.json`: SmoothLife gliders that turn into a net.
 - `recipes/from-v1/`: 63 patterns converted from v1 by `tools/convert_v1.py`, as starting points for search.
+- `recipes/found/`: 35 creatures found by `ka search`, with [an overview](recipes/found/README.md). Each file holds the
+  recipe and the creature, so `ka run` shows it at once.
 
 ## Roadmap
 
@@ -168,7 +215,7 @@ individual creatures end up in different places, so expect the same kinds of pat
 |---|---|---|
 | **M1 Engine and `run`** (done) | FFT engine on the GPU, recipe format, `ka run`, `ka bench`, `ka selftest`, metrics, states and frames | The self-test passes and 1024² with 2 channels is at least 25 times faster than v1 (reached: about 30 times) |
 | **M2 Observation** (done) | Tracking single creatures: speed, turning, division, death. Contact sheets, `ka render` for pictures and videos, `ka sweep` for two-parameter maps | The metrics file alone tells hoppers, dividing cells and worms apart (reached: on seeds not used for tuning, every living test world got the label that fits its picture) |
-| **M3 Search** | Many small worlds per batch, random and mutated recipes, an isolation test that checks whether a creature survives alone, an archive that collects variety, `ka search` and `ka isolate` | An unattended run yields 20 or more distinct verified creatures |
+| **M3 Search** (done) | Many small worlds per batch, random and mutated recipes, an isolation test that checks whether a creature survives alone, an archive that collects variety, `ka search` and `ka isolate` | An unattended run yields 20 or more distinct verified creatures (reached: 36 in 15 minutes, 35 of them confirmed by further tests) |
 | **M4 Research** | The studies below, each with a short written result, including negative ones | All five studies are written up |
 
 Studies in M4, in this order:

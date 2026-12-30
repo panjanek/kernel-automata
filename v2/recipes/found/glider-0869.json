@@ -1,0 +1,294 @@
+{
+  "schema": 1,
+  "name": "glider-0869",
+  "notes": "Found by ka search (creature: glider-0514). Survived 6 of 6 times alone, turned and with every value changed by up to 30%.",
+  "world": {
+    "size": [
+      256,
+      256
+    ],
+    "dt": 0.1
+  },
+  "channels": [
+    "a",
+    "b",
+    "c"
+  ],
+  "kernels": {
+    "a_from_a": {
+      "rings": [
+        {
+          "r": 20.572,
+          "width": 5.7048,
+          "weight": -1,
+          "innerSlope": 1,
+          "outerSlope": 0.9404,
+          "cutoff": 32
+        },
+        {
+          "r": 5.5893,
+          "width": 4.7048,
+          "weight": 0.093393,
+          "innerSlope": 1,
+          "outerSlope": 0.90257,
+          "cutoff": 37.655
+        }
+      ],
+      "angular": 0
+    },
+    "c_from_a": {
+      "rings": [
+        {
+          "r": 26.37,
+          "width": 3.2476,
+          "weight": 0.12721,
+          "innerSlope": 1,
+          "outerSlope": 1,
+          "cutoff": 64
+        },
+        {
+          "r": 36,
+          "width": 8.1358,
+          "weight": 0.35,
+          "innerSlope": 1,
+          "outerSlope": 1.0263,
+          "cutoff": 64
+        }
+      ],
+      "angular": 0
+    },
+    "b_from_a": {
+      "rings": [
+        {
+          "r": 8.6,
+          "width": 4.2795,
+          "weight": -1,
+          "innerSlope": 1,
+          "outerSlope": 0.90334,
+          "cutoff": 32
+        },
+        {
+          "r": 21.002,
+          "width": 7,
+          "weight": 1.1833,
+          "innerSlope": 1.2258,
+          "outerSlope": 1,
+          "cutoff": 28.003
+        }
+      ],
+      "angular": 0
+    },
+    "b_from_b": {
+      "rings": [
+        {
+          "r": 4.9306,
+          "width": 2,
+          "weight": 1,
+          "innerSlope": 1,
+          "outerSlope": 1,
+          "cutoff": 34.263
+        },
+        {
+          "r": 14.371,
+          "width": 6.5572,
+          "weight": -1.3224,
+          "innerSlope": 1.1703,
+          "outerSlope": 1,
+          "cutoff": 35.559
+        }
+      ],
+      "angular": 0
+    },
+    "a_from_b": {
+      "rings": [
+        {
+          "r": 8.6,
+          "width": 4,
+          "weight": 1,
+          "innerSlope": 1,
+          "outerSlope": 1,
+          "cutoff": 32
+        },
+        {
+          "r": 25.642,
+          "width": 7,
+          "weight": -1.0034,
+          "innerSlope": 1.1195,
+          "outerSlope": 1,
+          "cutoff": 34.189
+        }
+      ],
+      "angular": 0
+    },
+    "c_from_b": {
+      "rings": [
+        {
+          "r": 10.403,
+          "width": 3.2476,
+          "weight": -0.051975,
+          "innerSlope": 0.97594,
+          "outerSlope": 1.0923,
+          "cutoff": 64
+        },
+        {
+          "r": 42.924,
+          "width": 8,
+          "weight": -0.4041,
+          "innerSlope": 0.96017,
+          "outerSlope": 1,
+          "cutoff": 90.33
+        }
+      ],
+      "angular": 0
+    },
+    "c_from_c": {
+      "rings": [
+        {
+          "r": 9.5967,
+          "width": 3.8524,
+          "weight": 0.1584,
+          "innerSlope": 1,
+          "outerSlope": 0.80666,
+          "cutoff": 32
+        },
+        {
+          "r": 23.153,
+          "width": 8.5731,
+          "weight": -0.5869,
+          "innerSlope": 2.2599,
+          "outerSlope": 1.7108,
+          "cutoff": 48.832
+        }
+      ],
+      "angular": 0
+    },
+    "b_from_c": {
+      "rings": [
+        {
+          "r": 13.597,
+          "width": 3.2476,
+          "weight": -0.051975,
+          "innerSlope": 1,
+          "outerSlope": 0.94207,
+          "cutoff": 64
+        },
+        {
+          "r": 39.536,
+          "width": 7.2394,
+          "weight": 0.35,
+          "innerSlope": 1,
+          "outerSlope": 1,
+          "cutoff": 67.301
+        }
+      ],
+      "angular": 0
+    },
+    "a_from_c": {
+      "rings": [
+        {
+          "r": 11.969,
+          "width": 3.1413,
+          "weight": -0.051975,
+          "innerSlope": 1,
+          "outerSlope": 1.0369,
+          "cutoff": 63.833
+        },
+        {
+          "r": 36,
+          "width": 8,
+          "weight": 0.35,
+          "innerSlope": 1,
+          "outerSlope": 1,
+          "cutoff": 64
+        }
+      ],
+      "angular": 0
+    }
+  },
+  "potentials": {
+    "u_a": [
+      {
+        "kernel": "a_from_a",
+        "from": "a",
+        "weight": 0.93844
+      },
+      {
+        "kernel": "a_from_b",
+        "from": "b",
+        "weight": 0.79894
+      },
+      {
+        "kernel": "a_from_c",
+        "from": "c",
+        "weight": -0.44444
+      }
+    ],
+    "u_b": [
+      {
+        "kernel": "b_from_a",
+        "from": "a",
+        "weight": -0.2923
+      },
+      {
+        "kernel": "b_from_b",
+        "from": "b",
+        "weight": 0.67667
+      },
+      {
+        "kernel": "b_from_c",
+        "from": "c",
+        "weight": 1.2963
+      }
+    ],
+    "u_c": [
+      {
+        "kernel": "c_from_a",
+        "from": "a",
+        "weight": -1
+      },
+      {
+        "kernel": "c_from_b",
+        "from": "b",
+        "weight": 0.88889
+      },
+      {
+        "kernel": "c_from_c",
+        "from": "c",
+        "weight": 0.67667
+      }
+    ]
+  },
+  "params": {
+    "mu_a": 0.053596,
+    "sigma_a": 0.024311,
+    "mu_b": 0.10462,
+    "sigma_b": 0.023467,
+    "mu_c": 0.071081,
+    "sigma_c": 0.022937
+  },
+  "growth": {
+    "a": "bump(u_a, mu_a, sigma_a)",
+    "b": "bump(u_b, mu_b, sigma_b)",
+    "c": "bump(u_c, mu_c, sigma_c)"
+  },
+  "init": {
+    "type": "creature",
+    "patch": {
+      "size": [
+        52,
+        42
+      ],
+      "scale": 1,
+      "data": "Y2AYBYMECLCTrifQ00aLnwT17Hyi8hO66vJC8StjU7UHUdziCppGFvZuPiE7j+9dOx2vFlnHhGopZX1rN/+IuJTM3MKymsPf3j++GIFHi0ZozextIXFpuYUlpaUlhQX5heWL/////2MDHj3+fVsuv+pqrCnLS4sL9XaxtbS0Dwbq+f8BTyiEHXry8//GohgPSx0lCSEeDnZ2LqGDIE1muPUkvvr3//9SGyVBdia4WCNIjwduPalALf/beFDEskB6PHHriQTJ16CK5X/8//+ZPW499iA9k1DjteXD//9HDHDrUTgN1LNLD1lIb8HX//8XKOLWw1UH1POgkAlJKGLfn///60XwRJD9LVAM+iAEuFtu/v//O4kLjx7xeqBF96eYwwXM1777//+8JwsePcw2x4HGnm2TgfETzwKdtsyUEV8iFS0AWvT5SAbUAyadj/7/f9mgjDdhM5suB2p6typaHsTTTF75+v+/nbGi+DOQcNwpoKbbMxOtNTWsY3oOvPx4rtOWE78eJt36S///fzwyvSwlKa9jxbGrx2ZGKTASyND8Ll3Hnj2/snPhpN4pCzft3DAxUZ+LUCHAKO1dv2LfwZ3rli6Yv3Du5KowPT7CJQeLjH1yXf/UqRO7W2tyw20UuIgpbpgF1ay9QyMjQ7zt9WR5mYkspFi4hSSlpcWFuFhHK4VRMApGAf2AIBl6/FC5rL4CBLWwtkYz8wmDmgpijGLqetpq0xMJ6BCW09610snd3dlCW8XfzM7O3jPo+nK8OqQtXP0jbt2IcjfRMXNyK/BV4eOR9fz3IBtTpQ6wpObiZFMX1nVxtLBw3LhHkxsoyinjqQluBtz8fxyzyk7n1bG0tbNJdXHXBFYFrNH9UAllLXAxX/z/P0YNETjfzddOR9M810ECzHeeZQqRsIpwVgFS1v//W6Pr6TjXZg8KJmMVCD9+L7Thkz65PVWagcHgxv8AdD07P54AtwZNjCH8tsfXLcCM5jMnVwcLcTpuvYbRitv8/xmIMk7KhKSApb9/QSya9ePXqx5n0/jVK/TR9cz9/xjUis2cscQfzF//99chkCKFzcC6/1R9VuPCEmF0PY3/bwgxMNjNO39/KqhdJb365tmj2cIMHH6gBunD1ZMmNNpghHX0/2tObAIhR3/8vwPyq+28VVMXtPkaOxRtvnb31vGVEyo8eDH06B+8XGxuWfYAaOocZ0XtqPaymJTC9Kj4ks6Jk6f0VifZYEmjnAU7Z+Vlz3oKbE3vqY0KT4m3VVU1tnNx9/Tw8PJ2M1fA2j9RrZwzefLai/fPbZ1RkRjooMLDxMDExsnFzcMnKMjLhiNpqic29M5aPLs9N8xRT5qTyGwmahEQGxvkoC3JRULeZOQRkxTlZhkt2EbBKBgFo2AUjIJRMApGwaAGAA=="
+    },
+    "places": [
+      {
+        "x": 128,
+        "y": 128,
+        "angle": 0
+      }
+    ],
+    "noise": 0,
+    "seed": 1
+  }
+}

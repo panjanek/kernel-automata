@@ -1,0 +1,310 @@
+{
+  "schema": 1,
+  "name": "divider-0938",
+  "notes": "Found by ka search (creature: multi-3ch). Survived 6 of 6 times alone, turned and with every value changed by up to 30%.",
+  "world": {
+    "size": [
+      256,
+      256
+    ],
+    "dt": 0.1
+  },
+  "channels": [
+    "a",
+    "b",
+    "c"
+  ],
+  "kernels": {
+    "a_from_a": {
+      "rings": [
+        {
+          "r": 11.101,
+          "width": 1.8627,
+          "weight": -1.2026,
+          "innerSlope": 1.1654,
+          "outerSlope": 1.2149,
+          "cutoff": 35.522
+        },
+        {
+          "r": 20.092,
+          "width": 3.574,
+          "weight": 1.2877,
+          "innerSlope": 1.2319,
+          "outerSlope": 0.86112,
+          "cutoff": 26.789
+        }
+      ],
+      "angular": 0
+    },
+    "c_from_a": {
+      "rings": [
+        {
+          "r": 9.9202,
+          "width": 3.3508,
+          "weight": 1.0254,
+          "innerSlope": 1.0329,
+          "outerSlope": 1.0442,
+          "cutoff": 31.745
+        },
+        {
+          "r": 22.242,
+          "width": 7.9852,
+          "weight": -0.37588,
+          "innerSlope": 1.0541,
+          "outerSlope": 1.2505,
+          "cutoff": 29.656
+        }
+      ],
+      "angular": 0
+    },
+    "b_from_a": {
+      "rings": [
+        {
+          "r": 11.416,
+          "width": 5.1289,
+          "weight": 1.1327,
+          "innerSlope": 1.0227,
+          "outerSlope": 0.94987,
+          "cutoff": 36.53
+        },
+        {
+          "r": 20.749,
+          "width": 7.1104,
+          "weight": -0.40093,
+          "innerSlope": 0.78736,
+          "outerSlope": 1.0394,
+          "cutoff": 27.665
+        }
+      ],
+      "angular": 0
+    },
+    "b_from_b": {
+      "rings": [
+        {
+          "r": 5.8531,
+          "width": 2.7334,
+          "weight": -0.19759,
+          "innerSlope": 0.84712,
+          "outerSlope": 1.0938,
+          "cutoff": 53.514
+        },
+        {
+          "r": 11.393,
+          "width": 3.9724,
+          "weight": 0.5691,
+          "innerSlope": 0.83509,
+          "outerSlope": 0.79805,
+          "cutoff": 60.765
+        },
+        {
+          "r": 26.384,
+          "width": 6.8992,
+          "weight": -0.65824,
+          "innerSlope": 0.87609,
+          "outerSlope": 1.2818,
+          "cutoff": 67.542
+        }
+      ],
+      "angular": 0
+    },
+    "a_from_b": {
+      "rings": [
+        {
+          "r": 12.696,
+          "width": 4.3726,
+          "weight": 1.2048,
+          "innerSlope": 1.2813,
+          "outerSlope": 0.91194,
+          "cutoff": 38.088
+        },
+        {
+          "r": 22.829,
+          "width": 8.3201,
+          "weight": -0.42034,
+          "innerSlope": 0.99512,
+          "outerSlope": 1.2345,
+          "cutoff": 30.134
+        }
+      ],
+      "angular": 0
+    },
+    "c_from_b": {
+      "rings": [
+        {
+          "r": 11.65,
+          "width": 4.8769,
+          "weight": 0.85007,
+          "innerSlope": 1.1465,
+          "outerSlope": 1.1359,
+          "cutoff": 33.007
+        },
+        {
+          "r": 27.381,
+          "width": 8.2705,
+          "weight": -0.36116,
+          "innerSlope": 1.2215,
+          "outerSlope": 1.0482,
+          "cutoff": 35.806
+        }
+      ],
+      "angular": 0
+    },
+    "c_from_c": {
+      "rings": [
+        {
+          "r": 6.3363,
+          "width": 2.3815,
+          "weight": -0.21364,
+          "innerSlope": 1.0367,
+          "outerSlope": 0.78902,
+          "cutoff": 57.932
+        },
+        {
+          "r": 14.049,
+          "width": 6.2136,
+          "weight": 0.56985,
+          "innerSlope": 0.90122,
+          "outerSlope": 1.1921,
+          "cutoff": 74.93
+        },
+        {
+          "r": 21.898,
+          "width": 6.587,
+          "weight": -0.89632,
+          "innerSlope": 1.0779,
+          "outerSlope": 0.85472,
+          "cutoff": 56.058
+        }
+      ],
+      "angular": 0
+    },
+    "b_from_c": {
+      "rings": [
+        {
+          "r": 9.1506,
+          "width": 4.3556,
+          "weight": 0.95724,
+          "innerSlope": 1.2,
+          "outerSlope": 1.2515,
+          "cutoff": 27.452
+        },
+        {
+          "r": 28.369,
+          "width": 6.0694,
+          "weight": -0.37857,
+          "innerSlope": 1.1994,
+          "outerSlope": 1.0458,
+          "cutoff": 37.448
+        }
+      ],
+      "angular": 0
+    },
+    "a_from_c": {
+      "rings": [
+        {
+          "r": 9.8641,
+          "width": 3.3434,
+          "weight": 0.90995,
+          "innerSlope": 0.97113,
+          "outerSlope": 1.0474,
+          "cutoff": 29.592
+        },
+        {
+          "r": 30.142,
+          "width": 6.3552,
+          "weight": -0.42496,
+          "innerSlope": 1.2524,
+          "outerSlope": 1.0677,
+          "cutoff": 39.787
+        }
+      ],
+      "angular": 0
+    }
+  },
+  "potentials": {
+    "u_a": [
+      {
+        "kernel": "a_from_a",
+        "from": "a",
+        "weight": 1.1901
+      },
+      {
+        "kernel": "a_from_b",
+        "from": "b",
+        "weight": 0.81689
+      },
+      {
+        "kernel": "a_from_c",
+        "from": "c",
+        "weight": 0.93404
+      }
+    ],
+    "u_b": [
+      {
+        "kernel": "b_from_a",
+        "from": "a",
+        "weight": 1.0317
+      },
+      {
+        "kernel": "b_from_b",
+        "from": "b",
+        "weight": 0.8059
+      },
+      {
+        "kernel": "b_from_c",
+        "from": "c",
+        "weight": 0.32445
+      }
+    ],
+    "u_c": [
+      {
+        "kernel": "c_from_a",
+        "from": "a",
+        "weight": 0.79864
+      },
+      {
+        "kernel": "c_from_b",
+        "from": "b",
+        "weight": 0.84441
+      },
+      {
+        "kernel": "c_from_c",
+        "from": "c",
+        "weight": 1.2787
+      }
+    ]
+  },
+  "params": {
+    "mu_a": 0.1055,
+    "sigma_a": 0.011761,
+    "mu_b": 0.082796,
+    "sigma_b": 0.029914,
+    "mu_c": 0.07532,
+    "sigma_c": 0.017536
+  },
+  "growth": {
+    "a": "bump(u_a, mu_a, sigma_a)",
+    "b": "bump(u_b, mu_b, sigma_b)",
+    "c": "bump(u_c, mu_c, sigma_c)"
+  },
+  "init": {
+    "type": "creature",
+    "patch": {
+      "size": [
+        82,
+        78
+      ],
+      "scale": 1,
+      "data": "7Zt9aJVVHMfPnTKbtF5M4iotB5Fh1HKxZtgfEy2CdELUKF+Ligwk6y8lYv0lhJaGiNqkGP0hWrJWTGxp4WImzbKhZkxJu6O2bI3lCxNyt76e5+Ve78u5z3N+5/wMhPP9Yzv3nPN8nt95nvP6O+cRwsnpetFuBLqHCyhZ8m9iI3CKhXfe5/l6Gui25s0GDuf8bPVLb8G7LC9PFsXWGTM9c94slWRkXzLydqNkA++KzTGFBrw5Pk+CUnTUamWbn9bk7cKawqjn0a6+9WEN3iKcLS+KbBgpkftFzI2vM7RXWIPBGOA4aq2oAIajgCZN4WGUfpx4xah1TTqGAU4Tvao5Exd4iULcgb+YiWIauIkCf3MT14ObWMVOLEMjM1Ggk534ryLyvletxnXuB/ksO1HgE27ireAmipQi7qEXrJDfKuLSVkT+Yp9gJzYp4qZ22BBvZ6+R45azF3unirjPhtjLXuyT7MRflcQvLYh9bHPsUJX7uYfYuzeqiR8YE5+sEczF3q9sNKJWZ1pPmzeZG1nyQhw1A7ZUlkpZgT28JgqRNCp463Mxy8xVRGA14peufRTgfDTE5tlLKPudQLX5VKZImwjPaL3GmlfiLtrPuAo9LSRNByZy8nwdAV5TRE+28qscB7blx8yy89MUlTABjAh7lUvoA/L/+F57+/KcQFJp4eTk5OTk5OTkpKGjcuo01szHq0WuRhrZ5ndZ9dgCPy0kYrod8LYQ03uVuMGO+IPHaMor/f1WwHcRTr1zkP6Pjt4DRsBncveCjwfA/7zwzzIwWkMHPhgwqoJfo1dtPOMHxowrTuBea8s+yC8uhIE/qMB0BvHLY8mVUKnHsm4r9DkJ+LUGEbuYTZSLrw+JxP6ml0qxlgc5LhJcLn8CM0rb+lEm6Ud94gHsjCj93EzaP4/r9zqp4CxAi5L4cfZuS7WJbQMt/v/FSmLgAx6SrXKBNrE7XOVvURf7CS8tJav/NNLwsiaiFtWJxBxajTymVyGf0idu0yL+xN5odlCIO3SIC7g7H6KTZlZOA6nM41xOVA/4gSFiD7kwuL6vwOLvhb+77KmN2o2/EfT+dV745Qzw7SDttBdeTR5q9voMvzkeKnh0fnghffQ64V94ZPM72S499MAdMj6Fdano9e5bIrdTg6CZc3+Mre5kNcRUvXPUyGuhrxu6UsPDg5f4gFlVfZXlsZ00FPM2dKN/Zblb8Dg5OTk5OTk5OTmJa+1hD7VU8J13OJWBnrPkDXqQ7MKgIvjIKWVpYCI/KnBRzTPjyU+ZlIf4Uh7zJgPgWnndo+qkDpl0kAxsllfNjFwjC+o3DcCyiHRvzf4I9aV8E53jJLCW+Jbj8qzKODZ1tFoCl8Tmkh+LdXGaKHUL8J0esKd0xSm6dZeuiZ3apdlMPrcVrfFAfXyu34FWoe8BTLOaKDx/VzMzMalhJNBBa16T4rOQvC/vBfsWjJ+yNeAsM1HjsC2ROIGdWHYdECvYiW+xE6FDXMdMpBm5jJ0oge0amT4jEW8UnEZ26vV9wL3MwybBSH1il3b1jpwf5SInsproncRHGS/R23WaEJ/rfcooN6Sz6QRofYMd6rf4+1P3QLbL/FM4gbGXGO3S7FYsaayAIjxM8npxfJOM3m648goOqOwpPldjsZprD5eZbZlvPD3VCzttxTXYNxP1/QbnW5ycnJz+N10B"
+    },
+    "places": [
+      {
+        "x": 128,
+        "y": 128,
+        "angle": 0
+      }
+    ],
+    "noise": 0,
+    "seed": 1
+  }
+}

@@ -1,0 +1,178 @@
+{
+  "schema": 1,
+  "name": "spinner-0471",
+  "notes": "Found by ka search (creature: chiral-hoppers). Survived 6 of 6 times alone, turned and with every value changed by up to 30%.",
+  "world": {
+    "size": [
+      256,
+      256
+    ],
+    "dt": 0.1
+  },
+  "channels": [
+    "body",
+    "core"
+  ],
+  "kernels": {
+    "body_self": {
+      "rings": [
+        {
+          "r": 8.4644,
+          "width": 4,
+          "weight": 1,
+          "innerSlope": 1,
+          "outerSlope": 1,
+          "cutoff": 27.086
+        },
+        {
+          "r": 24,
+          "width": 7,
+          "weight": -0.36,
+          "innerSlope": 1,
+          "outerSlope": 1,
+          "cutoff": 32
+        }
+      ],
+      "angular": 0
+    },
+    "core_to_body": {
+      "rings": [
+        {
+          "r": 10,
+          "width": 5,
+          "weight": 0.7,
+          "innerSlope": 1,
+          "outerSlope": 1,
+          "cutoff": 32
+        },
+        {
+          "r": 40,
+          "width": 24.759,
+          "weight": -0.2,
+          "innerSlope": 1,
+          "outerSlope": 1,
+          "cutoff": 73.081
+        }
+      ],
+      "angular": 0
+    },
+    "core_self": {
+      "rings": [
+        {
+          "r": 21.37,
+          "width": 2,
+          "weight": 1,
+          "innerSlope": 1,
+          "outerSlope": 1,
+          "cutoff": 32
+        }
+      ],
+      "angular": 0
+    },
+    "body_to_core": {
+      "rings": [
+        {
+          "r": 21.773,
+          "width": 3.9492,
+          "weight": -1,
+          "innerSlope": 0.99615,
+          "outerSlope": 1,
+          "cutoff": 32
+        },
+        {
+          "r": 5.5967,
+          "width": 2,
+          "weight": 0.3,
+          "innerSlope": 1,
+          "outerSlope": 1,
+          "cutoff": 32
+        }
+      ],
+      "angular": 0
+    },
+    "direction": {
+      "rings": [
+        {
+          "r": 12,
+          "width": 4,
+          "weight": 1,
+          "innerSlope": 1,
+          "outerSlope": 1,
+          "cutoff": 32
+        }
+      ],
+      "angular": 1
+    }
+  },
+  "potentials": {
+    "u": [
+      {
+        "kernel": "body_self",
+        "from": "body",
+        "weight": 1
+      },
+      {
+        "kernel": "core_to_body",
+        "from": "core",
+        "weight": 1
+      }
+    ],
+    "v": [
+      {
+        "kernel": "core_self",
+        "from": "core",
+        "weight": 0.89889
+      },
+      {
+        "kernel": "body_to_core",
+        "from": "body",
+        "weight": 1
+      }
+    ],
+    "to_body": [
+      {
+        "kernel": "direction",
+        "from": "body",
+        "weight": 1
+      }
+    ],
+    "to_core": [
+      {
+        "kernel": "direction",
+        "from": "core",
+        "weight": 1
+      }
+    ]
+  },
+  "params": {
+    "mu": 0.20292,
+    "sigma": 0.022284,
+    "mu_core": 0.095842,
+    "sigma_core": 0.014142,
+    "kappa": 3
+  },
+  "growth": {
+    "body": "bump(u + kappa*cross(to_body, to_core), mu, sigma)",
+    "core": "bump(v + kappa*cross(to_body, to_core), mu_core, sigma_core)"
+  },
+  "init": {
+    "type": "creature",
+    "patch": {
+      "size": [
+        42,
+        42
+      ],
+      "scale": 1,
+      "data": "Y2AYBZQASU5iVUqYchNQwSunri7Dz8Ag7uaNV52CU2RCYkKMr4Wson+BLx7zXDJzY7ydXAJi43yNotrblHAplImpTrcUZmFk5lFyiQ6Ln7KiGpdvk9oy1KBsLsOgsGmnV4pjVcgWOanRGM5j1Qpov388C6tKu+6FaUgBw6aXdPfRemwK+XPXLA5FFuCxPPv1OhaFTOaTDq6NQBGS3vj/lSymSqHYdVcPFXMgC7FP+f/dBkMhS/Ck0+8eLLYFBaqgID9EsPb//wAMldxpb/////9oalJsfriLpSFEsPT/nwgMVwqqvvgPAt+urWrOivCD2F745EkIukp2ST1fsMrfT48ubi+OYwUJymWfPOeCrpJTztQrHaz0/dUd81rd1fkYGfk0kndu1UJXyaVoGZA95SlQ5dcHx9c2RtuqSgiJqKdsnsKOYaaiVWBu35YnQIc+PbukLsZBS0ZIWK98fSqG11llLfwzWxbsunD72qGlrWleRgpCPFIe/dO1MANexNArsaJ37opViyZUJXoaK4jwiZnmTY/HEplcKnZh2dXt3e31+TEeZmrSErKmCZ0lWBOdkJ5HTE5pRWlOQoCjiY6WvlN8XbEW1jTHLGHsFZOek5sWH+br5uIRmlmRro0jxTOL6bkEJ6SmJSfGxcan5Wb5y+DJb4qmboFR8YlJyUkxPjoc+LIwM6+Mhom1nb2VgRzhAoSJnZOLg2W0rB0FowAX4CFapYIdsSoNq3IJKwKXxsELVuXjV8bunFlbFiKvN+XYmUN6eFU6d1/49f/7yhl3n78934RXZep1cFn/5+efx5vnKuBTCak/gODNyt55AXgNvfD//9Ov/3882VRVODMdr0qzVRtX7z1/bkd3YtrMNLwqdSsmTl+8ccOssqicOcF4Szqt+JruqfNnt+ck1MzUxaeSTSMwp66zr70qO6+7Hq/lXBreqcXVtZWFBXWdbvjTkLpbbGZBQW5eRVMC/tjkULAJTkrPKSgtjRUhkD741B2C49Myk90FCCYlTmk9K3tzBaLSJhMr82imHwVwAAA="
+    },
+    "places": [
+      {
+        "x": 128,
+        "y": 128,
+        "angle": 0
+      }
+    ],
+    "noise": 0,
+    "seed": 1
+  }
+}

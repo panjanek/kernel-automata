@@ -1,0 +1,142 @@
+{
+  "schema": 1,
+  "name": "spinner-0407",
+  "notes": "Found by ka search (recipe: mitosis2). Survived 6 of 6 times alone, turned and with every value changed by up to 30%.",
+  "world": {
+    "size": [
+      256,
+      256
+    ],
+    "dt": 0.1
+  },
+  "channels": [
+    "a",
+    "b"
+  ],
+  "kernels": {
+    "a_from_a": {
+      "rings": [
+        {
+          "r": 9,
+          "width": 3,
+          "weight": 1,
+          "innerSlope": 1,
+          "outerSlope": 1,
+          "cutoff": 64
+        },
+        {
+          "r": 22,
+          "width": 6,
+          "weight": -0.45,
+          "innerSlope": 1,
+          "outerSlope": 1,
+          "cutoff": 64
+        }
+      ],
+      "angular": 0
+    },
+    "b_from_a": {
+      "rings": [
+        {
+          "r": 10,
+          "width": 3.5235,
+          "weight": 0.8,
+          "innerSlope": 1,
+          "outerSlope": 1,
+          "cutoff": 64
+        }
+      ],
+      "angular": 0
+    },
+    "b_from_b": {
+      "rings": [
+        {
+          "r": 13.324,
+          "width": 5,
+          "weight": -0.6,
+          "innerSlope": 1,
+          "outerSlope": 1,
+          "cutoff": 60.911
+        }
+      ],
+      "angular": 0
+    },
+    "a_from_b": {
+      "rings": [
+        {
+          "r": 12,
+          "width": 4,
+          "weight": 1,
+          "innerSlope": 1,
+          "outerSlope": 1,
+          "cutoff": 64
+        },
+        {
+          "r": 26,
+          "width": 7,
+          "weight": -0.6,
+          "innerSlope": 1.2271,
+          "outerSlope": 1,
+          "cutoff": 64
+        }
+      ],
+      "angular": 0
+    }
+  },
+  "potentials": {
+    "u_a": [
+      {
+        "kernel": "a_from_a",
+        "from": "a",
+        "weight": 1
+      },
+      {
+        "kernel": "a_from_b",
+        "from": "b",
+        "weight": 1
+      }
+    ],
+    "u_b": [
+      {
+        "kernel": "b_from_a",
+        "from": "a",
+        "weight": 0.75074
+      },
+      {
+        "kernel": "b_from_b",
+        "from": "b",
+        "weight": 1
+      }
+    ]
+  },
+  "params": {
+    "mu_a": 0.113,
+    "sigma_a": 0.0098995,
+    "mu_b": 0.069461,
+    "sigma_b": 0.014213
+  },
+  "growth": {
+    "a": "bump(u_a, mu_a, sigma_a)",
+    "b": "bump(u_b, mu_b, sigma_b)"
+  },
+  "init": {
+    "type": "creature",
+    "patch": {
+      "size": [
+        48,
+        48
+      ],
+      "scale": 1,
+      "data": "Y2AYBYMNuPRu3nvg5LWzE9UZWAgq5m3aM8NLno+TU0A15/pZTzcCyqecLhKEc1gcH25vFcCjOv5JCweKANvcD+uVcSpf9VoCQyzt/wFcyre+Y8MiGvF/H3blWf+ZsIo/+++BVfw/Gw57///HJvp2BozlXVycgCyz5L8cNlNgjFQQ0UnIggtLYCxrBmXviMj1SHJ3MdWrIAlpe/MwCO4uRg7TcHT1i+DqzWWSUN0HYi/EcP1bOHNlBpg6jCx7HEP9FAT7FJi8LIkUdpcw1Mehh9RTpHTz4jSG+hAEm/34Bp2UgyaicAHlD7sw1COnKjUdKRE5fUTqiHo6B3+cS6praPAjuA3H8tHVp6JFCUrS23TaBF296f9OnNkirH0Dhhjn/2s41XdsysAUnPm/CofyuIINQpiipnceBGNVbu29KgmbeNf/A35YhHV926YwYlMvsP77vhhpdFE9l8zFKtjdqbr54sUqK24UMTudpEXWuMJBZeGJfYtTTBGe03SULphvhbu4Eqw5sLqsIsfLSElCVErNQpvDbeJERbzFodvsXfNybRXkpEW52FSCuhclECpuuQMmblw/p6OqvGHKsnkpvMQU5yqBxe19XVWR6qM12ygYBaNgeAJG0pRLRyWRopw7ZfvlBOKVc4bvfPjuPXFq+bXNvSsOPfr8+48LMcorD9+5eePu889//v8vJ0b9z3//fn//9vPv////+1mJUP8fAXqIUM52Aq78RRYx7imFq9+qS4x646U/IcrPxBIXnnZTL3/5//fpxlhiI0vCv7yzKVlnNAuNglFAZwAA"
+    },
+    "places": [
+      {
+        "x": 128,
+        "y": 128,
+        "angle": 0
+      }
+    ],
+    "noise": 0,
+    "seed": 1
+  }
+}
