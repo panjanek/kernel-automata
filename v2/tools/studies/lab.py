@@ -177,9 +177,9 @@ def difference(a, b):
 
 
 def distinct(creatures, apart=1.0, known=()):
-    """Keeps creatures that differ from all kept before."""
+    """Keeps creatures that differ from all kept before, and by more than their own repetitions differ from each other."""
     kept = []
     for c in creatures:
-        if all(difference(c, k) >= apart for k in [*known, *kept]):
+        if all(difference(c, k) >= max(apart, c["spread"]) for k in [*known, *kept]):
             kept.append(c)
     return kept

@@ -1,0 +1,133 @@
+{
+ "schema": 1,
+ "name": "swirls-plus-0071",
+ "notes": "swirls with a second colour (experiment swirls.colour-0071 of study 2): wobbler, unlike all creatures it started from. Survived 6 of 6 times alone, turned and disturbed.",
+ "world": {
+  "size": [
+   256,
+   256
+  ],
+  "dt": 0.1
+ },
+ "channels": [
+  "b",
+  "x"
+ ],
+ "kernels": {
+  "b_from_b": {
+   "rings": [
+    {
+     "r": 8.6,
+     "width": 4,
+     "weight": 1,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 32
+    },
+    {
+     "r": 24,
+     "width": 7,
+     "weight": -1.18328,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 32
+    }
+   ],
+   "angular": 0
+  },
+  "added_0": {
+   "rings": [
+    {
+     "r": 7.906,
+     "width": 1.545,
+     "weight": -0.2537,
+     "innerSlope": 1,
+     "outerSlope": 1
+    }
+   ],
+   "angular": 0
+  },
+  "added_1": {
+   "rings": [
+    {
+     "r": 9.281,
+     "width": 3.394,
+     "weight": 1,
+     "innerSlope": 1,
+     "outerSlope": 1
+    }
+   ],
+   "angular": 0
+  },
+  "added_2": {
+   "rings": [
+    {
+     "r": 10.39,
+     "width": 1.611,
+     "weight": -0.3241,
+     "innerSlope": 1,
+     "outerSlope": 1
+    }
+   ],
+   "angular": 0
+  }
+ },
+ "potentials": {
+  "u_b": [
+   {
+    "kernel": "b_from_b",
+    "from": "b",
+    "weight": 1
+   },
+   {
+    "kernel": "added_2",
+    "from": "x",
+    "weight": 1
+   }
+  ],
+  "u_x": [
+   {
+    "kernel": "added_0",
+    "from": "x",
+    "weight": 1
+   },
+   {
+    "kernel": "added_1",
+    "from": "b",
+    "weight": 1
+   }
+  ]
+ },
+ "params": {
+  "mu_b": 0.119231,
+  "sigma_b": 0.022845,
+  "mu_new": 0.09161,
+  "sigma_new": 0.00991,
+  "decay_new": 0.0943
+ },
+ "growth": {
+  "b": "bump(u_b, mu_b, sigma_b)",
+  "x": "bump(u_x, mu_new, sigma_new) - decay_new*x"
+ },
+ "init": {
+  "type": "creature",
+  "patch": {
+   "size": [
+    54,
+    54
+   ],
+   "scale": 1,
+   "data": "Y2AYBaNgFNAZaPul5GZGWPKQoIXRuXHjxf////36fL1VjlhNikW7P/6HgD+fHuYSp0mr4zZYx+N7IPLHs6nEaJJqfgRUfCZKAcjmnwjU9riHCF1pl4CauhSgPOk3/7/e9iOoyXAFUFOVDMKTv/69PkVQV/qd///nGyP4TLb/v92yIqCJd8Kf///9xJBE5N/+ftxAQJfa6v//jqjxIZuz4N/L1QR0mez8/36xBC+SCFvt/9e7Cegy2/X/3SJRAWRdE/+/3kQoitf//71PEVkXz5V/LycS0CU07e//Jx7I/pL7/+thKKGQz7v//+MsRWGEwJ7/X2+wEdJluREYy6Wq8PBo+P/vVTXhFFVwDaitw06CEcyb9f//10OMhHUp9T4Farvek2Bv7t0NZP26rU9Mojfou/sfAX6fNScug6mX73kP0/SzRonYzMzqXrv61J3H986ub3IlpbBh1HCJiI9yVxstdkfBKBgFo4AsIGAdGhfhLE+KFs8ZW1bNmdA7ZdHGLfPjGInTk71papgkKzMTCxu3rFftyu0NvIT1OK9pQyrdmbn089fsTCWkqXIxWuuHld+5b/8UJryaujuYMaolbr26fSuE8Whqr8UUY2bn1qw9sIoLd0XehkUTKzuXgFHviVm4NDlMwRJarJzcPPyinkvOF2HXxD7JFlutycUnICQilbPvqDZWXTGV2CtpfhFxcUnD6VdmYJPl6tHD7gYuESlpKdnk/ecMsUi61OBMkzJysjLmC262Y5Er9seli0NSUUFOseoslrYld5MKzhgRVlSSV4jedxmzlaNajzvy+RSUFRXsV93KxJCxLcGti11WRUlBY9rNXgwZ7yw8KU0SqEup9cpCDIkgfNlBTFlJXrHq3CoMiQB8ukQUFeXkS05j6nLH50IReXkZ2bJTizAkzAvw6BKWlZGUqTndjyGhUIE74zELS4qLSbedwez2cZRa4A55QREhYY1Jp60xpeJjceri5OPjFbRfvgdbv6YcZybn4ObiFojZ1YctHxW742wHs7FziTQewtp3cyrjxNUKZmLlclw9H6scS2E07la3YM1+Mxz9vCZLnOERsKURl5xbizoOqwwXLMGdBiJasLbgmZQnbxDEk3QierAEFJP6lHUSeAt6l6nJGCnDe9V8QpWYRMO0QBQvGXdvzSSi1jPtW1RmD4k6NuWEOdsamYirLcVTZ69bPX/G7KWbtk7zYyAFcCrr60iNtmqGCQAA"
+  },
+  "places": [
+   {
+    "x": 128,
+    "y": 128,
+    "angle": 0,
+    "mirror": false
+   }
+  ],
+  "noise": 0,
+  "seed": 1
+ }
+}

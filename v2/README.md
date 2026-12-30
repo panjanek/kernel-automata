@@ -208,6 +208,7 @@ creature is the safest thing to share: it starts alone, and it has already survi
 ## Recipes
 
 - `recipes/chiral-hoppers.json`: gliders that all circle the same way.
+- `recipes/colours/`: creatures that changed when they got a second colour, from [study 2](docs/studies/2-colours.md).
 - `recipes/chiral/`: what a rule that tells left from right does to creatures, from [study 1](docs/studies/1-chirality.md).
 - `recipes/trails/`: creatures that sense where they have been, from [study 3](docs/studies/3-trails.md).
 - `recipes/collisions/`: pairs that multiply, stop, fuse or vanish, and a flock, from [study 5](docs/studies/5-collisions.md).
@@ -228,8 +229,7 @@ creature is the safest thing to share: it starts alone, and it has already survi
 Studies in M4, each with its results:
 
 1. **[Chirality](docs/studies/1-chirality.md):** rules that tell left from right.
-2. **Do more colours give more complex patterns?** Compare 1 to 4 channels at an equal number of parameters, then cut
-   the links between the channels of each creature found: if it survives, it never needed the extra colour.
+2. **[Do more colours matter?](docs/studies/2-colours.md)** A second one does, a third one did not.
 3. **[Slow channels](docs/studies/3-trails.md):** a channel that remembers where a creature has been.
 4. **Growth and ring shapes:** skewed bumps, plateaus, two peaks, functions of two potentials.
 5. **[Collisions](docs/studies/5-collisions.md):** what creatures do when they meet. Some multiply.
