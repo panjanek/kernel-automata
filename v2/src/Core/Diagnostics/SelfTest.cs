@@ -21,6 +21,8 @@ public static class SelfTest
 
     public static IReadOnlyList<(string Name, Func<GpuContext, SelfTestResult> Run)> Cases { get; } =
     [
+        // must stay first: it finds passes that go wrong only when they are the first of their kind in a process
+        Step("volume, four channels, right after the start", Build([64, 128, 64], 4, "u0 - u3*c1")),
         Step("one channel", Build([64, 64], 1, "bump(u0, 0.4, 0.2)")),
         Step("two channels, wide world", Build([512, 256], 2, "bump(u0, 0.3, 0.2) - 0.2*c0*c1")),
         Step("three channels, tall world", Build([128, 1024], 3, "bump(u0 - u1, 0.1, 0.3) + 0.5*c2")),

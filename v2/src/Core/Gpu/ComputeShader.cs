@@ -5,6 +5,7 @@ namespace KernelAutomata.Core.Gpu;
 internal sealed class ComputeShader : IDisposable
 {
     private readonly int program;
+    private bool used;
 
     public ComputeShader(string name, string source)
     {
@@ -26,6 +27,10 @@ internal sealed class ComputeShader : IDisposable
 
     public void Dispatch(int x, int y, int z)
     {
+        // Intel's driver (32.0.101.9028) spoils a pass that is still running when the next one is new and needs more
+        // private memory than any before; the results of that step are plainly wrong, without an error
+        if (!used) GL.Finish();
+        used = true;
         GL.UseProgram(program);
         GL.DispatchCompute(x, y, z);
         GL.MemoryBarrier(MemoryBarrierFlags.ShaderStorageBarrierBit);
