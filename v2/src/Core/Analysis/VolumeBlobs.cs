@@ -17,6 +17,12 @@ internal static class VolumeBlobs
     /// <summary>Counting the faces of cells makes a surface larger by 3/2 on average over all directions.</summary>
     private const double FaceArea = 2.0 / 3;
 
+    /// <summary>Bodies with a smaller stretch are round enough, so nobody has to look for bumps.</summary>
+    private const double Compact = 1.5;
+
+    /// <summary>Less than this share of a body cannot stand for the whole.</summary>
+    private const double Mostly = 0.4;
+
     public static BlobMap Find(byte[] matter, int offset, Grid grid, double scale)
     {
         var (width, height, depth) = grid;
@@ -78,10 +84,11 @@ internal static class VolumeBlobs
             }
             piece.Spans = high.X - low.X >= width - 1 || high.Y - low.Y >= height - 1 || high.Z - low.Z >= depth - 1;
             int cavities = 0, filled = piece.Cells.Count, faces;
+            Func<double?>? core = null;
             if (piece.Spans)
                 faces = piece.Cells.Sum(c => Sides(c).Count(n => pieceAt[Index(n)] != label));
             else
-                (cavities, filled, faces) = Inside(piece, low, high);
+                (cavities, filled, faces, core) = Inside(piece, low, high);
 
             // Euler: bodies - tunnels + cavities = cells - pairs + squares - cubes
             long euler = 0;
@@ -96,10 +103,12 @@ internal static class VolumeBlobs
             piece.Cavities = cavities;
             double surface = faces * FaceArea;
             piece.Stretch = surface * surface * surface / (36 * Math.PI * filled * filled);
+            if (piece.Stretch > Compact && core?.Invoke() is { } withoutBumps)
+                piece.Stretch = Math.Clamp(withoutBumps, Compact, piece.Stretch);
         }
 
-        // cavities, the volume with cavities, and the number of faces towards the outside
-        (int Cavities, int Filled, int Faces) Inside(Piece piece, Cell low, Cell high)
+        // cavities, the volume with cavities, the number of faces towards the outside, and the stretch without bumps
+        (int Cavities, int Filled, int Faces, Func<double?> Core) Inside(Piece piece, Cell low, Cell high)
         {
             const byte Empty = 0, Body = 1, Outside = 2, Cavity = 3;
             int w = high.X - low.X + 3, h = high.Y - low.Y + 3, d = high.Z - low.Z + 3; // with an empty frame, so the outside is connected
@@ -120,7 +129,7 @@ internal static class VolumeBlobs
                 foreach (int step in new[] { 1, w, w * h })
                     faces += (box[i - step] == Outside ? 1 : 0) + (box[i + step] == Outside ? 1 : 0);
             }
-            return (large, box.Length - outside, faces);
+            return (large, box.Length - outside, faces, () => StretchOfCore([.. box.Select(b => b != Outside)], w, h));
 
             // empty cells that touch at a corner are connected, because cells of a body are not
             List<int> Flood(int from, byte mark)
@@ -194,6 +203,42 @@ internal static class VolumeBlobs
             return new Blob(Wrap(center[0], width), Wrap(center[1], height), area, Math.Sqrt(longest / Math.Max(shortest, 1e-6)),
                 outer.Stretch, outer.Cavities, outer.Tunnels, outer.Spans) { Z = Wrap(center[2], depth) };
         }
+    }
+
+    /// <summary>
+    /// The volume of the body without bumps, hairs and loose skins, compared with the widest ball that fits into it. What a
+    /// ball of half that width cannot reach from inside counts as such.
+    /// </summary>
+    /// <returns>Null when most of it is that thin.</returns>
+    private static double? StretchOfCore(bool[] inside, int w, int h)
+    {
+        float[] depth = Distances([.. inside.Select(i => !i)], inside, w, h);
+        double widest = depth.Max() - 0.5, half = widest / 2;
+        float[] outOfCore = Distances([.. depth.Select(d => d > half)], inside, w, h);
+        int core = Enumerable.Range(0, inside.Length).Count(i => inside[i] && outOfCore[i] <= half);
+        return core < Mostly * inside.Count(i => i) ? null : core / (4 * Math.PI / 3 * widest * widest * widest);
+    }
+
+    /// <summary>
+    /// The way to the nearest marked cell, by steps to neighbours, straight and diagonal. That is exact in 26 directions and
+    /// up to a tenth too long in the others.
+    /// </summary>
+    /// <param name="inside">Cells for which it is wanted, none of them at the edge of the box.</param>
+    private static float[] Distances(bool[] marked, bool[] inside, int w, int h)
+    {
+        var steps = new List<(int Offset, float Length)>();
+        for (int dz = -1; dz <= 0; dz++)
+            for (int dy = -1; dy <= 1; dy++)
+                for (int dx = -1; dx <= 1; dx++)
+                    if ((dz * 3 + dy) * 3 + dx < 0) steps.Add(((dz * h + dy) * w + dx, MathF.Sqrt(dx * dx + dy * dy + dz * dz)));
+        var way = Array.ConvertAll(marked, m => m ? 0 : float.MaxValue);
+        for (int i = 0; i < way.Length; i++)
+            if (inside[i])
+                foreach (var (offset, length) in steps) way[i] = Math.Min(way[i], way[i + offset] + length);
+        for (int i = way.Length - 1; i >= 0; i--)
+            if (inside[i])
+                foreach (var (offset, length) in steps) way[i] = Math.Min(way[i], way[i - offset] + length);
+        return Array.ConvertAll(way, v => v == float.MaxValue ? 0 : v);
     }
 
     private static IEnumerable<Cell> Sides(Cell c) =>

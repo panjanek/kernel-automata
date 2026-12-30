@@ -266,7 +266,8 @@ public static class SelfTest
     /// <param name="hand">-1: the world has the opposite handedness.</param>
     private static SelfTestResult VolumeSymmetry(GpuContext gpu, string name, int hand, Func<int, int, int, (int X, int Y, int Z)> source)
     {
-        SimulationModel model = new(ChiralVolume(100, PatchesInVolume)), other = new(ChiralVolume(100 * hand, PatchesInVolume));
+        var model = new SimulationModel(ChiralVolume(100, PatchesInVolume));
+        var other = hand == 1 ? model : new SimulationModel(ChiralVolume(-100, PatchesInVolume));
         var start = model.BuildInitialState();
         return CompareRuns(gpu, name, model, start, other, Move(start), Move);
 
@@ -284,6 +285,7 @@ public static class SelfTest
         }
     }
 
+    /// <summary>Also fails when nothing happens, or when two different rules do the same, because then the comparison would prove nothing.</summary>
     private static SelfTestResult CompareRuns(
         GpuContext gpu, string name, SimulationModel a, float[] startA, SimulationModel b, float[] startB, Func<float[], float[]> transform)
     {
@@ -293,6 +295,12 @@ public static class SelfTest
         first.Step(steps);
         second.Step(steps);
         double moved = Largest(startA, first.ReadState());
+        if (a != b)
+        {
+            using var untransformed = Engine.Create(gpu, b, startA);
+            untransformed.Step(steps);
+            moved = Math.Min(moved, Largest(untransformed.ReadState(), first.ReadState()));
+        }
         double error = Largest(transform(first.ReadState()), second.ReadState());
         return new SelfTestResult(name, moved > 0.1 ? error : double.NaN, SymmetryTolerance, $"after {steps} steps");
     }

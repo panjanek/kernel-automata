@@ -59,7 +59,7 @@ colours. Rendering never simulates, so the same run can be drawn again in other 
 | `tracks.csv` | Where every creature was, and its shape, at each look |
 | `sheet.png` | Eight moments of the run on one page |
 | `frames/*.png` | One colour per channel, added up |
-| `states/*.npz` | Half-precision array (channel, y, x): `numpy.load(path)["state"]` |
+| `states/*.npz` | Half-precision array (channel, y, x), in a volume (channel, z, y, x): `numpy.load(path)["state"]` |
 
 `ka sweep` writes `sheet.png` (the map), `sweep.csv` (one row per world), `recipe.json` and `run.json`.
 
@@ -169,7 +169,8 @@ Potentials cost time; kernels do not. Any number of kernels, of any size, can be
 ```
 
 **World.** Lengths are in world units. `--scale 2` calculates the same world with 2 pixels per unit: a sharper picture,
-not a bigger world. Width and height in pixels must be powers of two from 64 to 4096. The world wraps around.
+not a bigger world. Width and height in pixels must be powers of two from 64 to 4096. The world wraps around. A third
+size makes it a [volume](#worlds-with-three-dimensions).
 
 **Kernels** are one of:
 
@@ -242,6 +243,44 @@ Matter can also carry its rule with it. Then several kinds live in one world and
 `ka search --flow` makes random recipes with moving matter. Most rules with one kind of matter come to rest. What moves needs
 one-sided attraction: A is drawn to B, and B does not care or flees.
 
+## Worlds with three dimensions
+
+A third number in `world.size` turns the world into a volume, and rings become shells:
+
+```json
+"world": { "size": [64, 64, 64], "dt": 0.1 }
+```
+
+`run`, `sweep`, `sheet`, `render` and `isolate` work as for flat worlds; `recipes/volume` has examples. `search` takes volumes only with `--as-given`, and
+`flow` and `species` do not know them yet.
+
+- Every side has 64 to 512 pixels, a power of two. A step in 64³ takes about as long as in a flat world of 512². In 128³
+  it takes 7 times and in 256³ 60 times as long, so explore in 64³ and draw with `--scale 2`.
+- A flat recipe does not simply live on in a volume, because a shell has more room far from its centre than a ring. Growth
+  centres have to be found again: `ka sweep` with small worlds shows quickly where matter neither dies nor fills everything.
+- x points right, y down and z away from the viewer. Spots and places have a `z` as well. A place is turned by `angle` around
+  its `axis`, for example `"angle": 90, "axis": [1, 0, 0]`.
+- Vectors of `"angular": 1` have three components. `cross(v, w)` is a vector here. What tells left from right is
+  `triple(u, v, w)`, because in a volume that takes three directions.
+- The metrics count volume as `area`. `stretch` is 1 for a ball and 2 for a rod
+  about 4 times as long as thick, `holes` are cavities without a way out, and `meshes` are tunnels:
+  1 for a torus. Positive `turning` with a `drift` means a path like a right-handed screw. `tracks.csv` has a column `z`.
+
+Pictures show matter lit by a lamp at the upper left, with shadows. The camera options work wherever pictures are made:
+
+| Option | Meaning |
+|---|---|
+| `--turn 30`, `--tilt 25` | Where the camera stands, in degrees to the left and above. In a video `--turn 0:360` walks once around |
+| `--density 1` | Larger makes solid surfaces, smaller shows the inside like an X-ray picture |
+| `--no-frame` | Leaves out the edges of the box |
+| `--slice 32` | `render` only: the layer at this depth, drawn like a flat world |
+| `--zoom 1.5`, `--crop X,Y,Z,W,H,D` | `render` only: enlarges the middle, or shows a part of the world |
+| `--frames 240` | `render` only: spreads the saved states over so many pictures. One state is enough for a walk around it |
+
+```powershell
+./src/Cli/bin/Release/net10.0/ka.exe render runs/volume --out runs/volume.mp4 --turn 0:360 --frames 240
+```
+
 ## Repeating results
 
 The same recipe gives bit-identical results on the same GPU and driver. Elsewhere, tiny rounding differences grow until
@@ -258,6 +297,8 @@ creature is the safest thing to share: it starts alone, and it has already survi
 - `recipes/collisions/`: pairs that multiply, stop, fuse or vanish, and a flock, from [study 5](docs/studies/5-collisions.md).
 - `recipes/species/`: species that compete for the same matter, and `recipes/flow/`: creatures of matter that is never made or
   lost, from [study 6](docs/studies/6-species.md).
+- `recipes/volume/`: the first creatures of worlds with three dimensions, among them two cells that divide, and `tubes`, a
+  world of tubes that close into rings ([results](docs/DESIGN.md#8-roadmap)).
 - `recipes/smoothlife.json`: SmoothLife gliders that turn into a net.
 - `recipes/from-v1/`: 63 patterns converted from v1 by `tools/convert_v1.py`, as starting points for search.
 - `recipes/found/`: 35 creatures found by `ka search`, with [an overview](recipes/found/README.md). Each file holds the
@@ -272,6 +313,7 @@ creature is the safest thing to share: it starts alone, and it has already survi
 | **M3 Search** (done) | Many small worlds per batch, random and mutated recipes, an isolation test that checks whether a creature survives alone, an archive that collects variety, `ka search` and `ka isolate` | An unattended run yields 20 or more distinct verified creatures (reached: 36 in 15 minutes, 35 of them confirmed by further tests) |
 | **M4 Research** (done) | The studies below, each with a short written result, including negative ones | All five studies are written up (reached) |
 | **M5 New physics** (done) | Matter that moves and keeps its amount, rules carried by matter, several species in one world | A stable world with two or more competing species (reached: [study 6](docs/studies/6-species.md)) |
+| **M6 Smooth life in 3D** (in progress) | Done: the engine, lit pictures and videos, creatures cut out and tested in volumes. Open: a search among volumes, and shapes that only exist in 3D | A creature survives alone, turned and disturbed (reached: five). Then 10 different ones from a search, and a written study |
 
 Studies in M4, each with its results:
 
@@ -281,7 +323,7 @@ Studies in M4, each with its results:
 4. **[Growth and ring shapes](docs/studies/4-shapes.md):** what switches division on and off, and a compass.
 5. **[Collisions](docs/studies/5-collisions.md):** what creatures do when they meet. Some multiply.
 
-Later milestones are in [docs/DESIGN.md](docs/DESIGN.md#8-roadmap): M6 smooth life in 3D, M7 gallery and videos.
+The steps of M6 and the later milestone M7 (gallery and videos) are in [docs/DESIGN.md](docs/DESIGN.md#8-roadmap).
 
 ## Development
 

@@ -35,7 +35,7 @@ public static class Cutout
 
     /// <summary>
     /// All channels of the blob and its surroundings, but nothing that belongs to other blobs. Null when the creature
-    /// reaches around the world or is larger than half of it (three quarters in a volume, where space is scarce), because
+    /// reaches around the world or is larger than half of it (seven eighths in a volume, where space is scarce), because
     /// it could not be alone there.
     /// </summary>
     /// <param name="index">Index of the blob in the map.</param>
@@ -80,7 +80,7 @@ public static class Cutout
         int front = steps.Keys.Min(p => p.Z), back = steps.Keys.Max(p => p.Z);
         // even sizes put the centre between pixels, where a world of even size has its middle
         int w = (right - left + 2) / 2 * 2, h = (bottom - top + 2) / 2 * 2, d = grid.IsFlat ? 1 : (back - front + 2) / 2 * 2;
-        if (grid.IsFlat ? w > width / 2 || h > height / 2 : w > width * 3 / 4 || h > height * 3 / 4 || d > depth * 3 / 4) return null;
+        if (grid.IsFlat ? w > width / 2 || h > height / 2 : w > width * 7 / 8 || h > height * 7 / 8 || d > depth * 7 / 8) return null;
         var values = new float[channels * w * h * d];
         foreach (var (x, y, z) in steps.Keys)
             for (int c = 0; c < channels; c++)

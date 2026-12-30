@@ -150,6 +150,18 @@ public class VolumeTests
     }
 
     [Test]
+    public void BumpsDoNotMakeAWorm()
+    {
+        // twelve bumps in the directions of an icosahedron
+        const double g = 1.618034;
+        (double X, double Y, double Z)[] bumps = [.. from a in new[] { -1, 1 } from b in new[] { -g, g } from p in new (double, double, double)[] { (0, a, b), (a, b, 0), (b, 0, a) } select p];
+        var virus = Find((x, y, z) => Radius(x, y, z) < 9 || bumps.Any(b => Radius(x - 5.8 * b.X, y - 5.8 * b.Y, z - 5.8 * b.Z) < 3)).Blobs.Single();
+        Assert.That(virus.Stretch, Is.LessThan(2));
+        var worm = Find((x, y, z) => Math.Pow(Radius(x, 0, z) - 11, 2) + y * y < 10 && (x > 0 || z > 0)).Blobs.Single(); // three quarters of a ring
+        Assert.That(worm.Stretch, Is.GreaterThan(2));
+    }
+
+    [Test]
     public void WhatACavityContainsBelongsToTheCreature()
     {
         var cell = Find((x, y, z) => Radius(x, y, z) is < 4 or > 10 and < 13);

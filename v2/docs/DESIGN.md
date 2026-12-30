@@ -343,7 +343,7 @@ worlds of 256² with a ring of radius 6, made to see that the engine can do it, 
 |---|---|---|
 | **M6a Engine** (done) | FFT along three axes, spherical shells instead of rings, recipes with a third dimension | The self-test agrees with direct convolution in 3D; speed is measured at 64³, 128³ and 256³ (reached, see below) |
 | **M6b Seeing it** (done) | Slices, and a lit volume seen from a moving camera; sheets and videos from saved states | One saved state gives a picture in which the shape of a creature is clear (reached) |
-| **M6c First life** | Carry 2D recipes over. The same radii weigh distances differently in a volume, so growth centres must be found again with sweeps. Tracking, cutting out and the survival test in 3D | One 3D creature survives alone, turned and disturbed |
+| **M6c First life** (done) | Carry 2D recipes over. The same radii weigh distances differently in a volume, so growth centres must be found again with sweeps. Tracking, cutting out and the survival test in 3D | One 3D creature survives alone, turned and disturbed (reached: five do in every copy, see below) |
 | **M6d Search** | `ka search` for volumes | An unattended run yields 10 or more distinct verified creatures |
 | **M6e Only in 3D** | Closed shells, tubes, knots and links, corkscrew paths | A short written result, including negative ones |
 
@@ -361,11 +361,38 @@ A volume is stored like a flat world of height × depth rows, so growth formulas
 middle of a step differs: lines along y, lines along z with the kernels mixed in, lines along y back. The third axis costs
 about 40% more per cell. The time goes into reading and writing memory, not into calculation.
 
-A 3D search will therefore test tens of recipes per minute, not hundreds. Chirality needs a new idea as well: in 2D two
+A 3D search will therefore test tens of recipes per minute, not hundreds. The most expensive part is the copy at double
+resolution, which has eight times as many cells; a search should make it last, and only for creatures that passed everything
+else. Chirality needs a new idea as well: in 2D two
 directions are enough to tell left from right (their cross product is a number), in 3D it takes three (their triple product,
 `triple(u, v, w)` in formulas). Lenia has been taken to 3D before ([Chan 2020](https://arxiv.org/abs/2005.03742)), so 3D
 alone is not new. That paper found stable creatures hard to find and mostly standing still; a few moved, pulsated or turned,
 which it calls rare. It says nothing about chirality or about creatures that divide in 3D.
+
+**First life (M6c).** The rules of 19 flat creatures from `recipes/found` were carried over: the same rings as shells, shrunk
+to fit into 64³. For each, 32 worlds with other growth centres and widths ran for 80 units of time (608 worlds, a few
+minutes). Twelve creatures that moved or stood alone were cut out:
+
+![A dividing cell, a creature like a raspberry, and tubes that close into rings](img/volume-first-life.jpg)
+
+- *8 of the 12 passed the survival test*: six copies turned around different axes, with every value disturbed by up to 30%,
+  the last one at double resolution. Repeating the test with the finished recipe files confirmed five of the seven I kept (two
+  were too much alike): a
+  [cell that buds and divides](../recipes/volume/divider.json), a [larger one](../recipes/volume/big-divider.json), a
+  [ball that pulsates](../recipes/volume/pulser.json), a [large wanderer](../recipes/volume/big-wanderer.json) and a
+  [raspberry](../recipes/volume/raspberry.json). The other two, a [wanderer](../recipes/volume/wanderer.json) and a
+  [bumpy ball](../recipes/volume/bumpy-ball.json), always survive, but a few copies divided, so they are neither one thing
+  nor the other.
+- *Where to look:* growth centres 0.4 to 0.8 times those of the flat world, and widths 0.3 to 0.6 times. Wider ones fill the
+  world with tubes and sheets. With narrow widths, higher centres often kill everything.
+- *Half the time step* was tried for four of them. The small divider still divides every time. The bumpy ball divides in 4 of 5
+  copies instead of 3 of 21, so its steadiness partly comes from the size of the steps. The wanderer divided in 1 of 5 and the
+  pulsating ball in 1 of 9.
+- *What is missing:* nothing flies straight and nothing turns steadily. The best movers cover 0.1 body lengths per unit of time
+  and get about 40% of their path away from the start. Whether that is a property of 3D or of these few rules is a question
+  for M6d.
+- *All of them are cells:* a dense body in a thin skin of the other channel. They all descend from flat creatures
+  with two channels, which may be the reason.
 
 ## 9. First implementation steps (M1, done)
 

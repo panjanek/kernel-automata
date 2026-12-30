@@ -12,8 +12,8 @@ namespace KernelAutomata.Core.Analysis;
 /// <param name="Meshes">Holes much wider than the strands around them: many in a net, none in the beads of a worm.</param>
 /// <param name="Spans">Reaches around the whole world, so it has no meaningful position.</param>
 /// <remarks>
-/// In a volume Area is the volume, Stretch is surface³ / (36π volume²), which is 1 for a ball, Holes are cavities without
-/// a way out, and Meshes are tunnels: 1 for a torus.
+/// In a volume Area is the volume, Stretch is surface³ / (36π volume²), which is 1 for a ball and 2 for a rod about 4 times
+/// as long as thick; bumps and loose skins on a thicker body do not count. Holes are cavities without a way out, and Meshes are tunnels: 1 for a torus.
 /// </remarks>
 public sealed record Blob(double X, double Y, int Area, double Elongation, double Stretch, int Holes, int Meshes, bool Spans)
 {

@@ -1,0 +1,160 @@
+{
+  "schema": 1,
+  "name": "tubes",
+  "notes": "Tubes with a skin that bend, join and close into rings. The rule of glider-1726 from recipes/found with smaller shells and growth centres and widths times 0.95.",
+  "world": {
+    "size": [
+      64,
+      64,
+      64
+    ],
+    "dt": 0.1
+  },
+  "channels": [
+    "a",
+    "b"
+  ],
+  "kernels": {
+    "a_from_a": {
+      "rings": [
+        {
+          "r": 4.8585,
+          "width": 1.0457,
+          "weight": -1.1253,
+          "innerSlope": 1.2676,
+          "outerSlope": 0.98802,
+          "cutoff": 8.518
+        },
+        {
+          "r": 14.2837,
+          "width": 1.6043,
+          "weight": 1.3579,
+          "innerSlope": 1,
+          "outerSlope": 1.0829,
+          "cutoff": 19.045
+        }
+      ],
+      "angular": 0
+    },
+    "b_from_a": {
+      "rings": [
+        {
+          "r": 6.9099,
+          "width": 2.0178,
+          "weight": 1,
+          "innerSlope": 1,
+          "outerSlope": 0.89168,
+          "cutoff": 13.972
+        },
+        {
+          "r": 12.954,
+          "width": 2.3138,
+          "weight": -0.38403,
+          "innerSlope": 1,
+          "outerSlope": 0.80738,
+          "cutoff": 17.272
+        }
+      ],
+      "angular": 0
+    },
+    "b_from_b": {
+      "rings": [
+        {
+          "r": 4.1275,
+          "width": 1.9263,
+          "weight": -0.18332,
+          "innerSlope": 1,
+          "outerSlope": 1,
+          "cutoff": 10.87
+        },
+        {
+          "r": 7.1526,
+          "width": 2.7518,
+          "weight": 0.7,
+          "innerSlope": 1,
+          "outerSlope": 1,
+          "cutoff": 16.784
+        },
+        {
+          "r": 16.516,
+          "width": 3.8526,
+          "weight": -0.7,
+          "innerSlope": 1.2345,
+          "outerSlope": 0.82965,
+          "cutoff": 30.0
+        }
+      ],
+      "angular": 0
+    },
+    "a_from_b": {
+      "rings": [
+        {
+          "r": 4.7661,
+          "width": 2.0173,
+          "weight": 1,
+          "innerSlope": 1,
+          "outerSlope": 1,
+          "cutoff": 11.827
+        },
+        {
+          "r": 13.7592,
+          "width": 3.1783,
+          "weight": -0.45087,
+          "innerSlope": 1,
+          "outerSlope": 1,
+          "cutoff": 18.162
+        }
+      ],
+      "angular": 0
+    }
+  },
+  "potentials": {
+    "u_a": [
+      {
+        "kernel": "a_from_a",
+        "from": "a",
+        "weight": 1
+      },
+      {
+        "kernel": "a_from_b",
+        "from": "b",
+        "weight": 0.90776
+      }
+    ],
+    "u_b": [
+      {
+        "kernel": "b_from_a",
+        "from": "a",
+        "weight": 1
+      },
+      {
+        "kernel": "b_from_b",
+        "from": "b",
+        "weight": 0.91848
+      }
+    ]
+  },
+  "params": {
+    "mu_a": 0.1033885,
+    "sigma_a": 0.008017,
+    "mu_b": 0.0813295,
+    "sigma_b": 0.0275158
+  },
+  "growth": {
+    "a": "bump(u_a, mu_a, sigma_a)",
+    "b": "bump(u_b, mu_b, sigma_b)"
+  },
+  "init": {
+    "type": "patches",
+    "seed": 1,
+    "count": 7,
+    "radius": [
+      6,
+      12
+    ],
+    "grain": [
+      1,
+      4
+    ]
+  }
+}

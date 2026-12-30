@@ -20,7 +20,8 @@ public static class SearchCommand
           creatures/*.json, sheet.png, archive.csv and experiments.csv after every round; Ctrl+C keeps all of them.
           Give a creatures folder of an earlier search to continue from there.
 
-          --as-given          try the given recipes as they are, with their own starts, and make no new ones
+          --as-given          try the given recipes as they are, with their own starts, and make no new ones. Only this
+                              way takes recipes for worlds with three dimensions so far
           --random A,B        also recipes from nothing with this many channels (default 1,2,3 if no recipe is given)
           --flow              recipes from nothing let matter move instead of grow
           --count N           recipes to try (default 1000)
@@ -58,6 +59,14 @@ public static class SearchCommand
         if (asGiven && files.Length == 0) throw new UsageException("--as-given needs recipes");
         if (asGiven && random != null) throw new UsageException("--as-given makes no new recipes, so --random has no meaning");
         var given = files.Select(f => RecipeFile.Load(f)).ToArray();
+        if (!asGiven && given.Any(g => g.World.IsVolume))
+        {
+            if (paths.FirstOrDefault(p => File.Exists(p) && RecipeFile.Load(p).World.IsVolume) is { } volume)
+                throw new UsageException($"'{volume}' has three dimensions; a search takes such recipes only with --as-given so far");
+            Console.Error.WriteLine($"leaving out {given.Count(g => g.World.IsVolume)} recipes with three dimensions");
+            given = [.. given.Where(g => !g.World.IsVolume)];
+            if (given.Length == 0) throw new UsageException("no recipes are left; a search takes recipes with three dimensions only with --as-given so far");
+        }
         if (asGiven) count = given.Length;
         var plan = new SearchPlan(given, random ?? (given.Length == 0 ? [1, 2, 3] : []), seed, change, distance, trials, flow);
 
