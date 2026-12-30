@@ -60,7 +60,7 @@ public static class IsolateCommand
         var ready = new List<(Recipe Recipe, Patch Patch, Verdict Settled)>();
         var failures = new List<string>();
         if (run == null)
-            ready.Add((recipe, Patch.FromSpec(saved!.Patch, recipe.Channels.Length), Verdict.Survives));
+            ready.Add((recipe, Patch.Of(recipe)!, Verdict.Survives));
         else
         {
             if (run.States.Count == 0) throw new UsageException($"{source} has no saved states");
@@ -115,6 +115,7 @@ public static class IsolateCommand
     public static string Say(Verdict verdict) => verdict switch
     {
         Verdict.FallsApart => "falls apart",
+        Verdict.LosesSpecies => "loses a species",
         _ => verdict.ToString().ToLowerInvariant(),
     };
 }

@@ -240,12 +240,12 @@ public class SearchTests
     }
 
     [Test]
-    public void RandomRecipesAreValidAndShareTheirStructure([Values(1, 2, 3)] int channels)
+    public void RandomRecipesAreValidAndShareTheirStructure([Values(1, 2, 3)] int channels, [Values] bool flow)
     {
         var models = Enumerable.Range(0, 40).Select(i =>
         {
-            var recipe = Variation.Random(channels, new Dice(1, i), "x");
-            recipe.Init = Variation.Start(i + 1);
+            var recipe = flow ? Variation.RandomFlow(channels, new Dice(1, i), "x") : Variation.Random(channels, new Dice(1, i), "x");
+            recipe.Init = Variation.Start(i + 1, flow);
             return new SimulationModel(RecipeFile.Parse(RecipeFile.ToJson(recipe)));
         }).ToArray();
         Assert.That(models.Select(m => m.Structure.Signature).Distinct().Count(), Is.EqualTo(1));

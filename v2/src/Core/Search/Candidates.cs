@@ -35,7 +35,7 @@ public static class Candidates
             int best = known.Count == 0 ? left.MinBy(b => Distance(features[b], middle)) : left.MaxBy(b => known.Min(k => Distance(features[b], k)));
             if (known.Count > 0 && known.Min(k => Distance(features[best], k)) < Different) break;
             left.Remove(best);
-            if (Cutout.Take(state, channels, model.Width, model.Height, model.Scale, map, best) is not { } patch) continue;
+            if (Cutout.Take(model, state, map, best) is not { } patch) continue;
             picked.Add(patch);
             known.Add(features[best]);
         }
@@ -53,7 +53,7 @@ public static class Candidates
             double dx = Math.IEEERemainder(map.Blobs[i].X - x * model.Scale, model.Width), dy = Math.IEEERemainder(map.Blobs[i].Y - y * model.Scale, model.Height);
             return dx * dx + dy * dy;
         });
-        return Cutout.Take(state, channels, model.Width, model.Height, model.Scale, map, nearest);
+        return Cutout.Take(model, state, map, nearest);
     }
 
     private static double Distance(double[] a, double[] b) => Math.Sqrt(a.Zip(b, (x, y) => (x - y) * (x - y)).Sum());

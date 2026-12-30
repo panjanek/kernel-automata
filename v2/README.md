@@ -200,6 +200,41 @@ also several copies of it: `"places": [ { "x": 100, "y": 128, "angle": 45, "mirr
 same rule go into `"patches": { "name": … }`, and a place asks for one with `"creature": "name"`. A start depends only on the recipe and
 its `seed`, not on the scale.
 
+## Matter that moves
+
+Usually matter grows and vanishes. With `flow` it moves instead, and its amount stays the same.
+
+```json
+"channels": ["body"],
+"kernels": { "ring": { "rings": [ { "r": 6, "width": 2.5 } ] }, "here": { "rings": [ { "r": 0, "width": 1.5 } ] } },
+"potentials": { "u": [ { "kernel": "ring", "from": "body" } ], "dense": [ { "kernel": "here", "from": "body" } ] },
+"params": { "mu": 0.25, "sigma": 0.12 },
+"flow": { "spread": 0.3, "attraction": { "body": "10*gauss(u, mu, sigma) - 2*dense^2" } }
+```
+
+- `attraction` has a formula for every channel that flows. Matter moves up its slope: if attraction rises by 1 per unit of
+  length, matter moves at a speed of 1.
+- `spread` is how fast matter disperses by itself (a diffusion constant). It must be above 0.
+- A formula sees flowing channels only through kernels. To keep matter from piling up, subtract a term like
+  `2*dense^2`, where `dense` looks through a small kernel. Values above 1 are normal; `--bright` sets the brightest value.
+- Flowing channels need no `growth`. With one, both happen: `"growth": { "body": "0.1*food*body" }`.
+- If `ka run` reports `flickering`, matter jumps back and forth in every step. Use a smaller `dt`.
+
+Matter can also carry its rule with it. Then several kinds live in one world and compete for the same matter:
+
+```json
+"species": { "red": { "mu": 0.2, "tag": 1 }, "blue": { "mu": 0.3, "tag": -1 } },
+"signals": { "scent": "body*tag" }
+```
+
+- `species` gives each kind its own values for some params. Matter takes them along wherever it goes.
+- `signals` are formulas of channels and params that kernels can look at like channels. This is how matter tells its own
+  kind from others.
+- When different kinds meet in a cell, chance decides which of them takes all the matter there. A kind with more matter wins
+  more often, and `"strength"`, an optional formula in `flow`, multiplies its chance by `exp(strength)`.
+- `init` hands out species in turn, or as listed in `"species": ["red", "blue"]`. Spots and places can name their own.
+- Pictures and metrics show every species as a channel of its own. Saved states hold the channels, then the carried params.
+
 ## Repeating results
 
 The same recipe gives bit-identical results on the same GPU and driver. Elsewhere, tiny rounding differences grow until

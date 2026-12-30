@@ -34,7 +34,7 @@ public sealed class Batch(GpuContext gpu, int threads)
         foreach (var group in groups)
         {
             var (structure, width, height) = (group.First().Model.Structure, group.Key.Width, group.Key.Height);
-            long workBytes = (long)width * height * (Math.Max(structure.Inputs + 1, structure.Potentials + 1) / 2 * 8 + (structure.Flow == null ? 0 : (9 * structure.Channels + structure.Carried + 1) * 4));
+            long workBytes = (long)width * height * (Math.Max(structure.Inputs + 1, structure.Potentials + 1) / 2 * 8 + (structure.Flow == null ? 0 : ((structure.Carried > 0 ? 9 : 3) * structure.Channels + structure.Carried + 1) * 4));
             int worlds = (int)Math.Clamp(MaximumWorkBytes / workBytes, 1, MaximumWorlds);
             foreach (var chunk in group.Chunk(worlds))
             {
@@ -74,6 +74,7 @@ public sealed class Batch(GpuContext gpu, int threads)
         var limit = new ParallelOptions { MaxDegreeOfParallelism = threads };
         var samples = new Queue<Task>();
         var latest = Task.CompletedTask;
+        float[][]? earlier = null;
         while (step < unobserved && !cancel.IsCancellationRequested)
             Advance(Math.Min(Math.Max(every, StepsPerLook), unobserved - step));
         while (step < steps - 1)
@@ -81,6 +82,11 @@ public sealed class Batch(GpuContext gpu, int threads)
             if (cancel.IsCancellationRequested) return [];
             Advance(Math.Min(every, steps - 1 - step));
             Track(step, engine.ReadMatter(watched));
+            if (Metrics.CanFlicker(first) && step < steps - 2 && step + every >= steps - 1)
+            {
+                Advance(steps - 2 - step);
+                earlier = [.. Enumerable.Range(0, models.Length).Select(engine.ReadState)];
+            }
         }
 
         var before = Enumerable.Range(0, models.Length).Select(engine.ReadState).ToArray();
@@ -92,7 +98,7 @@ public sealed class Batch(GpuContext gpu, int threads)
         Parallel.For(0, models.Length, limit, w =>
         {
             double dt = models[w].Recipe.World.Dt;
-            var last = Metrics.Measure(steps, models[w], after[w], before[w], watched);
+            var last = Metrics.Measure(steps, models[w], after[w], before[w], watched, earlier?[w]);
             if (last.Blobs > 0 && shapes[w].Count > 0)
             {
                 var shape = Shape.OverTime(shapes[w]);

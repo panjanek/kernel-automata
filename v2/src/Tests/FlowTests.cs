@@ -1,6 +1,7 @@
 using KernelAutomata.Core.Analysis;
 using KernelAutomata.Core.Model;
 using KernelAutomata.Core.Recipes;
+using KernelAutomata.Core.Search;
 
 namespace KernelAutomata.Tests;
 
@@ -106,6 +107,53 @@ public class FlowTests
         Assert.That(Patch.FromSpec(patch.ToSpec(), 1).Values, Is.EqualTo(patch.Values).Within(0.006f));
         Assert.That(patch.ToSpec().Peak, Is.EqualTo(2.5));
         Assert.That(new Patch(1, 2, 1, 1, [1, 0.5f]).ToSpec().Peak, Is.Null);
+    }
+
+    [Test]
+    public void ChangedCopiesAlsoChangeSpreadAndSpecies()
+    {
+        var parent = RecipeFile.Parse(Kinds);
+        var child = Variation.Mutate(parent, new Dice(1, 1), 1, 0.2, "child");
+        Assert.That(child.Flow!.Spread, Is.Not.EqualTo(0.5).And.EqualTo(0.5).Within(0.15));
+        Assert.That(child.Species!["red"]["tag"], Is.Not.EqualTo(1).And.EqualTo(1).Within(0.3));
+        Assert.That(parent.Species!["red"]["tag"], Is.EqualTo(1), "the parent stays as it was");
+        Assert.That(new SimulationModel(child).Structure.Signature, Is.EqualTo(new SimulationModel(parent).Structure.Signature));
+    }
+
+    [Test]
+    public void CutOutCreatureKeepsItsSpecies()
+    {
+        var model = Model("world.size=[128,128]"); // it must fit into half of the world
+        var patch = Candidates.At(model, model.BuildInitialState(), [0], 90, 32)!;
+        Assert.That(patch.Species, Is.EqualTo(new[] { "blue" }));
+        Assert.That(patch.Kinds, Is.Null);
+        var alone = SurvivalTest.Alone(model.Recipe, patch)!;
+        Assert.That(Patch.Of(RecipeFile.Parse(RecipeFile.ToJson(alone)))!.Species, Is.EqualTo(new[] { "blue" }));
+        var copy = new SimulationModel(alone);
+        Assert.That(copy.SpeciesOf(copy.BuildInitialState())[128 * 256 + 128], Is.EqualTo(1));
+    }
+
+    [Test]
+    public void CreatureOfSeveralSpeciesKeepsThemInPlaceWhenTurned([Values(0, 90)] double angle)
+    {
+        // red on the left, blue on the right, touching
+        var model = Model("world.size=[128,128]", "init.spots.0.x=54", "init.spots.1.x=72");
+        var patch = Candidates.At(model, model.BuildInitialState(), [0], 63, 32)!;
+        Assert.That(patch.Species, Is.EqualTo(new[] { "blue", "red" }), "blue has more matter");
+        var copy = new SimulationModel(RecipeFile.Parse(RecipeFile.ToJson(SurvivalTest.Alone(model.Recipe, patch, angle)!)));
+        int[] map = copy.SpeciesOf(copy.BuildInitialState());
+        int At(int dx, int dy) => map[(128 + dy) * 256 + 128 + dx];
+        Assert.That(angle == 0 ? (At(-9, 0), At(9, 0)) : (At(0, -9), At(0, 9)), Is.EqualTo((0, 1)));
+    }
+
+    [Test]
+    public void FlickeringMatterIsRecognised()
+    {
+        var model = Model();
+        float[] a = model.BuildInitialState(), b = [.. a.Select((v, i) => i % 2 == 0 ? v * 1.2f : v * 0.8f)], smooth = [.. a.Zip(b, (now, before) => 2 * before - now)];
+        Assert.That(Outcome.Classify(Metrics.Measure(9, model, a, b, null, a)), Is.EqualTo(Outcome.Flickers));
+        Assert.That(Metrics.Measure(9, model, a, b, null, smooth).Flicker, Is.LessThan(0.01));
+        Assert.That(Outcome.Classify(Metrics.Measure(9, model, a, b)), Is.Not.EqualTo(Outcome.Flickers), "unknown without the state before");
     }
 
     [Test]

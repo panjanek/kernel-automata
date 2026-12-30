@@ -44,12 +44,14 @@ public static class InitialState
         int worldWidth = recipe.World.Size[0], worldHeight = recipe.World.Size[1];
         long seed = recipe.Init.Seed;
 
+        var creatures = recipe.Init is CreatureInit start ? PatchesOf(recipe, start) : null;
+
         // places with a radius; the last one that covers a cell counts, as for the values
         (double X, double Y, double Radius, int Species)[] places = recipe.Init switch
         {
             PatchesInit patches => [.. Discs(recipe, patches, 0).Select((d, i) => (d.X - 0.5, d.Y - 0.5, d.Radius, Of(null, i)))],
             SpotsInit spots => [.. spots.Spots.Select((s, i) => (s.X, s.Y, s.Radius, Of(s.Species, i)))],
-            CreatureInit creature => [.. PlacesOf(recipe, creature).Select((p, i) => (p.X, p.Y, 0.0, Of(p.Species, i)))],
+            CreatureInit creature => [.. PlacesOf(recipe, creature).Select((p, i) => (p.X, p.Y, 0.0, Of(p.Species ?? creatures![i].Species?[0], i)))],
             _ => [],
         };
         var map = new int[width * height];
@@ -59,11 +61,19 @@ public static class InitialState
             {
                 double px = (x + 0.5) / scale, py = (y + 0.5) / scale, nearest = double.MaxValue;
                 int species = recipe.Init is NoiseInit ? turn[(int)(turn.Length * Noise.Uniform(seed, -2, (int)px / NoiseBlock, (int)py / NoiseBlock))] : 0;
-                foreach (var place in places)
+                for (int p = 0; p < places.Length; p++)
                 {
+                    var place = places[p];
                     double dx = Wrap(px - place.X, worldWidth), dy = Wrap(py - place.Y, worldHeight);
                     double outside = Math.Max(0, Math.Sqrt(dx * dx + dy * dy) - place.Radius);
-                    if (outside <= nearest) (nearest, species) = (outside, place.Species);
+                    if (outside > nearest) continue;
+                    (nearest, species) = (outside, place.Species);
+                    if (recipe.Init is CreatureInit creature && creature.Places?[p].Species == null && creatures![p] is { Kinds: { } kinds } patch)
+                    {
+                        var (x1, y1) = InPatch(creature.Places?[p] ?? new PlaceSpec(), patch, dx, dy);
+                        int column = (int)Math.Clamp(Math.Round(x1), 0, patch.Width - 1), row = (int)Math.Clamp(Math.Round(y1), 0, patch.Height - 1);
+                        species = Of(patch.Species![kinds[row * patch.Width + column]], 0);
+                    }
                 }
                 map[y * width + x] = species;
             }
@@ -140,22 +150,32 @@ public static class InitialState
     private static Func<double, double, double> Creatures(Recipe recipe, CreatureInit init, int channel)
     {
         int width = recipe.World.Size[0], height = recipe.World.Size[1];
-        var patches = (init.Patches ?? []).ToDictionary(p => p.Key, p => Patch.FromSpec(p.Value, recipe.Channels.Length));
-        var first = Patch.FromSpec(init.Patch, recipe.Channels.Length);
-        var places = PlacesOf(recipe, init)
-            .Select(p => (p.X, p.Y, Turn: Math.SinCos(p.Angle * Math.PI / 180), Side: p.Mirror ? -1 : 1, Patch: p.Creature == null ? first : patches[p.Creature])).ToArray();
+        var places = PlacesOf(recipe, init).Zip(PatchesOf(recipe, init)).ToArray();
         return (x, y) =>
         {
             double value = 0;
-            foreach (var (placeX, placeY, (sin, cos), side, patch) in places)
+            foreach (var (place, patch) in places)
             {
-                double dx = Wrap(x - placeX, width), dy = Wrap(y - placeY, height);
-                double px = side * (dx * cos + dy * sin) * patch.Scale + patch.Width / 2.0 - 0.5;
-                double py = (dy * cos - dx * sin) * patch.Scale + patch.Height / 2.0 - 0.5;
+                var (px, py) = InPatch(place, patch, Wrap(x - place.X, width), Wrap(y - place.Y, height));
                 value = Math.Max(value, patch.At(channel, px, py));
             }
             return value;
         };
+    }
+
+    /// <summary>The creature at every place.</summary>
+    private static Patch[] PatchesOf(Recipe recipe, CreatureInit init)
+    {
+        var others = (init.Patches ?? []).ToDictionary(p => p.Key, p => Patch.FromSpec(p.Value, recipe.Channels.Length));
+        var first = Patch.FromSpec(init.Patch, recipe.Channels.Length);
+        return [.. PlacesOf(recipe, init).Select(p => p.Creature == null ? first : others[p.Creature])];
+    }
+
+    /// <summary>Where a point near a place lies in the picture of the creature, in pixels.</summary>
+    private static (double X, double Y) InPatch(PlaceSpec place, Patch patch, double dx, double dy)
+    {
+        var (sin, cos) = Math.SinCos(place.Angle * Math.PI / 180);
+        return ((place.Mirror ? -1 : 1) * (dx * cos + dy * sin) * patch.Scale + patch.Width / 2.0 - 0.5, (dy * cos - dx * sin) * patch.Scale + patch.Height / 2.0 - 0.5);
     }
 
     private static double Shake(InitSpec init, int channel, int unitX, int unitY) =>

@@ -199,6 +199,8 @@ public static partial class RecipeValidator
                     Require(patch.Size.Length == 2 && patch.Size.All(s => s is > 0 and <= 4096), path + ".size", "must be [width, height] in pixels");
                     Require(patch.Scale > 0, path + ".scale", "must be above 0");
                     Require(patch.Peak is null or > 0, path + ".peak", "must be above 0");
+                    Require(patch.Species is not { Length: 0 }, path + ".species", "at least one is needed");
+                    foreach (string name in patch.Species ?? []) Species(path + ".species", name);
                     Patch.FromSpec(patch, recipe.Channels.Length, path);
                 }
                 Require(creature.Noise is >= 0 and <= 1, "init.noise", "must be 0 to 1");

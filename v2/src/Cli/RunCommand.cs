@@ -86,10 +86,18 @@ public static class RunCommand
             bool measure = next % metricsEvery == 0 || next == steps;
             bool tile = next == NextTile();
             bool frame = next % framesEvery == 0 || next == steps, full = next % statesEvery == 0 || next == steps;
-            float[]? previous = null;
+            float[]? previous = null, earlier = null;
             simulating.Start();
             if (measure)
             {
+                if (Metrics.CanFlicker(model) && next - 2 >= step)
+                {
+                    engine.Step((int)(next - 2 - step));
+                    simulating.Stop();
+                    earlier = engine.ReadState();
+                    simulating.Start();
+                    step = next - 2;
+                }
                 engine.Step((int)(next - 1 - step)); // activity compares two consecutive steps
                 simulating.Stop();
                 previous = engine.ReadState();
@@ -101,7 +109,7 @@ public static class RunCommand
             step = next;
             if (trackEvery > 0 && step % trackEvery == 0) Track();
             if (measure || frame || full || tile) state = engine.ReadState();
-            if (measure) Measure(previous);
+            if (measure) Measure(previous, earlier);
             if (tile) Tile();
             Save(frame, full);
             observations.Collect();
@@ -126,6 +134,9 @@ public static class RunCommand
 
         string? error = last.IsValid ? null : $"the state became invalid (not a number) at or before step {last.Step}";
         string outcome = interrupted ? "interrupted" : Outcome.Classify(last);
+        string[] warnings = [.. model.Warnings, .. outcome == Outcome.Flickers ? ["matter flickers from step to step, so this is not what the rule does; use a smaller world.dt"] : Array.Empty<string>()];
+        foreach (string warning in warnings.Skip(model.Warnings.Count()))
+            Console.Error.WriteLine($"warning: {warning}");
         var summary = new
         {
             command = "run",
@@ -163,7 +174,7 @@ public static class RunCommand
                 p.Mergers,
                 p.Deaths,
             } : null,
-            warnings = model.Warnings,
+            warnings,
             gpu = gpu.Name,
             driver = gpu.DriverVersion,
             version = Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion,
@@ -188,10 +199,10 @@ public static class RunCommand
             observations.Track(step, () => BlobFinder.Find(matter, 0, width, height, scale));
         }
 
-        void Measure(float[]? previous)
+        void Measure(float[]? previous, float[]? earlier = null)
         {
             var (at, current) = (step, state);
-            observations.Measure(() => Metrics.Measure(at, model, current, previous, watched));
+            observations.Measure(() => Metrics.Measure(at, model, current, previous, watched, earlier));
         }
 
         void Save(bool frame, bool full)

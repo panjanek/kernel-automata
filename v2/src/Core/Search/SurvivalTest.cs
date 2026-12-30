@@ -39,6 +39,12 @@ public enum Verdict
 
     /// <summary>Survives, but nothing about it changes any more.</summary>
     Freezes,
+
+    /// <summary>The time step is too long for it.</summary>
+    Flickers,
+
+    /// <summary>It lives on, but one of the species it consisted of is gone.</summary>
+    LosesSpecies,
 }
 
 /// <param name="Recipe">Starts with the creature alone in the middle.</param>
@@ -109,8 +115,7 @@ public sealed class SurvivalTest(Batch batch, int trials = 6)
     {
         only ??= [.. Enumerable.Range(0, trials)];
         var starts = creatures.Select(c => Alone(c.Recipe, c.Patch)).ToArray();
-        var worlds = starts.SelectMany((start, i) => start == null ? [] : only.Select(t => (Index: i, Model: new SimulationModel(t == 0 ? start
-            : Alone(start, creatures[i].Patch, HasDirection(start) ? 0 : t * AngleStep, Disturbance, t)!, IsSharp(t) ? 2 : 1)))).ToArray();
+        var worlds = starts.SelectMany((start, i) => start == null ? [] : only.Select(t => (Index: i, Model: new SimulationModel(Version(start, i, t), IsSharp(t) ? 2 : 1)))).ToArray();
         var results = batch.RunFor([.. worlds.Select(w => w.Model)], TrialTime, watched, cancel, 0);
         return [.. creatures.Select((c, i) =>
         {
@@ -124,24 +129,46 @@ public sealed class SurvivalTest(Batch batch, int trials = 6)
                 Spread = living.SelectMany(a => living.Select(a.DistanceTo)).DefaultIfEmpty().Max(),
             };
         })];
+
+        Recipe Version(Recipe start, int i, int trial)
+        {
+            if (trial == 0) return start;
+            var version = Alone(start, creatures[i].Patch, HasDirection(start) ? 0 : trial * AngleStep, Disturbance, trial)!;
+            if (IsSharp(trial) && version.Flow != null) version.World.Dt /= 2;
+            return version;
+        }
     }
 
     /// <summary>
-    /// The last repetition has two pixels per unit. Some shapes only live on a coarse grid, for example rings that creep
+    /// The last repetition has two pixels per unit, and half the time step when matter moves. Some shapes only live on a coarse grid, for example rings that creep
     /// along because of rounding.
     /// </summary>
     public bool IsSharp(int trial) => trial > 0 && trial == trials - 1;
 
     private const double Crowded = 0.5, SameSize = 1.5, SameKind = 2.5, StillActivity = 0.02, StillSpeed = 0.05;
+    private const double GoneSpecies = 0.01;
     private const double WholeTime = 5; // a creature that is in pieces so soon was never one
 
     /// <summary>Judges a world that started with a single creature.</summary>
     /// <param name="from">Units of time before the size of the creature counts.</param>
-    public static Verdict Judge(BatchResult result, double from)
+    public static Verdict Judge(BatchResult result, double from) =>
+        JudgeShape(result, from) is var verdict && verdict is Verdict.Survives or Verdict.Divides && LostSpecies(result) ? Verdict.LosesSpecies : verdict;
+
+    private static bool LostSpecies(BatchResult result)
+    {
+        if (result.Model.Recipe.Init is not CreatureInit { Patch.Species: { Length: > 1 } species }) return false;
+        string[] names = [.. result.Model.Recipe.Species!.Keys];
+        var shown = result.Model.Shown;
+        double[] mass = result.Metrics.ChannelMass;
+        return species.Any(s => Enumerable.Range(0, shown.Length).Where(c => shown[c].Species == Array.IndexOf(names, s)).Sum(c => mass[c]) < GoneSpecies * mass.Sum());
+    }
+
+    private static Verdict JudgeShape(BatchResult result, double from)
     {
         double dt = result.Model.Recipe.World.Dt;
         var colony = Colony.Of(result);
         if (!result.Metrics.IsValid || colony.Founder == null) return Verdict.Dies;
+        if (Outcome.Classify(result.Metrics) == Outcome.Flickers) return Verdict.Flickers;
         double Size(IEnumerable<Sighting> sightings) => Metrics.Median(sightings.Select(s => (s.Area, 1.0)));
 
         double begin = colony.Founder.Sightings[0].Step * dt;
@@ -179,7 +206,7 @@ public sealed class SurvivalTest(Batch batch, int trials = 6)
         if (map.Blobs.Count == 0) return null;
         double middle = Metrics.Median(r.Tracker.Alive.Where(c => c.Established).Select(c => (c.Last.Area * model.Scale * model.Scale, 1.0)));
         int index = Enumerable.Range(0, map.Blobs.Count).MinBy(i => Math.Abs(map.Blobs[i].Area - middle));
-        return Cutout.Take(r.State, model.Structure.Channels, model.Width, model.Height, model.Scale, map, index);
+        return Cutout.Take(model, r.State, map, index);
     }
 
     /// <summary>Skewed kernels make the world itself lopsided, so a turned creature is a different one.</summary>

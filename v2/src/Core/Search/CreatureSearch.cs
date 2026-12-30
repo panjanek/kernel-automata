@@ -6,10 +6,11 @@ namespace KernelAutomata.Core.Search;
 
 /// <param name="Given">Recipes to start from; their own creatures count as known.</param>
 /// <param name="RandomChannels">Numbers of channels for recipes made from nothing.</param>
+/// <param name="Flow">Recipes made from nothing let matter move instead of grow.</param>
 /// <param name="Amount">Largest change of a number, see <see cref="Variation.Mutate"/>.</param>
 /// <param name="Distance">How different a creature must be from all others, see <see cref="Traits.DistanceTo"/>.</param>
 public sealed record SearchPlan(
-    IReadOnlyList<Recipe> Given, IReadOnlyList<int> RandomChannels, long Seed = 1, double Amount = 0.25, double Distance = 1, int Trials = 6);
+    IReadOnlyList<Recipe> Given, IReadOnlyList<int> RandomChannels, long Seed = 1, double Amount = 0.25, double Distance = 1, int Trials = 6, bool Flow = false);
 
 /// <param name="From">What it was made from: a recipe, another creature or "random".</param>
 /// <param name="Known">Comes from an unchanged recipe the search was given.</param>
@@ -18,7 +19,7 @@ public sealed record SearchPlan(
 public sealed record FoundCreature(string Name, Recipe Recipe, Traits Traits, string From, int Experiment, bool Known, double Spread, BatchResult Example);
 
 /// <param name="Source">given, random, recipe or creature.</param>
-/// <param name="Result">How far it got: dead, frozen, filled, no creature, dies alone, grows, freezes, unstable, known or new.</param>
+/// <param name="Result">How far it got: dead, frozen, flickering, filled, no creature, dies alone, grows, freezes, unstable, known or new.</param>
 public sealed record Experiment(int Number, string Source, string From, int Channels, string Result);
 
 /// <summary>
@@ -33,7 +34,7 @@ public sealed class CreatureSearch
     private const double ShareFromCreatures = 0.5, NearlyKnown = 0.7, SameCreature = 0.2;
 
     private static readonly string[] Ranking =
-        ["dead", "frozen", "filled", "no creature", "dies alone", "grows", "freezes", "unstable", "known", "new"];
+        ["dead", "frozen", "flickering", "filled", "no creature", "dies alone", "grows", "freezes", "unstable", "known", "new"];
 
     private readonly Batch batch;
     private readonly SurvivalTest test;
@@ -60,7 +61,7 @@ public sealed class CreatureSearch
     public bool LearnGiven(int skip, int count, CancellationToken cancel)
     {
         var trials = plan.Given.Skip(skip).Take(count).SelectMany(recipe => Enumerable.Range(1, recipe.Init is CreatureInit ? 1 : GivenStarts).Select(start =>
-            new Trial(0, "given", recipe.Name, Resized(recipe), PatchOf(recipe), start))).Select((t, i) => t with { Number = -1 - i }).ToArray();
+            new Trial(0, "given", recipe.Name, Resized(recipe), Patch.Of(recipe), start))).Select((t, i) => t with { Number = -1 - i }).ToArray();
         return Try(trials, cancel, known: true);
     }
 
@@ -75,7 +76,7 @@ public sealed class CreatureSearch
     /// <summary>Tries some of the given recipes as they are, with their own starts, and makes no new ones.</summary>
     /// <returns>False when cancelled; nothing of the round is kept then.</returns>
     public bool TryGiven(int skip, int count, CancellationToken cancel) =>
-        Try([.. plan.Given.Skip(skip).Take(count).Select((recipe, i) => new Trial(skip + i + 1, "given", recipe.Name, recipe, PatchOf(recipe), null))], cancel, known: false);
+        Try([.. plan.Given.Skip(skip).Take(count).Select((recipe, i) => new Trial(skip + i + 1, "given", recipe.Name, recipe, Patch.Of(recipe), null))], cancel, known: false);
 
     private Trial Make(int number)
     {
@@ -84,13 +85,14 @@ public sealed class CreatureSearch
         if (archive.Count > 0 && dice.Chance(ShareFromCreatures))
         {
             var parent = dice.Pick(archive);
-            return new Trial(number, "creature", parent.Name, Mutated(parent.Recipe), PatchOf(parent.Recipe), number);
+            return new Trial(number, "creature", parent.Name, Mutated(parent.Recipe), Patch.Of(parent.Recipe), number);
         }
         bool random = plan.RandomChannels.Count > 0 && (plan.Given.Count == 0 || dice.Chance(0.5));
         if (random)
-            return new Trial(number, "random", "random", Variation.Random(dice.Pick(plan.RandomChannels), dice, name), null, number);
+            return new Trial(number, "random", "random", plan.Flow
+                ? Variation.RandomFlow(dice.Pick(plan.RandomChannels), dice, name) : Variation.Random(dice.Pick(plan.RandomChannels), dice, name), null, number);
         var given = dice.Pick(plan.Given);
-        return new Trial(number, "recipe", given.Name, Mutated(given), PatchOf(given), number);
+        return new Trial(number, "recipe", given.Name, Mutated(given), Patch.Of(given), number);
 
         // sometimes a few numbers change, sometimes nearly all of them
         Recipe Mutated(Recipe parent) => Variation.Mutate(parent, dice, dice.Pick([0.1, 0.3, 1.0]), plan.Amount, name);
@@ -175,13 +177,11 @@ public sealed class CreatureSearch
 
     private double Nearest(Traits traits) => archive.Count == 0 ? double.MaxValue : archive.Min(a => a.Traits.DistanceTo(traits));
 
-    private static Patch? PatchOf(Recipe recipe) => recipe.Init is CreatureInit c ? Patch.FromSpec(c.Patch, recipe.Channels.Length) : null;
-
     private static Recipe WithStart(Trial trial)
     {
         if (trial.Start == null) return trial.Recipe;
         var recipe = RecipeFile.Copy(trial.Recipe);
-        recipe.Init = Variation.Start(trial.Start.Value);
+        recipe.Init = Variation.Start(trial.Start.Value, recipe.Flow != null);
         return recipe;
     }
 

@@ -15,14 +15,32 @@ public sealed record Metrics(
 {
     public bool IsValid => double.IsFinite(Mass);
 
+    /// <summary>0: matter moves smoothly. 1: every step takes back what the one before did, because the time step is too long.</summary>
+    public double Flicker { get; init; }
+
     /// <summary>Measures a state as it comes from the engine; every species counts as a channel.</summary>
     /// <param name="watched">Channels of the recipe that make up the creatures. Default: all.</param>
-    public static Metrics Measure(long step, SimulationModel model, float[] state, float[]? previous, IReadOnlyList<int>? watched = null)
+    /// <param name="earlier">State two steps earlier. Only needed where <see cref="CanFlicker"/>.</param>
+    public static Metrics Measure(long step, SimulationModel model, float[] state, float[]? previous, IReadOnlyList<int>? watched = null, float[]? earlier = null)
     {
         var shown = model.Shown;
+        double flicker = 0;
+        if (previous != null && earlier != null)
+        {
+            double steps = 0, both = 0;
+            for (int i = 0; i < model.Structure.Channels * model.Width * model.Height; i++)
+            {
+                steps += Math.Abs(state[i] - previous[i]) + Math.Abs(previous[i] - earlier[i]);
+                both += Math.Abs(state[i] - earlier[i]);
+            }
+            flicker = steps > 0 ? 1 - both / steps : 0;
+        }
         return Measure(step, model.Show(state), previous == null ? null : model.Show(previous), shown.Length, model.Width, model.Height, model.Scale,
-            model.Recipe.World.Dt, watched == null ? null : [.. Enumerable.Range(0, shown.Length).Where(s => watched.Contains(shown[s].Channel))]);
+            model.Recipe.World.Dt, watched == null ? null : [.. Enumerable.Range(0, shown.Length).Where(s => watched.Contains(shown[s].Channel))]) with { Flicker = flicker };
     }
+
+    /// <summary>Dense matter that flows reacts so strongly to being crowded that it can overshoot in every step.</summary>
+    public static bool CanFlicker(SimulationModel model) => model.Structure.Flow != null;
 
     /// <param name="previous">State one step earlier, if known.</param>
     /// <param name="watched">Channels that make up the creatures. Default: all.</param>
@@ -120,6 +138,10 @@ public readonly record struct Shape(double Area, double Elongation, double Stret
 
 public static class Outcome
 {
+    public const string Flickers = "flickering";
+
+    private const double Flickering = 0.5;
+
     /// <summary>A rough label for the state a run ended in.</summary>
     public static string Classify(Metrics last)
     {
@@ -127,6 +149,7 @@ public static class Outcome
         if (last.Mass < 1e-4 || last.Blobs == 0) return "dead";
         if (double.IsNaN(last.Activity)) return "unknown";
         if (last.Activity < 0.02) return "frozen";
+        if (last.Flicker > Flickering) return Flickers;
         return last.Occupied > 0.6 ? "filled" : "active";
     }
 }

@@ -40,12 +40,19 @@ public static class SelfTest
             "growth": { "a": "0.5*a*b - 0.1*a", "b": "bump(u, 0.3, 0.1)" },
             "flow": { "spread": 0.8, "attraction": { "a": "6*bump(u, 0.3, 0.1) - 2*c^2" } }
             """)),
+        Flow("matter that moves in many small steps", Moving("""
+            "flow": { "spread": 1.2, "attraction": { "a": "6*bump(u, 0.3, 0.1) - 2*c^2", "b": "6*u" } }
+            """)),
+        Flow("moving matter, split passes", Moving("""
+            "flow": { "spread": 0.3, "attraction": { "a": "6*bump(u, 0.3, 0.1) - 2*c^2 + 3*dot(v, v)", "b": "-4*u" } }
+            """), sharedMemoryLimit: 64 * 8),
         Flow("matter that carries its rule", Moving("""
             "species": { "red": { "mu": 0.2, "tag": 1 }, "blue": { "mu": 0.4, "tag": -1 }, "green": { "tag": 0.3 } },
             "signals": { "scent": "a*tag" },
             "flow": { "spread": 0.3, "attraction": { "a": "6*bump(u, mu, 0.1) + 2*s*tag - 2*c^2", "b": "tag*u" }, "strength": "tag*s*3" }
             """, """, "s": [ { "kernel": "near", "from": "scent" } ]""")),
-        ("matter stays the same amount", Conservation),
+        ("matter stays the same amount", gpu => Conservation(gpu, "matter stays the same amount", new SimulationModel(Species(256, sameRule: true)))),
+        ("species keep the same amount", gpu => Conservation(gpu, "species keep the same amount", new SimulationModel(Species(256)))),
         ("chance decides fairly between species", FairDice),
         ("mirror image of species", SpeciesSymmetry),
         ("repeated run of species", SpeciesRepeatability),
@@ -123,12 +130,13 @@ public static class SelfTest
         return unclamped * 2 >= probes * recipe.Channels.Length ? worst : double.NaN;
     }
 
-    private static (string, Func<GpuContext, SelfTestResult>) Flow(string name, Recipe recipe) =>
+    private static (string, Func<GpuContext, SelfTestResult>) Flow(string name, Recipe recipe, int? sharedMemoryLimit = null) =>
         (name, gpu =>
         {
             var model = new SimulationModel(recipe);
             var before = model.BuildInitialState();
-            using var engine = Engine.Create(gpu, model, before);
+            using var engine = new Engine(gpu, model.Structure, model.Width, model.Height, 1, sharedMemoryLimit);
+            engine.Load(0, model, before);
             engine.Step(1);
             var after = engine.ReadState();
             var (matter, arrivals) = new FlowReference(model).Step(before);
@@ -152,17 +160,16 @@ public static class SelfTest
         return Enumerable.Range(model.Recipe.Channels.Length, model.Carried.Length).All(p => a[p * cells + cellA] == b[p * cells + cellB]);
     }
 
-    private static SelfTestResult Conservation(GpuContext gpu)
+    private static SelfTestResult Conservation(GpuContext gpu, string name, SimulationModel model)
     {
         const int steps = 2000;
-        var model = new SimulationModel(Species(256));
         var before = model.BuildInitialState();
         using var engine = Engine.Create(gpu, model, before);
         engine.Step(steps);
         int cells = model.Width * model.Height;
         double Mass(float[] state) => state.Take(cells).Sum(v => (double)v);
         var after = engine.ReadState();
-        return new SelfTestResult("matter stays the same amount", Math.Abs(Mass(after) / Mass(before) - 1), 1e-4, $"share gained or lost after {steps} steps");
+        return new SelfTestResult(name, Math.Abs(Mass(after) / Mass(before) - 1), 1e-4, $"share gained or lost after {steps} steps");
     }
 
     /// <summary>In many cells that both species reach, each must win as often as its mass and strength say.</summary>
@@ -355,15 +362,15 @@ public static class SelfTest
         """);
 
     /// <summary>Two species that share one channel and meet.</summary>
-    private static Recipe Species(int size) => RecipeFile.Parse($$"""
+    private static Recipe Species(int size, bool sameRule = false) => RecipeFile.Parse($$"""
         {
           "schema": 1, "name": "self-test", "world": { "size": [{{size}}, {{size}}], "dt": 0.3 }, "channels": ["a"],
           "kernels": { "near": { "rings": [ { "r": 5, "width": 2 } ] }, "here": { "rings": [ { "r": 0, "width": 1 } ] } },
           "potentials": { "c": [ { "kernel": "here", "from": "a" } ], "u": [ { "kernel": "near", "from": "a" } ], "s": [ { "kernel": "near", "from": "scent" } ] },
-          "params": { "mu": 0.3 },
-          "species": { "red": { "tag": 1 }, "blue": { "tag": -1, "mu": 0.2 } },
+          "params": { "mu": 0.3, "tag": 1 },
           "signals": { "scent": "a*tag" },
-          "flow": { "spread": 0.3, "attraction": { "a": "4*bump(u, mu, 0.1) - 2*c^2" }, "strength": "tag*s" },
+          {{(sameRule ? "" : """ "species": { "red": { "tag": 1 }, "blue": { "tag": -1, "mu": 0.2 } }, """)}}
+          "flow": { "spread": 0.3, "attraction": { "a": "4*bump(u, mu, 0.1) - 2*c^2" }{{(sameRule ? "" : """, "strength": "tag*s" """)}} },
           "init": { "type": "patches", "count": {{size * size / 400}}, "radius": [8, 16], "grain": [2, 5] }
         }
         """);

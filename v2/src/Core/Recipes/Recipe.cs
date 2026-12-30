@@ -204,6 +204,12 @@ public sealed class PatchSpec
 
     /// <summary>Base64 of deflated bytes, one per value, in the order channel, y, x.</summary>
     [JsonRequired] public string Data { get; set; } = "";
+
+    /// <summary>The species it consists of, the most frequent one first.</summary>
+    public string[]? Species { get; set; }
+
+    /// <summary>Which species is where, as positions in that list: base64 of deflated bytes, one per pixel. Only for mixtures.</summary>
+    public string? Kinds { get; set; }
 }
 
 public sealed class PlaceSpec

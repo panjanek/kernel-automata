@@ -22,6 +22,7 @@ public static class SearchCommand
 
           --as-given          try the given recipes as they are, with their own starts, and make no new ones
           --random A,B        also recipes from nothing with this many channels (default 1,2,3 if no recipe is given)
+          --flow              recipes from nothing let matter move instead of grow
           --count N           recipes to try (default 1000)
           --minutes M         start no new round after this time
           --change C          largest change of a number (default 0.25, which is about a quarter)
@@ -48,7 +49,7 @@ public static class SearchCommand
         long seed = args.Integer("seed", 0) ?? 1;
         string? outPath = args.Text("out");
         var palette = PaletteOption.Read(args);
-        bool force = args.Flag("force"), asGiven = args.Flag("as-given");
+        bool force = args.Flag("force"), asGiven = args.Flag("as-given"), flow = args.Flag("flow");
         args.RejectUnknown(paths.Length);
 
         var total = Stopwatch.StartNew();
@@ -58,7 +59,7 @@ public static class SearchCommand
         if (asGiven && random != null) throw new UsageException("--as-given makes no new recipes, so --random has no meaning");
         var given = files.Select(f => RecipeFile.Load(f)).ToArray();
         if (asGiven) count = given.Length;
-        var plan = new SearchPlan(given, random ?? (given.Length == 0 ? [1, 2, 3] : []), seed, change, distance, trials);
+        var plan = new SearchPlan(given, random ?? (given.Length == 0 ? [1, 2, 3] : []), seed, change, distance, trials, flow);
 
         using var gpu = new GpuContext();
         var folder = RunFolder.Create(outPath, "search", force, files);
@@ -95,7 +96,7 @@ public static class SearchCommand
             known = search.Archive.Count(a => a.Known),
             kinds = search.Archive.Where(a => !a.Known).GroupBy(a => a.Traits.Kind).OrderBy(g => g.Key).ToDictionary(g => g.Key, g => g.Count()),
             results = search.Experiments.GroupBy(e => e.Result).OrderByDescending(g => g.Count()).ToDictionary(g => g.Key, g => g.Count()),
-            plan = new { given = paths, asGiven, random = plan.RandomChannels, seed, change, distance, trials },
+            plan = new { given = paths, asGiven, random = plan.RandomChannels, flow, seed, change, distance, trials },
             seconds = Math.Round(total.Elapsed.TotalSeconds, 1),
             gpu = gpu.Name,
             driver = gpu.DriverVersion,

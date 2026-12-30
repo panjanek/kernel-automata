@@ -14,7 +14,7 @@ namespace KernelAutomata.Core.Gpu;
 ///   columns: forward FFT, mixing by the kernel spectra, inverse FFT
 ///   rows:    inverse FFT, growth, forward FFT
 /// Each of these is one dispatch if its lines fit into shared memory; otherwise it is split into three. When matter flows,
-/// the rows are always split and <see cref="FlowShaders"/> take the place of growth.
+/// <see cref="FlowShaders"/> take the place of growth.
 /// </summary>
 internal sealed class StepShaders(ModelStructure model, int width, int height)
 {
@@ -150,6 +150,35 @@ internal sealed class StepShaders(ModelStructure model, int width, int height)
             for (int p = 0; p < CARRIED; p++) g[p] = A[CELL(world, C + p, x, y)];
             pack(world, a, g, lanes);
             for (int s = 0; s < IN; s++) Z[AT(world, x, y, s)] = lanes[s];
+        }
+        """;
+
+    public int AttractionRowBytes => OutputLanes * width * 8;
+
+    /// <summary>Inverse FFT of the rows, then growth and attraction for moving matter. Dispatch (height, worlds, 1).</summary>
+    public string MergedAttraction(bool toState) =>
+        Header(width / 8, OutputLanes * width) + Builtins.Glsl + "\n" + Flow!.AttractFunction(toState)
+        + FftGlsl.Function("inverse", width, true, [.. Enumerable.Range(0, OutputLanes)]) + """
+        void main() {
+            int id = int(gl_LocalInvocationID.x), y = int(gl_WorkGroupID.x), world = int(gl_WorkGroupID.y);
+            for (int b = 0; b < 8; b++) { int x = id + b * (W / 8);
+                for (int s = 0; s < OUT; s++) S[s * W + x] = Z[AT(world, x, y, s)]; }
+            sync();
+            inverse(id);
+            for (int b = 0; b < 8; b++) { int x = id + b * (W / 8);
+                vec2 u[OUT];
+                for (int s = 0; s < OUT; s++) u[s] = S[s * W + x];
+                attract(world, x, y, u); }
+        }
+        """;
+
+    /// <summary>Dispatch (width / 64, height, worlds).</summary>
+    public string SeparateAttraction(bool toState) => Header(64, 0) + Builtins.Glsl + "\n" + Flow!.AttractFunction(toState) + """
+        void main() {
+            int x = int(gl_GlobalInvocationID.x), y = int(gl_WorkGroupID.y), world = int(gl_WorkGroupID.z);
+            vec2 u[OUT];
+            for (int s = 0; s < OUT; s++) u[s] = Z[AT(world, x, y, s)];
+            attract(world, x, y, u);
         }
         """;
 

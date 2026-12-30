@@ -63,25 +63,42 @@ public sealed class Engine : IDisposable
             step.Add(new Pass(Shader("columns inverse", source.SingleFft(false, true)), width, worlds, source.OutputLanes));
         }
 
-        if (MergedRows)
-            step.Add(new Pass(Shader("rows", source.MergedRows()), height, worlds, 1));
-        else
+        if (source.Flow is { } flow)
         {
-            step.Add(new Pass(Shader("rows inverse", source.SingleFft(true, true)), height, worlds, source.OutputLanes));
-            if (source.Flow is { } flow)
+            moving = new StorageBuffer(gpu, "moving matter", worlds * cells * flow.FloatsPerCell);
+            int moves = structure.Flow!.Substeps;
+            bool merged = flow.SameRule && source.AttractionRowBytes <= limit;
+            if (!merged) step.Add(new Pass(Shader("rows inverse", source.SingleFft(true, true)), height, worlds, source.OutputLanes));
+            if (flow.SameRule)
             {
-                moving = new StorageBuffer(gpu, "moving matter", worlds * cells * flow.FloatsPerCell);
-                int moves = structure.Flow!.Substeps;
+                // matter goes back and forth between two places and must end up in the state
+                bool startsInState = moves % 2 == 0;
+                step.Add(merged ? new Pass(Shader("rows inverse and attraction", source.MergedAttraction(startsInState)), height, worlds, 1)
+                    : new Pass(Shader("attraction", source.SeparateAttraction(startsInState)), width / 64, height, worlds));
+                step.Add(new Pass(Shader("outflow", flow.Outflow()), width / 64, height, worlds));
+                ComputeShader? away = moves > 1 ? Shader("flow away", flow.Flow(false, false)) : null, back = moves > 2 ? Shader("flow back", flow.Flow(true, false)) : null;
+                var last = Shader("flow", flow.Flow(true, true));
+                for (int left = moves - 1; left >= 0; left--)
+                    step.Add(new Pass(left == 0 ? last : left % 2 == 1 ? away! : back!, width / 64, height, worlds));
+            }
+            else
+            {
                 ComputeShader judgeFirst = Shader("judge", flow.Judge(true)), moveLast = Shader("move", flow.Move(true));
                 ComputeShader judge = moves > 1 ? Shader("judge again", flow.Judge(false)) : judgeFirst, move = moves > 1 ? Shader("move on", flow.Move(false)) : moveLast;
                 for (int i = 0; i < moves; i++)
                 {
                     step.Add(new Pass(i == 0 ? judgeFirst : judge, width / 64, height, worlds));
-                    step.Add(new Pass(i == moves - 1 ? moveLast : move, width / 64, height, worlds, ThrowsDice: structure.Carried > 0));
+                    step.Add(new Pass(i == moves - 1 ? moveLast : move, width / 64, height, worlds, ThrowsDice: true));
                 }
             }
-            else
-                step.Add(new Pass(Shader("growth", source.SeparateGrowth()), width / 64, height, worlds));
+            step.Add(rowsForward);
+        }
+        else if (MergedRows)
+            step.Add(new Pass(Shader("rows", source.MergedRows()), height, worlds, 1));
+        else
+        {
+            step.Add(new Pass(Shader("rows inverse", source.SingleFft(true, true)), height, worlds, source.OutputLanes));
+            step.Add(new Pass(Shader("growth", source.SeparateGrowth()), width / 64, height, worlds));
             step.Add(rowsForward);
         }
     }
