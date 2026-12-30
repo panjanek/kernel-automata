@@ -61,7 +61,7 @@ effect in particular.
 Two `ch3-slow-orbs` settle at 2.48 body lengths from each other and stay so for the 700 units that I followed them, while
 they travel on. Nineteen of them ([`formation`](../../recipes/collisions/formation.json)) stay together for 800 units: the
 distance to the nearest neighbour remains 2.4 to 2.5 body lengths, while the shape of the flock keeps changing. When they
-start closer or in more different directions, some are lost in the first 200 units.
+start closer or in more different directions, some are lost in the first 225 units.
 
 Two `glider-1157` also lock, at 2.04 body lengths, but head to head: they come to rest and stay
 ([`stop-each-other`](../../recipes/collisions/stop-each-other.json)).
@@ -69,9 +69,11 @@ Two `glider-1157` also lock, at 2.04 body lengths, but head to head: they come t
 ## 4. When two kinds meet
 
 - **Glider and spinner** of [study 1](1-chirality.md), which share one rule at κ = 2.2. When a crash leaves one creature, it
-  is a glider in 32 of 35 cases, also when two spinners crashed. The spinner needs a careful start, the glider does not.
+  is a glider in 14 of 15 cases. Two spinners also leave a glider, in 16 of 17 cases. The spinner needs a careful start,
+  the glider does not.
 - **Left- and right-handed swirls** behave like two of the same hand: close ones fuse, those two body lengths apart ignore
-  each other. Neither hand wins.
+  each other. When one is left of an unlike pair, it was right-handed 15 times and left-handed 5 times. That comes from how
+  they were aimed: this rule does not tell left from right. Fusing can also change the hand.
 
 ## Limits
 
