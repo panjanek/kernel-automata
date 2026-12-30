@@ -52,9 +52,8 @@ public sealed class SimulationModel
     {
         Recipe = recipe;
         Scale = scale;
-        Width = Pixels(recipe.World.Size[0]);
-        Height = Pixels(recipe.World.Size[1]);
-        kernels = recipe.Kernels.ToDictionary(k => k.Key, k => KernelSampler.Sample(k.Value, scale));
+        Grid = new Grid(Pixels(0), Pixels(1), recipe.World.IsVolume ? Pixels(2) : 1);
+        kernels = recipe.Kernels.ToDictionary(k => k.Key, k => KernelSampler.Sample(k.Value, scale, recipe.World.IsVolume));
         inputs = RecipeValidator.InputsOf(recipe);
         Carried = RecipeValidator.CarriedBy(recipe);
         SpeciesValues = [.. (recipe.Species?.Values ?? Enumerable.Empty<Dictionary<string, double>>())
@@ -70,9 +69,11 @@ public sealed class SimulationModel
     /// <summary>Pixels per world unit.</summary>
     public double Scale { get; }
 
-    public int Width { get; }
+    public Grid Grid { get; }
 
-    public int Height { get; }
+    public int Width => Grid.Width;
+
+    public int Height => Grid.Height;
 
     public ModelStructure Structure { get; }
 
@@ -98,10 +99,10 @@ public sealed class SimulationModel
 
     public string[] Warnings { get; }
 
-    /// <summary>[plane][y][x]: the channels, then what matter carries.</summary>
+    /// <summary>[plane][z][y][x]: the channels, then what matter carries.</summary>
     public float[] BuildInitialState()
     {
-        var channels = InitialState.Build(Recipe, Scale, Width, Height);
+        var channels = InitialState.Build(Recipe, Scale, Grid);
         if (Carried.Length == 0) return channels;
         int cells = Width * Height;
         var species = InitialState.SpeciesMap(Recipe, Scale, Width, Height);
@@ -114,11 +115,12 @@ public sealed class SimulationModel
     }
 
     /// <summary>
-    /// Kernel spectra in the layout the shader reads: [kx 0..W/2][ky 0..H-1][slot floats], including the 1/(W*H)
-    /// factor of the inverse transform.
+    /// Kernel spectra in the layout the shader reads: [kx 0..W/2][ky 0..H-1][slot floats], in a volume
+    /// [kx 0..W/2][ky 0..H-1][kz 0..D-1][slot floats]; including the 1/cells factor of the inverse transform.
     /// </summary>
     public float[] BuildSpectra()
     {
+        if (!Grid.IsFlat) return BuildVolumeSpectra();
         int columns = Width / 2 + 1, floats = Structure.FloatsPerFrequency;
         var result = new float[(long)columns * Height * floats];
         double norm = 1.0 / ((double)Width * Height);
@@ -142,23 +144,79 @@ public sealed class SimulationModel
         return result;
     }
 
-    /// <summary>The combined kernel of a slot on a (2R+1)² square; used for spectra and by the self-test.</summary>
+    private float[] BuildVolumeSpectra()
+    {
+        int columns = Width / 2 + 1, depth = Grid.Depth, floats = Structure.FloatsPerFrequency;
+        var result = new float[(long)columns * Height * depth * floats];
+        double norm = 1.0 / Grid.Cells;
+        Fft alongX = new(Width), alongY = new(Height), alongZ = new(depth);
+        foreach (var slot in Structure.Slots)
+        {
+            var kernel = SpatialKernel(slot);
+            int radius = kernel.Radius, side = kernel.Side;
+            // the kernel is small, so most lines are empty and need no transform; [z][y][kx], z and y from -radius
+            double[] rowRe = new double[side * side * columns], rowIm = new double[rowRe.Length];
+            Parallel.For(0, side * side, row =>
+            {
+                double[] re = new double[Width], im = new double[Width];
+                for (int dx = -radius; dx <= radius; dx++) re[(dx + Width) % Width] = kernel.Components[0][row * side + dx + radius];
+                alongX.Forward(re, im);
+                re.AsSpan(0, columns).CopyTo(rowRe.AsSpan(row * columns));
+                im.AsSpan(0, columns).CopyTo(rowIm.AsSpan(row * columns));
+            });
+            Parallel.For(0, columns, kx =>
+            {
+                double[] re = new double[Height * depth], im = new double[re.Length]; // [ky][z]
+                double[] lineRe = new double[Height], lineIm = new double[Height];
+                for (int dz = -radius; dz <= radius; dz++)
+                {
+                    Array.Clear(lineRe);
+                    Array.Clear(lineIm);
+                    for (int dy = -radius; dy <= radius; dy++)
+                    {
+                        int source = ((dz + radius) * side + dy + radius) * columns + kx, y = (dy + Height) % Height;
+                        (lineRe[y], lineIm[y]) = (rowRe[source], rowIm[source]);
+                    }
+                    alongY.Forward(lineRe, lineIm);
+                    int z = (dz + depth) % depth;
+                    for (int ky = 0; ky < Height; ky++) (re[ky * depth + z], im[ky * depth + z]) = (lineRe[ky], lineIm[ky]);
+                }
+                for (int ky = 0; ky < Height; ky++)
+                {
+                    alongZ.Forward(re.AsSpan(ky * depth, depth), im.AsSpan(ky * depth, depth));
+                    for (int kz = 0; kz < depth; kz++)
+                    {
+                        int source = ky * depth + kz;
+                        long target = ((long)(kx * Height + ky) * depth + kz) * floats + slot.Offset;
+                        result[target] = (float)((slot.Kind == SpectrumKind.Imaginary ? im : re)[source] * norm);
+                        if (slot.Kind == SpectrumKind.Complex) result[target + 1] = (float)(im[source] * norm);
+                    }
+                }
+            });
+        }
+        return result;
+    }
+
+    /// <summary>The combined kernel of a slot on a (2R+1)² square or (2R+1)³ cube; used for spectra and by the self-test.</summary>
     public SampledKernel SpatialKernel(SpectrumSlot slot)
     {
         var (name, first) = firstPotential.Where(p => p.Value <= slot.Potential).MaxBy(p => p.Value);
         int component = slot.Potential - first;
         var terms = Recipe.Potentials[name].Where(t => t.From == inputs[slot.Input]).ToArray();
         int radius = terms.Max(t => kernels[t.Kernel].Radius);
-        var sum = new double[(2 * radius + 1) * (2 * radius + 1)];
+        int side = 2 * radius + 1;
+        var sum = new double[side * side * (Grid.IsFlat ? 1 : side)];
+        var result = new SampledKernel(radius, [sum], !Grid.IsFlat);
         foreach (var term in terms)
         {
             var kernel = kernels[term.Kernel];
-            int shift = radius - kernel.Radius;
-            for (int y = 0; y < kernel.Side; y++)
-                for (int x = 0; x < kernel.Side; x++)
-                    sum[(y + shift) * (2 * radius + 1) + x + shift] += term.Weight * kernel.Components[component][y * kernel.Side + x];
+            int r = kernel.Radius, deep = kernel.DepthRadius;
+            for (int dz = -deep; dz <= deep; dz++)
+                for (int dy = -r; dy <= r; dy++)
+                    for (int dx = -r; dx <= r; dx++)
+                        sum[result.IndexOf(dx, dy, dz)] += term.Weight * kernel.Components[component][kernel.IndexOf(dx, dy, dz)];
         }
-        return new SampledKernel(radius, [sum]);
+        return result;
     }
 
     /// <summary>
@@ -169,7 +227,7 @@ public sealed class SimulationModel
         SpeciesValues.Length == 0 || Structure.Flow!.AttractionGlsl[i] == null ? [(c, i, -1)]
         : Recipe.Species!.Keys.Select((s, n) => (Recipe.Flow!.Attraction.Count == 1 && !Recipe.Channels.Contains(s) ? s : $"{c}_{s}", i, n)))];
 
-    /// <summary>A state as [shown][y][x], see <see cref="Shown"/>.</summary>
+    /// <summary>A state as [shown][z][y][x], see <see cref="Shown"/>.</summary>
     public float[] Show(float[] state)
     {
         if (SpeciesValues.Length == 0) return state;
@@ -215,16 +273,17 @@ public sealed class SimulationModel
     {
         var symbols = new List<Symbol>();
         var slots = new List<SpectrumSlot>();
-        int potentials = 0, floats = 0;
+        int potentials = 0, floats = 0, dimensions = Recipe.World.Size.Length;
 
         foreach (var (name, terms) in Recipe.Potentials)
         {
             var kind = RecipeValidator.KindOf(Recipe, terms);
             firstPotential[name] = potentials;
             symbols.Add(new Symbol(name, kind,
-                kind == ValueKind.Vector ? $"vec2(U[{potentials}], U[{potentials + 1}])" : $"U[{potentials}]"));
+                kind == ValueKind.Scalar ? $"U[{potentials}]" : dimensions == 2 ? $"vec2(U[{potentials}], U[{potentials + 1}])"
+                : $"vec3(U[{potentials}], U[{potentials + 1}], U[{potentials + 2}])"));
 
-            for (int component = 0; component < (kind == ValueKind.Vector ? 2 : 1); component++, potentials++)
+            for (int component = 0; component < (kind == ValueKind.Vector ? dimensions : 1); component++, potentials++)
                 for (int c = 0; c < inputs.Length; c++)
                 {
                     var used = terms.Where(t => t.From == inputs[c]).Select(t => Recipe.Kernels[t.Kernel]).ToArray();
@@ -239,7 +298,7 @@ public sealed class SimulationModel
         symbols.AddRange(Recipe.Channels.Select((c, i) => new Symbol(c, ValueKind.Scalar, $"a[{i}]")));
         symbols.AddRange(Recipe.Params.Keys.Select((p, i) => new Symbol(p, ValueKind.Scalar, $"PAR({i + 1})")).Where(p => !Carried.Contains(p.Name)));
         symbols.AddRange(Carried.Select((p, i) => new Symbol(p, ValueKind.Scalar, $"g[{i}]")));
-        string Glsl(string formula) => Expression.Parse(formula, symbols).ToGlsl();
+        string Glsl(string formula) => Expression.Parse(formula, symbols, Recipe.World.IsVolume).ToGlsl();
         var growth = Recipe.Channels.Select(c => Recipe.Growth.TryGetValue(c, out string? f) ? Glsl(f) : "0.0").ToArray();
         string[] signals = [.. (Recipe.Signals?.Values ?? Enumerable.Empty<string>()).Select(Glsl)];
         var flow = Recipe.Flow == null ? null : new FlowStructure(
@@ -273,11 +332,12 @@ public sealed class SimulationModel
         return (re, im);
     }
 
-    private int Pixels(int units)
+    private int Pixels(int axis)
     {
+        int units = Recipe.World.Size[axis], most = Recipe.World.IsVolume ? 512 : 4096;
         double pixels = units * Scale;
-        if (pixels != Math.Floor(pixels) || pixels is < 64 or > 4096 || !int.IsPow2((int)pixels))
-            throw new RecipeException("world.size", $"{units} units at scale {Scale} give {pixels} pixels; must be a power of two from 64 to 4096");
+        if (pixels != Math.Floor(pixels) || pixels < 64 || pixels > most || !int.IsPow2((int)pixels))
+            throw new RecipeException("world.size", $"{units} units at scale {Scale} give {pixels} pixels; must be a power of two from 64 to {most}");
         return (int)pixels;
     }
 

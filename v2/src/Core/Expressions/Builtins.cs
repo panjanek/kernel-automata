@@ -4,14 +4,17 @@ namespace KernelAutomata.Core.Expressions;
 
 public enum ValueKind { Scalar, Vector }
 
-public readonly record struct Value(double X, double Y = 0)
+/// <summary>A number, or a vector with as many components as the world has dimensions.</summary>
+public readonly record struct Value(double X, double Y = 0, double Z = 0)
 {
     public static implicit operator Value(double x) => new(x);
 }
 
 /// <summary>A function usable in formulas, with matching GLSL and CPU implementations.</summary>
-public sealed record Builtin(string Name, string Signature, ValueKind[] Arguments, Func<Value[], double> Evaluate)
+public sealed record Builtin(string Name, string Signature, ValueKind[] Arguments, Func<Value[], Value> Evaluate)
 {
+    public ValueKind Result { get; init; } = ValueKind.Scalar;
+
     public string GlslName => "ka_" + Name;
 }
 
@@ -19,7 +22,7 @@ public static class Builtins
 {
     private const ValueKind S = ValueKind.Scalar, V = ValueKind.Vector;
 
-    public static readonly IReadOnlyDictionary<string, Builtin> All = new Builtin[]
+    private static readonly Dictionary<string, Builtin> Flat = new Builtin[]
     {
         new("bump", "bump(x, mu, sigma)", [S, S, S], a => 2 * Gauss(a[0].X, a[1].X, a[2].X) - 1),
         new("gauss", "gauss(x, mu, sigma)", [S, S, S], a => Gauss(a[0].X, a[1].X, a[2].X)),
@@ -40,10 +43,22 @@ public static class Builtins
         new("sin", "sin(x)", [S], a => Sin(a[0].X)),
         new("cos", "cos(x)", [S], a => Cos(a[0].X)),
         new("tanh", "tanh(x)", [S], a => Tanh(a[0].X)),
-        new("dot", "dot(v, w)", [V, V], a => a[0].X * a[1].X + a[0].Y * a[1].Y),
+        new("dot", "dot(v, w)", [V, V], a => Dot(a[0], a[1])),
         new("cross", "cross(v, w)", [V, V], a => a[0].X * a[1].Y - a[0].Y * a[1].X),
-        new("length", "length(v)", [V], a => Sqrt(a[0].X * a[0].X + a[0].Y * a[0].Y)),
+        new("length", "length(v)", [V], a => Sqrt(Dot(a[0], a[0]))),
     }.ToDictionary(b => b.Name);
+
+    /// <summary>In a volume two vectors cannot tell left from right, it takes three: triple changes its sign in the mirror.</summary>
+    private static readonly Dictionary<string, Builtin> Volume = new(Flat)
+    {
+        ["cross"] = new("cross", "cross(v, w)", [V, V], a => Cross(a[0], a[1])) { Result = V },
+        ["triple"] = new("triple", "triple(u, v, w)", [V, V, V], a => Dot(Cross(a[0], a[1]), a[2])),
+    };
+
+    /// <summary>All names, whatever the world; some functions exist only in volumes.</summary>
+    public static IReadOnlyDictionary<string, Builtin> All => Volume;
+
+    public static IReadOnlyDictionary<string, Builtin> For(bool volume) => volume ? Volume : Flat;
 
     /// <summary>GLSL definitions; every function here must agree with its Evaluate delegate above.</summary>
     public const string Glsl = """
@@ -67,7 +82,15 @@ public static class Builtins
         float ka_dot(vec2 a, vec2 b) { return a.x * b.x + a.y * b.y; }
         float ka_cross(vec2 a, vec2 b) { return a.x * b.y - a.y * b.x; }
         float ka_length(vec2 a) { return sqrt(a.x * a.x + a.y * a.y); }
+        float ka_dot(vec3 a, vec3 b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+        vec3 ka_cross(vec3 a, vec3 b) { return vec3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x); }
+        float ka_triple(vec3 a, vec3 b, vec3 c) { return ka_dot(ka_cross(a, b), c); }
+        float ka_length(vec3 a) { return sqrt(a.x * a.x + a.y * a.y + a.z * a.z); }
         """;
+
+    private static double Dot(Value a, Value b) => a.X * b.X + a.Y * b.Y + a.Z * b.Z;
+
+    private static Value Cross(Value a, Value b) => new(a.Y * b.Z - a.Z * b.Y, a.Z * b.X - a.X * b.Z, a.X * b.Y - a.Y * b.X);
 
     private static double Gauss(double x, double mu, double sigma)
     {

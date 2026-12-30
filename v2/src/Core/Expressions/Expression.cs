@@ -23,7 +23,8 @@ public abstract record Expression(ValueKind Kind)
         return names;
     }
 
-    public static Expression Parse(string text, IEnumerable<Symbol> symbols) => new Parser(text, symbols).Parse();
+    /// <param name="volume">For a world with three dimensions: vectors have three components.</param>
+    public static Expression Parse(string text, IEnumerable<Symbol> symbols, bool volume = false) => new Parser(text, symbols, volume).Parse();
 
     private sealed record Number(double Value) : Expression(ValueKind.Scalar)
     {
@@ -50,7 +51,7 @@ public abstract record Expression(ValueKind Kind)
         public override Value Evaluate(Func<string, Value> lookup)
         {
             var v = Operand.Evaluate(lookup);
-            return new Value(-v.X, -v.Y);
+            return new Value(-v.X, -v.Y, -v.Z);
         }
     }
 
@@ -63,11 +64,11 @@ public abstract record Expression(ValueKind Kind)
             Value a = Left.Evaluate(lookup), b = Right.Evaluate(lookup);
             return Operator switch
             {
-                '+' => new Value(a.X + b.X, a.Y + b.Y),
-                '-' => new Value(a.X - b.X, a.Y - b.Y),
-                '*' when Left.Kind == ValueKind.Vector => new Value(a.X * b.X, a.Y * b.X),
-                '*' => new Value(a.X * b.X, a.X * b.Y),
-                _ => new Value(a.X / b.X, a.Y / b.X),
+                '+' => new Value(a.X + b.X, a.Y + b.Y, a.Z + b.Z),
+                '-' => new Value(a.X - b.X, a.Y - b.Y, a.Z - b.Z),
+                '*' when Left.Kind == ValueKind.Vector => new Value(a.X * b.X, a.Y * b.X, a.Z * b.X),
+                '*' => new Value(a.X * b.X, a.X * b.Y, a.X * b.Z),
+                _ => new Value(a.X / b.X, a.Y / b.X, a.Z / b.X),
             };
         }
     }
@@ -81,7 +82,7 @@ public abstract record Expression(ValueKind Kind)
         public override Value Evaluate(Func<string, Value> lookup) => Math.Pow(Base.Evaluate(lookup).X, Exponent);
     }
 
-    private sealed record Call(Builtin Function, Expression[] Arguments) : Expression(ValueKind.Scalar)
+    private sealed record Call(Builtin Function, Expression[] Arguments) : Expression(Function.Result)
     {
         public override string ToGlsl() =>
             $"{Function.GlslName}({string.Join(", ", Arguments.Select(a => a.ToGlsl()))})";
@@ -91,7 +92,7 @@ public abstract record Expression(ValueKind Kind)
     }
 
     /// <summary>Recursive descent: sum, product, unary minus, power, atom.</summary>
-    private sealed class Parser(string text, IEnumerable<Symbol> symbols)
+    private sealed class Parser(string text, IEnumerable<Symbol> symbols, bool volume)
     {
         private readonly Dictionary<string, Symbol> symbols = symbols.ToDictionary(s => s.Name);
         private int position;
@@ -207,8 +208,9 @@ public abstract record Expression(ValueKind Kind)
                 throw Error(Suggestions.Unknown("name", name, symbols.Keys), start);
             }
 
-            if (!Builtins.All.TryGetValue(name, out var function))
-                throw Error(Suggestions.Unknown("function", name, Builtins.All.Keys), start);
+            var functions = Builtins.For(volume);
+            if (!functions.TryGetValue(name, out var function))
+                throw Error(Builtins.All.ContainsKey(name) ? $"'{name}' needs a world with three dimensions" : Suggestions.Unknown("function", name, functions.Keys), start);
 
             position++;
             var arguments = new List<Expression>();

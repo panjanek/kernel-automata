@@ -10,7 +10,7 @@ public static partial class RecipeValidator
     {
         Require(recipe.Schema == Recipe.CurrentSchema, "schema", $"must be {Recipe.CurrentSchema}, got {recipe.Schema}");
         Require(recipe.Name.Length > 0, "name", "must not be empty");
-        Require(recipe.World.Size.Length == 2 && recipe.World.Size.All(s => s > 0), "world.size", "must be [width, height]");
+        Require(recipe.World.Size.Length is 2 or 3 && recipe.World.Size.All(s => s > 0), "world.size", "must be [width, height] or [width, height, depth]");
         Require(recipe.World.Dt is > 0 and <= 1, "world.dt", $"must be above 0 and at most 1, got {recipe.World.Dt}");
 
         ValidateNames(recipe);
@@ -67,6 +67,7 @@ public static partial class RecipeValidator
     {
         Require(kernel.Rings != null ^ kernel.Profile != null, path, "needs either 'rings' or 'profile'");
         Require(kernel.Angular is >= 0 and <= 8, $"{path}.angular", "must be 0 to 8");
+        Require(kernel.Angular <= 1 || !world.IsVolume, $"{path}.angular", "must be 0 or 1 in a world with three dimensions");
 
         if (kernel.Rings != null)
         {
@@ -137,6 +138,7 @@ public static partial class RecipeValidator
             Require(recipe.Channels.Contains(name), "growth", Suggestions.Unknown("channel", name, recipe.Channels));
         if (recipe.Flow is { } flow)
         {
+            Require(!recipe.World.IsVolume, "flow", "works only in flat worlds so far");
             Require(flow.Spread is > 0 and <= 100, "flow.spread", $"must be above 0 and at most 100, got {flow.Spread}");
             Require(flow.Attraction.Count > 0, "flow.attraction", "at least one channel must flow");
             foreach (string name in flow.Attraction.Keys)
@@ -146,9 +148,9 @@ public static partial class RecipeValidator
         foreach (string channel in recipe.Channels)
             Require(recipe.Growth.ContainsKey(channel) || recipe.Flow?.Attraction.ContainsKey(channel) == true, "growth", $"has no formula for channel '{channel}'");
         foreach (var (path, formula, symbols) in Formulas(recipe))
-            Require(Parse(path, formula, symbols).Kind == ValueKind.Scalar, path, "must be a number, not a vector; use dot, cross or length");
+            Require(Parse(path, formula, symbols, recipe.World.IsVolume).Kind == ValueKind.Scalar, path, "must be a number, not a vector; use dot, length, or " + (recipe.World.IsVolume ? "triple" : "cross"));
         foreach (var (path, formula, symbols) in Formulas(recipe).Where(f => f.Path.StartsWith("flow.attraction.")))
-            foreach (string channel in Expression.Parse(formula, symbols).UsedNames().Where(n => recipe.Flow!.Attraction.ContainsKey(n)))
+            foreach (string channel in Expression.Parse(formula, symbols, recipe.World.IsVolume).UsedNames().Where(n => recipe.Flow!.Attraction.ContainsKey(n)))
                 throw new RecipeException(path, $"must not read '{channel}' itself, because that makes matter flicker between neighbouring cells; "
                     + $"look at it through a small kernel instead, such as {{ \"rings\": [ {{ \"r\": 0, \"width\": 1 }} ] }}");
     }
@@ -173,7 +175,7 @@ public static partial class RecipeValidator
 
     /// <summary>The channels, potentials and parameters that formulas read.</summary>
     public static HashSet<string> UsedNames(Recipe recipe) =>
-        Formulas(recipe).SelectMany(f => Expression.Parse(f.Text, f.Symbols).UsedNames()).ToHashSet();
+        Formulas(recipe).SelectMany(f => Expression.Parse(f.Text, f.Symbols, recipe.World.IsVolume).UsedNames()).ToHashSet();
 
     private static void ValidateInit(Recipe recipe)
     {
@@ -194,6 +196,7 @@ public static partial class RecipeValidator
                 Channels(patches.Channels);
                 break;
             case CreatureInit creature:
+                Require(!recipe.World.IsVolume, "init.type", "'creature' works only in flat worlds so far");
                 foreach (var (path, patch) in (creature.Patches ?? []).Select(p => ($"init.patches.{p.Key}", p.Value)).Prepend(("init.patch", creature.Patch)))
                 {
                     Require(patch.Size.Length == 2 && patch.Size.All(s => s is > 0 and <= 4096), path + ".size", "must be [width, height] in pixels");
@@ -238,9 +241,9 @@ public static partial class RecipeValidator
 
     public static readonly Symbol KernelRadius = new("r", ValueKind.Scalar, "r");
 
-    private static Expression Parse(string path, string text, Symbol[] symbols)
+    private static Expression Parse(string path, string text, Symbol[] symbols, bool volume = false)
     {
-        try { return Expression.Parse(text, symbols); }
+        try { return Expression.Parse(text, symbols, volume); }
         catch (ExpressionException e) { throw new RecipeException(path, e.Message); }
     }
 

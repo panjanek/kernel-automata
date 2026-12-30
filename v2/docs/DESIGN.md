@@ -341,17 +341,31 @@ worlds of 256² with a ring of radius 6, made to see that the engine can do it, 
 
 | Step | Content | Done when |
 |---|---|---|
-| **M6a Engine** | FFT along three axes, spherical shells instead of rings, recipes with a third dimension | The self-test agrees with direct convolution in 3D; speed is measured at 64³, 128³ and 256³ |
+| **M6a Engine** (done) | FFT along three axes, spherical shells instead of rings, recipes with a third dimension | The self-test agrees with direct convolution in 3D; speed is measured at 64³, 128³ and 256³ (reached, see below) |
 | **M6b Seeing it** | Slices, and a lit volume seen from a moving camera; sheets and videos from saved states | One saved state gives a picture in which the shape of a creature is clear |
 | **M6c First life** | Carry 2D recipes over. The same radii weigh distances differently in a volume, so growth centres must be found again with sweeps. Tracking, cutting out and the survival test in 3D | One 3D creature survives alone, turned and disturbed |
 | **M6d Search** | `ka search` for volumes | An unattended run yields 10 or more distinct verified creatures |
 | **M6e Only in 3D** | Closed shells, tubes, knots and links, corkscrew paths | A short written result, including negative ones |
 
-What to expect, as estimates and not measurements: 128³ has as many cells as 1448², and a third axis adds half as much
-work again, so two channels should take about 3 ms per step on this machine and 256³ about 25 ms. A 3D search will
-therefore test tens of recipes per minute, not hundreds. Chirality needs a new idea as well: in 2D two directions are
-enough to tell left from right (their cross product is a number), in 3D it takes three (their triple product). Lenia has
-been taken to 3D before (Chan 2020), so 3D alone is not new; multi-colour and chiral creatures in 3D may be.
+**Speed of M6a**, `ka bench --volume`, two channels, in ms per step. While this was measured another program kept half of the
+processor busy, which slows this GPU because the two share power and memory: flat worlds took 2.5 times longer than in
+section 4. The last column divides by the same factor.
+
+| World | Cells | Measured | Per cell, compared with 1024² | Expected on an idle machine |
+|---|---|---|---|---|
+| 64³ | 0.26 million | 0.9 | 1.5 | 0.4 |
+| 128³ | 2.1 million | 6.2 | 1.3 | 2.5 |
+| 256³ | 16.8 million | 55 | 1.4 | 22 |
+
+A volume is stored like a flat world of height × depth rows, so growth formulas and row transforms are the same code. Only the
+middle of a step differs: lines along y, lines along z with the kernels mixed in, lines along y back. The third axis costs
+about 40% more per cell. The time goes into reading and writing memory, not into calculation.
+
+A 3D search will therefore test tens of recipes per minute, not hundreds. Chirality needs a new idea as well: in 2D two
+directions are enough to tell left from right (their cross product is a number), in 3D it takes three (their triple product,
+`triple(u, v, w)` in formulas). Lenia has been taken to 3D before ([Chan 2020](https://arxiv.org/abs/2005.03742)), so 3D
+alone is not new. That paper found stable creatures hard to find and mostly standing still; a few moved, pulsated or turned,
+which it calls rare. It says nothing about chirality or about creatures that divide in 3D.
 
 ## 9. First implementation steps (M1, done)
 

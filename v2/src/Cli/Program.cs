@@ -59,7 +59,7 @@ try
         "search" => SearchCommand.Run(new Arguments(args[1..], "force", "as-given", "flow"), cancel.Token),
         "render" => RenderCommand.Run(new Arguments(args[1..], "force"), cancel.Token),
         "sheet" => SheetCommand.Run(new Arguments(args[1..], "force")),
-        "bench" => BenchCommand.Run(new Arguments(args[1..])),
+        "bench" => BenchCommand.Run(new Arguments(args[1..], "volume")),
         "selftest" => SelfTestCommand.Run(new Arguments(args[1..])),
         _ => throw new UsageException($"unknown command '{args[0]}'; use run, sweep, isolate, search, render, sheet, bench, selftest or help"),
     };

@@ -30,8 +30,10 @@ internal static class FftGlsl
         """;
 
     /// <summary>A function transforming the given lines of S in place; it ends with a barrier.</summary>
-    public static string Function(string name, int n, bool inverse, int[] lines)
+    /// <param name="first">When invocations work on different sets of lines: an expression for the first line of the set.</param>
+    public static string Function(string name, int n, bool inverse, int[] lines, string? first = null)
     {
+        string start = first == null ? $"lines[k] * {n}" : $"({first} + lines[k]) * {n}";
         string dir = inverse ? "1.0" : "-1.0";
         int invocations = n / 8;
         var code = new StringBuilder();
@@ -43,7 +45,7 @@ internal static class FftGlsl
         foreach (int radix in Radices(n))
         {
             int blocks = 8 / radix;
-            code.AppendLine($"  for (int k = 0; k < {lines.Length}; k++) {{ int base = lines[k] * {n};");
+            code.AppendLine($"  for (int k = 0; k < {lines.Length}; k++) {{ int base = {start};");
             for (int b = 0; b < blocks; b++)
             {
                 code.AppendLine($"    j = id + {b * invocations};");
@@ -68,7 +70,7 @@ internal static class FftGlsl
             }
             code.AppendLine("  }");
             code.AppendLine("  sync();");
-            code.AppendLine($"  for (int k = 0; k < {lines.Length}; k++) {{ int base = lines[k] * {n};");
+            code.AppendLine($"  for (int k = 0; k < {lines.Length}; k++) {{ int base = {start};");
             for (int b = 0; b < blocks; b++)
             {
                 code.AppendLine($"    j = id + {b * invocations}; j = (j / {done}) * {done * radix} + (j % {done});");

@@ -63,7 +63,7 @@ public class GpuTests
     public void MatterMapAddsUpTheChosenChannels()
     {
         var model = new SimulationModel(RecipeFile.Parse(TestRecipes.Minimal));
-        using var engine = new Engine(gpu, model.Structure, model.Width, model.Height, worlds: 2);
+        using var engine = new Engine(gpu, model.Structure, model.Grid, worlds: 2);
         float[] first = model.BuildInitialState(), second = [.. first.Reverse()];
         engine.Load(0, model, first);
         engine.Load(1, model, second);

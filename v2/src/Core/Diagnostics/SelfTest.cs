@@ -33,6 +33,11 @@ public static class SelfTest
         Step("two worlds in one batch", Build([256, 512], 2, "bump(u0, 0.3, 0.2) - 0.2*c0*c1"), worlds: 2),
         Step("2048 x 2048", Build([2048, 2048], 2, "bump(u0, 0.4, 0.2)")),
         Step("4096 x 64", Build([4096, 64], 1, "bump(u0, 0.4, 0.2)")),
+        Step("volume, one channel", Build([64, 64, 64], 1, "bump(u0, 0.4, 0.2)")),
+        Step("volume, three channels, all sides different", Build([64, 256, 128], 3, "bump(u0 - u1, 0.1, 0.3) + 0.5*c2")),
+        Step("volume, two worlds, skewed kernels", Build([128, 64, 64], 2, "bump(u0, 0.4, 0.3)", """, "skew": { "angle": 30, "amount": 0.7 }"""), worlds: 2),
+        Step("volume, vector kernels", ChiralVolume(40, NoiseEverywhere)),
+        Step("256 x 256 x 256", Build([256, 256, 256], 1, "bump(u0, 0.4, 0.2)")),
         Flow("moving matter", Moving("""
             "flow": { "spread": 0.3, "attraction": { "a": "6*bump(u, 0.3, 0.1) - 2*c^2 + 3*dot(v, v)", "b": "-4*u" } }
             """)),
@@ -58,6 +63,8 @@ public static class SelfTest
         ("repeated run of species", SpeciesRepeatability),
         ("mirror image of a chiral world", MirrorSymmetry),
         ("quarter turn of a chiral world", RotationSymmetry),
+        ("mirror image of a chiral volume", gpu => VolumeSymmetry(gpu, "mirror image of a chiral volume", -1, (x, y, z) => ((VolumeSize - x) % VolumeSize, y, z))),
+        ("turned chiral volume", gpu => VolumeSymmetry(gpu, "turned chiral volume", 1, (x, y, z) => (y, z, x))),
         ("repeated run", Repeatability),
         ("invalid numbers are reported", NanIsVisible),
     ];
@@ -66,7 +73,7 @@ public static class SelfTest
         (name, gpu =>
         {
             var model = new SimulationModel(recipe);
-            using var engine = new Engine(gpu, model.Structure, model.Width, model.Height, worlds, sharedMemoryLimit);
+            using var engine = new Engine(gpu, model.Structure, model.Grid, worlds, sharedMemoryLimit);
             var before = new float[worlds][];
             for (int w = 0; w < worlds; w++)
             {
@@ -85,41 +92,43 @@ public static class SelfTest
     /// <summary>Largest difference between the GPU result and a direct calculation at random cells.</summary>
     private static double CompareWithReference(SimulationModel model, float[] before, float[] after, int probes)
     {
-        int width = model.Width, height = model.Height, cells = width * height;
+        int width = model.Width, height = model.Height, depth = model.Grid.Depth, cells = model.Grid.Cells;
         var recipe = model.Recipe;
+        bool volume = recipe.World.IsVolume;
         var kernels = model.Structure.Slots.Select(model.SpatialKernel).ToArray();
         var symbols = recipe.Channels.Concat(recipe.Params.Keys).Select(n => new Symbol(n, ValueKind.Scalar, n))
             .Concat(recipe.Potentials.Select(p => new Symbol(p.Key, RecipeValidator.KindOf(recipe, p.Value), p.Key))).ToArray();
-        var growth = recipe.Channels.Select(c => Expression.Parse(recipe.Growth[c], symbols)).ToArray();
+        var growth = recipe.Channels.Select(c => Expression.Parse(recipe.Growth[c], symbols, volume)).ToArray();
         var random = new Random(1);
         double worst = 0;
         int unclamped = 0;
 
         for (int n = 0; n < probes; n++)
         {
-            int x = random.Next(width), y = random.Next(height);
+            int x = random.Next(width), y = random.Next(height), z = volume ? random.Next(depth) : 0;
             var sums = new double[model.Structure.Potentials];
             for (int k = 0; k < kernels.Length; k++)
             {
                 var (kernel, slot) = (kernels[k], model.Structure.Slots[k]);
-                for (int dy = -kernel.Radius; dy <= kernel.Radius; dy++)
-                    for (int dx = -kernel.Radius; dx <= kernel.Radius; dx++)
-                        sums[slot.Potential] += kernel.Components[0][(dy + kernel.Radius) * kernel.Side + dx + kernel.Radius]
-                            * before[slot.Input * cells + (y - dy + height) % height * width + (x - dx + width) % width];
+                for (int dz = -kernel.DepthRadius; dz <= kernel.DepthRadius; dz++)
+                    for (int dy = -kernel.Radius; dy <= kernel.Radius; dy++)
+                        for (int dx = -kernel.Radius; dx <= kernel.Radius; dx++)
+                            sums[slot.Potential] += kernel.Components[0][kernel.IndexOf(dx, dy, dz)]
+                                * before[slot.Input * cells + ((z - dz + depth) % depth * height + (y - dy + height) % height) * width + (x - dx + width) % width];
             }
 
             var values = new Dictionary<string, Value>();
             foreach (var (name, value) in recipe.Params) values[name] = value;
-            for (int c = 0; c < recipe.Channels.Length; c++) values[recipe.Channels[c]] = before[c * cells + y * width + x];
+            for (int c = 0; c < recipe.Channels.Length; c++) values[recipe.Channels[c]] = before[c * cells + (z * height + y) * width + x];
             int next = 0;
             foreach (var (name, terms) in recipe.Potentials)
                 values[name] = RecipeValidator.KindOf(recipe, terms) == ValueKind.Scalar
                     ? new Value(sums[next++])
-                    : new Value(sums[next++], sums[next++]);
+                    : new Value(sums[next++], sums[next++], volume ? sums[next++] : 0);
 
             for (int c = 0; c < recipe.Channels.Length; c++)
             {
-                int i = c * cells + y * width + x;
+                int i = c * cells + (z * height + y) * width + x;
                 double expected = Math.Clamp(before[i] + recipe.World.Dt * growth[c].Evaluate(v => values[v]).X, 0, 1);
                 if (expected is > 0 and < 1) unclamped++;
                 double difference = Math.Abs(expected - after[i]);
@@ -135,7 +144,7 @@ public static class SelfTest
         {
             var model = new SimulationModel(recipe);
             var before = model.BuildInitialState();
-            using var engine = new Engine(gpu, model.Structure, model.Width, model.Height, 1, sharedMemoryLimit);
+            using var engine = new Engine(gpu, model.Structure, model.Grid, 1, sharedMemoryLimit);
             engine.Load(0, model, before);
             engine.Step(1);
             var after = engine.ReadState();
@@ -252,6 +261,29 @@ public static class SelfTest
         return CompareRuns(gpu, "quarter turn of a chiral world", model, start, model, Rotate(start), Rotate);
     }
 
+    private const int VolumeSize = 64;
+
+    /// <param name="hand">-1: the world has the opposite handedness.</param>
+    private static SelfTestResult VolumeSymmetry(GpuContext gpu, string name, int hand, Func<int, int, int, (int X, int Y, int Z)> source)
+    {
+        SimulationModel model = new(ChiralVolume(100, PatchesInVolume)), other = new(ChiralVolume(100 * hand, PatchesInVolume));
+        var start = model.BuildInitialState();
+        return CompareRuns(gpu, name, model, start, other, Move(start), Move);
+
+        float[] Move(float[] state)
+        {
+            const int cells = VolumeSize * VolumeSize * VolumeSize;
+            var result = new float[state.Length];
+            for (int i = 0; i < state.Length; i++)
+            {
+                int cell = i % cells;
+                var (x, y, z) = source(cell % VolumeSize, cell / VolumeSize % VolumeSize, cell / VolumeSize / VolumeSize);
+                result[i] = state[i - cell + (z * VolumeSize + y) * VolumeSize + x];
+            }
+            return result;
+        }
+    }
+
     private static SelfTestResult CompareRuns(
         GpuContext gpu, string name, SimulationModel a, float[] startA, SimulationModel b, float[] startB, Func<float[], float[]> transform)
     {
@@ -314,7 +346,7 @@ public static class SelfTest
         string Join(Func<int, string> item) => string.Join(", ", Enumerable.Range(0, channels).Select(item));
         return RecipeFile.Parse($$"""
             {
-              "schema": 1, "name": "self-test", "world": { "size": [{{size[0]}}, {{size[1]}}], "dt": 0.2 },
+              "schema": 1, "name": "self-test", "world": { "size": [{{string.Join(", ", size)}}], "dt": 0.2 },
               "channels": [{{Join(i => $"\"c{i}\"")}}],
               "kernels": {
                 "near": { "rings": [ { "r": 3, "width": 1.5, "innerSlope": 2 } ]{{kernelExtra}} },
@@ -345,6 +377,31 @@ public static class SelfTest
           },
           "params": { "kappa": {{kappa}}, "sigma": 0.2 },
           "growth": { "a": "bump(u + kappa*cross(Da, Db), 0.3, sigma)", "b": "bump(v + dot(Da, Db), 0.4, sigma) - 0.1*length(Da - 2*Db)" },
+          "init": {{init}}
+        }
+        """));
+
+    private const string PatchesInVolume = """{ "type": "patches", "count": 12, "radius": [10, 20], "grain": [3, 8] }""";
+
+    /// <summary>Handedness in a volume needs three directions.</summary>
+    private static Recipe ChiralVolume(double kappa, string init) => RecipeFile.Parse(FormattableString.Invariant($$"""
+        {
+          "schema": 1, "name": "self-test", "world": { "size": [{{VolumeSize}}, {{VolumeSize}}, {{VolumeSize}}], "dt": 0.2 },
+          "channels": ["a", "b"],
+          "kernels": {
+            "near": { "rings": [ { "r": 4, "width": 2 } ] },
+            "dir": { "rings": [ { "r": 4, "width": 2 } ], "angular": 1 }, "far": { "rings": [ { "r": 9, "width": 1.5 } ], "angular": 1 }
+          },
+          "potentials": {
+            "u": [ { "kernel": "near", "from": "a" }, { "kernel": "near", "from": "b", "weight": -0.4 } ],
+            "v": [ { "kernel": "near", "from": "b" } ],
+            "Da": [ { "kernel": "dir", "from": "a" } ], "Db": [ { "kernel": "dir", "from": "b" } ], "Fa": [ { "kernel": "far", "from": "a" } ]
+          },
+          "params": { "kappa": {{kappa}}, "sigma": 0.2 },
+          "growth": {
+            "a": "bump(u + kappa*triple(Da, Db, Fa), 0.3, sigma)",
+            "b": "bump(v + dot(Da, Db), 0.4, sigma) - 0.1*length(Da - 2*Db) + 0.3*length(cross(Da, 3*Fa))"
+          },
           "init": {{init}}
         }
         """));

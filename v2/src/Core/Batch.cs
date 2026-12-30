@@ -65,7 +65,7 @@ public sealed class Batch(GpuContext gpu, int threads)
         var first = models[0];
         int width = first.Width, height = first.Height, channels = first.Structure.Channels;
         watched ??= [.. Enumerable.Range(0, channels)];
-        using var engine = new Engine(gpu, first.Structure, width, height, models.Length);
+        using var engine = new Engine(gpu, first.Structure, first.Grid, models.Length);
         for (int w = 0; w < models.Length; w++) engine.Load(w, models[w]);
 
         var trackers = models.Select(m => new CreatureTracker(width, height, m.Scale, m.Recipe.World.Dt)).ToArray();

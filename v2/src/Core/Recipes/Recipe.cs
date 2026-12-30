@@ -44,10 +44,12 @@ public sealed class Recipe
 
 public sealed class WorldSpec
 {
-    /// <summary>Width and height. The world wraps around at its edges.</summary>
+    /// <summary>Width and height, and depth for a world with three dimensions. The world wraps around at its edges.</summary>
     [JsonRequired] public int[] Size { get; set; } = [];
 
     [JsonRequired] public double Dt { get; set; }
+
+    [JsonIgnore] public bool IsVolume => Size.Length == 3;
 }
 
 /// <summary>Matter hops from cell to cell at random, more often towards places it finds attractive.</summary>
@@ -84,6 +86,7 @@ public sealed class KernelSpec
 
     /// <summary>
     /// 0: plain number. m >= 1: a vector that rotates m times around the circle; for m = 1 it points towards matter.
+    /// In three dimensions only 0 and 1.
     /// </summary>
     public int Angular { get; set; }
 
@@ -237,6 +240,9 @@ public sealed class SpotSpec
     [JsonRequired] public double X { get; set; }
 
     [JsonRequired] public double Y { get; set; }
+
+    /// <summary>Only for worlds with three dimensions.</summary>
+    public double Z { get; set; }
 
     [JsonRequired] public double Radius { get; set; }
 

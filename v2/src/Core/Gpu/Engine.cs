@@ -25,23 +25,23 @@ public sealed class Engine : IDisposable
     private bool primed;
 
     /// <param name="sharedMemoryLimit">Lower than the device limit to force the split passes; for tests.</param>
-    public Engine(GpuContext gpu, ModelStructure structure, int width, int height, int worlds = 1, int? sharedMemoryLimit = null)
+    public Engine(GpuContext gpu, ModelStructure structure, Grid grid, int worlds = 1, int? sharedMemoryLimit = null)
     {
         this.gpu = gpu;
         Structure = structure;
-        Width = width;
-        Height = height;
+        Grid = grid;
         Worlds = worlds;
 
-        var source = new StepShaders(structure, width, height);
+        var (width, height, depth) = grid;
+        var source = new StepShaders(structure, grid);
         int limit = Math.Min(sharedMemoryLimit ?? int.MaxValue, gpu.SharedMemoryBytes);
         if (source.MinimumBytes > limit)
-            throw new GpuException($"a {width} x {height} world needs {source.MinimumBytes} bytes of shared memory, available: {limit}");
+            throw new GpuException($"a {grid} world needs {source.MinimumBytes} bytes of shared memory, available: {limit}");
         MergedColumns = source.MergedColumnBytes <= limit;
         MergedRows = source.MergedRowBytes <= limit && source.Flow == null;
 
-        long cells = (long)width * height;
-        SpectrumLength = (width / 2 + 1L) * height * structure.FloatsPerFrequency;
+        long cells = grid.Cells;
+        SpectrumLength = (width / 2 + 1L) * grid.Rows * structure.FloatsPerFrequency;
         state = new StorageBuffer(gpu, "the state", worlds * cells * structure.Planes);
         work = new StorageBuffer(gpu, "the FFT work buffer", worlds * cells * source.Lanes * 2);
         spectra = new StorageBuffer(gpu, "kernel spectra", worlds * SpectrumLength);
@@ -49,18 +49,26 @@ public sealed class Engine : IDisposable
         matter = new StorageBuffer(gpu, "the matter map", worlds * cells / 4);
         stepsPerFlush = (int)Math.Max(1, CellsPerFlush / (cells * worlds * source.Lanes));
 
-        var rowsForward = new Pass(Shader("rows forward", source.SingleFft(true, false)), height, worlds, source.InputLanes);
-        prime.Add(new Pass(Shader("pack", source.Pack()), width / 64, height, worlds));
+        var rowsForward = new Pass(Shader("rows forward", source.SingleFft(true, false)), height, depth, worlds * source.InputLanes);
+        prime.Add(new Pass(Shader("pack", source.Pack()), width / 64, height, worlds * depth));
         prime.Add(rowsForward);
         matterSource = source.Matter;
 
-        if (MergedColumns)
-            step.Add(new Pass(Shader("columns", source.MergedColumns()), width / 2, worlds, 1));
+        if (!grid.IsFlat)
+        {
+            int beams = 4; // more gain nothing
+            while (beams > 1 && beams * source.Lanes * height * 8 > limit) beams /= 2;
+            step.Add(new Pass(Shader("lines along y forward", source.LinesAlongY(false, beams)), width / beams, depth, worlds));
+            step.Add(new Pass(Shader("lines along z", source.MergedMix()), width / 2, height, worlds));
+            step.Add(new Pass(Shader("lines along y inverse", source.LinesAlongY(true, beams)), width / beams, depth, worlds));
+        }
+        else if (MergedColumns)
+            step.Add(new Pass(Shader("columns", source.MergedMix()), width / 2, 1, worlds));
         else
         {
-            step.Add(new Pass(Shader("columns forward", source.SingleFft(false, false)), width, worlds, source.InputLanes));
+            step.Add(new Pass(Shader("columns forward", source.SingleFft(false, false)), width, 1, worlds * source.InputLanes));
             step.Add(new Pass(Shader("mix", source.SeparateMix()), height / 64, width / 2 + 1, worlds));
-            step.Add(new Pass(Shader("columns inverse", source.SingleFft(false, true)), width, worlds, source.OutputLanes));
+            step.Add(new Pass(Shader("columns inverse", source.SingleFft(false, true)), width, 1, worlds * source.OutputLanes));
         }
 
         if (source.Flow is { } flow)
@@ -68,7 +76,7 @@ public sealed class Engine : IDisposable
             moving = new StorageBuffer(gpu, "moving matter", worlds * cells * flow.FloatsPerCell);
             int moves = structure.Flow!.Substeps;
             bool merged = flow.SameRule && source.AttractionRowBytes <= limit;
-            if (!merged) step.Add(new Pass(Shader("rows inverse", source.SingleFft(true, true)), height, worlds, source.OutputLanes));
+            if (!merged) step.Add(new Pass(Shader("rows inverse", source.SingleFft(true, true)), height, 1, worlds * source.OutputLanes));
             if (flow.SameRule)
             {
                 // matter goes back and forth between two places and must end up in the state
@@ -94,10 +102,10 @@ public sealed class Engine : IDisposable
             step.Add(rowsForward);
         }
         else if (MergedRows)
-            step.Add(new Pass(Shader("rows", source.MergedRows()), height, worlds, 1));
+            step.Add(new Pass(Shader("rows", source.MergedRows()), height, depth, worlds));
         else
         {
-            step.Add(new Pass(Shader("rows inverse", source.SingleFft(true, true)), height, worlds, source.OutputLanes));
+            step.Add(new Pass(Shader("rows inverse", source.SingleFft(true, true)), height, 1, worlds * source.OutputLanes));
             step.Add(new Pass(Shader("growth", source.SeparateGrowth()), width / 64, height, worlds));
             step.Add(rowsForward);
         }
@@ -105,9 +113,7 @@ public sealed class Engine : IDisposable
 
     public ModelStructure Structure { get; }
 
-    public int Width { get; }
-
-    public int Height { get; }
+    public Grid Grid { get; }
 
     public int Worlds { get; }
 
@@ -119,19 +125,19 @@ public sealed class Engine : IDisposable
 
     private long SpectrumLength { get; }
 
-    private int StateLength => Structure.Planes * Width * Height;
+    private int StateLength => Structure.Planes * Grid.Cells;
 
     /// <summary>Creates an engine for a single world and loads the model into it.</summary>
     public static Engine Create(GpuContext gpu, SimulationModel model, float[]? initialState = null, int? sharedMemoryLimit = null)
     {
-        var engine = new Engine(gpu, model.Structure, model.Width, model.Height, 1, sharedMemoryLimit);
+        var engine = new Engine(gpu, model.Structure, model.Grid, 1, sharedMemoryLimit);
         engine.Load(0, model, initialState);
         return engine;
     }
 
     public void Load(int world, SimulationModel model, float[]? initialState = null)
     {
-        if (model.Structure.Signature != Structure.Signature || model.Width != Width || model.Height != Height)
+        if (model.Structure.Signature != Structure.Signature || model.Grid != Grid)
             throw new ArgumentException("the model does not match the structure or size of this engine");
         spectra.Write(model.BuildSpectra(), world * SpectrumLength);
         parameters.Write(model.Params, (long)world * Structure.Params);
@@ -147,7 +153,7 @@ public sealed class Engine : IDisposable
         clock = 0;
     }
 
-    /// <summary>State as [plane][y][x]: the channels, then what matter carries.</summary>
+    /// <summary>State as [plane][z][y][x]: the channels, then what matter carries.</summary>
     public float[] ReadState(int world = 0)
     {
         var values = new float[StateLength];
@@ -156,18 +162,18 @@ public sealed class Engine : IDisposable
     }
 
     /// <summary>
-    /// Sum of the given channels, 0 to 1 as 0 to 255, for all worlds as [world][y][x]. Much smaller than the full
+    /// Sum of the given channels, 0 to 1 as 0 to 255, for all worlds as [world][z][y][x]. Much smaller than the full
     /// state, so it can be read often.
     /// </summary>
     public byte[] ReadMatter(IReadOnlyList<int> channels)
     {
         string key = string.Join(',', channels);
         if (matterPass?.Channels != key)
-            matterPass = (key, new Pass(Shader("matter", matterSource(channels)), Width / 64, Height, Worlds));
+            matterPass = (key, new Pass(Shader("matter", matterSource(channels)), Grid.Width / 64, Grid.Height, Worlds * Grid.Depth));
         state.Bind(0);
         matter.Bind(4);
         matterPass.Value.Pass.Run();
-        var words = new float[Worlds * Width * Height / 4];
+        var words = new float[Worlds * (Grid.Cells / 4)];
         matter.Read(words, 0);
         return MemoryMarshal.AsBytes(words.AsSpan()).ToArray();
     }
