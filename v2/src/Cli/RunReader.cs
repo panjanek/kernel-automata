@@ -1,6 +1,8 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using KernelAutomata.Core.Model;
 using KernelAutomata.Core.Output;
+using KernelAutomata.Core.Recipes;
 
 namespace KernelAutomata.Cli;
 
@@ -8,6 +10,7 @@ namespace KernelAutomata.Cli;
 public sealed class RunReader
 {
     private readonly JsonNode summary;
+    private readonly Lazy<SimulationModel> model;
 
     public RunReader(string folder)
     {
@@ -17,6 +20,7 @@ public sealed class RunReader
         try { summary = JsonNode.Parse(File.ReadAllText(Path.Combine(folder, RunFolder.Marker)))!; }
         catch (JsonException e) { throw new IOException($"{folder}/{RunFolder.Marker} is damaged: {e.Message}", e); }
 
+        model = new(() => new SimulationModel(RecipeFile.Load(RecipePath), Scale));
         string states = Path.Combine(folder, "states");
         States = Directory.Exists(states)
             ? [.. Directory.GetFiles(states, "*.npz").Select(f => (Step: long.TryParse(Path.GetFileNameWithoutExtension(f), out long s) ? s : -1, Path: f))
@@ -41,15 +45,21 @@ public sealed class RunReader
 
     public static bool IsRun(string folder) => File.Exists(Path.Combine(folder, RunFolder.Marker));
 
-    public static Image Thumbnail(string statePath, int limit, Palette palette)
+    /// <summary>A saved state for pictures: channels, or species of moving matter.</summary>
+    public (float[] State, int Channels, int Width, int Height) ReadShown(string statePath)
     {
-        var (state, channels, width, height) = Npz.Read(statePath);
-        return Thumbnail(state, channels, width, height, limit, palette);
+        var (state, planes, width, height) = Npz.Read(statePath);
+        if (planes != model.Value.Structure.Planes || width != model.Value.Width || height != model.Value.Height)
+            throw new IOException($"{statePath} does not belong to the recipe in {Folder}");
+        return (model.Value.Show(state), model.Value.Shown.Length, width, height);
     }
 
-    public static Image Thumbnail(float[] state, int channels, int width, int height, int limit, Palette palette)
+    public Image Thumbnail(string statePath, int limit, Palette palette) => Thumbnail(model.Value, Npz.Read(statePath).State, limit, palette);
+
+    public static Image Thumbnail(SimulationModel model, float[] state, int limit, Palette palette)
     {
-        var view = View.Thumbnail(width, height, limit);
-        return palette.Paint(view.Apply(state, channels, width, height), channels, view.OutputWidth, view.OutputHeight);
+        var view = View.Thumbnail(model.Width, model.Height, limit);
+        int channels = model.Shown.Length;
+        return palette.Paint(view.Apply(model.Show(state), channels, model.Width, model.Height), channels, view.OutputWidth, view.OutputHeight);
     }
 }

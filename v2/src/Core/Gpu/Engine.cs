@@ -17,6 +17,8 @@ public sealed class Engine : IDisposable
     private readonly List<Pass> prime = [];
     private readonly List<Pass> step = [];
     private readonly StorageBuffer state, work, spectra, parameters, matter;
+    private readonly StorageBuffer? moving;
+    private uint clock;
     private readonly int stepsPerFlush;
     private readonly Func<IEnumerable<int>, string> matterSource;
     private (string Channels, Pass Pass)? matterPass; // for the channels asked for last
@@ -36,11 +38,11 @@ public sealed class Engine : IDisposable
         if (source.MinimumBytes > limit)
             throw new GpuException($"a {width} x {height} world needs {source.MinimumBytes} bytes of shared memory, available: {limit}");
         MergedColumns = source.MergedColumnBytes <= limit;
-        MergedRows = source.MergedRowBytes <= limit;
+        MergedRows = source.MergedRowBytes <= limit && source.Flow == null;
 
         long cells = (long)width * height;
         SpectrumLength = (width / 2 + 1L) * height * structure.FloatsPerFrequency;
-        state = new StorageBuffer(gpu, "the state", worlds * cells * structure.Channels);
+        state = new StorageBuffer(gpu, "the state", worlds * cells * structure.Planes);
         work = new StorageBuffer(gpu, "the FFT work buffer", worlds * cells * source.Lanes * 2);
         spectra = new StorageBuffer(gpu, "kernel spectra", worlds * SpectrumLength);
         parameters = new StorageBuffer(gpu, "parameters", worlds * structure.Params);
@@ -66,7 +68,20 @@ public sealed class Engine : IDisposable
         else
         {
             step.Add(new Pass(Shader("rows inverse", source.SingleFft(true, true)), height, worlds, source.OutputLanes));
-            step.Add(new Pass(Shader("growth", source.SeparateGrowth()), width / 64, height, worlds));
+            if (source.Flow is { } flow)
+            {
+                moving = new StorageBuffer(gpu, "moving matter", worlds * cells * flow.FloatsPerCell);
+                int moves = structure.Flow!.Substeps;
+                ComputeShader judgeFirst = Shader("judge", flow.Judge(true)), moveLast = Shader("move", flow.Move(true));
+                ComputeShader judge = moves > 1 ? Shader("judge again", flow.Judge(false)) : judgeFirst, move = moves > 1 ? Shader("move on", flow.Move(false)) : moveLast;
+                for (int i = 0; i < moves; i++)
+                {
+                    step.Add(new Pass(i == 0 ? judgeFirst : judge, width / 64, height, worlds));
+                    step.Add(new Pass(i == moves - 1 ? moveLast : move, width / 64, height, worlds, ThrowsDice: structure.Carried > 0));
+                }
+            }
+            else
+                step.Add(new Pass(Shader("growth", source.SeparateGrowth()), width / 64, height, worlds));
             step.Add(rowsForward);
         }
     }
@@ -87,7 +102,7 @@ public sealed class Engine : IDisposable
 
     private long SpectrumLength { get; }
 
-    private int StateLength => Structure.Channels * Width * Height;
+    private int StateLength => Structure.Planes * Width * Height;
 
     /// <summary>Creates an engine for a single world and loads the model into it.</summary>
     public static Engine Create(GpuContext gpu, SimulationModel model, float[]? initialState = null, int? sharedMemoryLimit = null)
@@ -112,9 +127,10 @@ public sealed class Engine : IDisposable
             throw new ArgumentException($"a state has {StateLength} values, got {values.Length}");
         state.Write(values, (long)world * StateLength);
         primed = false;
+        clock = 0;
     }
 
-    /// <summary>State as [channel][y][x].</summary>
+    /// <summary>State as [plane][y][x]: the channels, then what matter carries.</summary>
     public float[] ReadState(int world = 0)
     {
         var values = new float[StateLength];
@@ -147,6 +163,7 @@ public sealed class Engine : IDisposable
         work.Bind(1);
         spectra.Bind(2);
         parameters.Bind(3);
+        moving?.Bind(5);
 
         if (!primed)
         {
@@ -155,7 +172,11 @@ public sealed class Engine : IDisposable
         }
         for (int i = 1; i <= steps; i++)
         {
-            foreach (var pass in step) pass.Run();
+            foreach (var pass in step)
+            {
+                if (pass.ThrowsDice) pass.Shader.SetClock(clock++);
+                pass.Run();
+            }
             if (i % stepsPerFlush == 0 || i == steps) gpu.Finish();
         }
     }
@@ -168,6 +189,7 @@ public sealed class Engine : IDisposable
         spectra.Dispose();
         parameters.Dispose();
         matter.Dispose();
+        moving?.Dispose();
     }
 
     private ComputeShader Shader(string name, string source)
@@ -177,7 +199,8 @@ public sealed class Engine : IDisposable
         return shader;
     }
 
-    private sealed record Pass(ComputeShader Shader, int X, int Y, int Z)
+    /// <param name="ThrowsDice">Needs another clock value every time.</param>
+    private sealed record Pass(ComputeShader Shader, int X, int Y, int Z, bool ThrowsDice = false)
     {
         public void Run() => Shader.Dispatch(X, Y, Z);
     }

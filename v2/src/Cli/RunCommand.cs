@@ -63,14 +63,14 @@ public static class RunCommand
         File.WriteAllText(folder.PathOf("recipe.json"), RecipeFile.ToJson(recipe));
         Console.Error.WriteLine($"{recipe.Name}: {model.Width} x {model.Height}, {recipe.Channels.Length} channels, {steps} steps on {gpu.Name}");
 
-        int channels = recipe.Channels.Length, width = model.Width, height = model.Height;
-        long stateBytes = (long)channels * width * height * sizeof(float);
+        int planes = model.Structure.Planes, width = model.Width, height = model.Height;
+        long stateBytes = (long)planes * width * height * sizeof(float);
         var background = new BackgroundWriter((int)Math.Clamp(PendingBytes / (2 * stateBytes), 2, 2 * Environment.ProcessorCount));
         double dt = recipe.World.Dt;
         long trackEvery = trackOption ?? Math.Max(1, (long)Math.Round(1 / dt));
         var tracker = trackEvery > 0 ? new CreatureTracker(width, height, scale, dt) : null;
         using var csv = new StreamWriter(folder.PathOf("metrics.csv"));
-        csv.WriteLine(Metrics.CsvHeader(recipe.Channels) + (tracker != null ? "," + Population.CsvHeader : ""));
+        csv.WriteLine(Metrics.CsvHeader(model.Shown.Select(s => s.Name)) + (tracker != null ? "," + Population.CsvHeader : ""));
         var observations = new Observations(background, csv, tracker, dt);
 
         var tiles = new List<(long Step, Task<Image> Picture)>();
@@ -178,7 +178,7 @@ public static class RunCommand
         void Tile()
         {
             var current = state;
-            tiles.Add((step, background.Run(() => RunReader.Thumbnail(current, channels, width, height, SheetTileSize, palette))));
+            tiles.Add((step, background.Run(() => RunReader.Thumbnail(model, current, SheetTileSize, palette))));
         }
 
         void Track()
@@ -191,7 +191,7 @@ public static class RunCommand
         void Measure(float[]? previous)
         {
             var (at, current) = (step, state);
-            observations.Measure(() => Metrics.Measure(at, current, previous, channels, width, height, scale, dt, watched));
+            observations.Measure(() => Metrics.Measure(at, model, current, previous, watched));
         }
 
         void Save(bool frame, bool full)
@@ -200,12 +200,12 @@ public static class RunCommand
             if (frame)
             {
                 string path = folder.Numbered("frames", step, "png");
-                background.Run(() => palette.Paint(current, channels, width, height).Save(path));
+                background.Run(() => palette.Paint(model.Show(current), model.Shown.Length, width, height).Save(path));
             }
             if (full)
             {
                 string path = folder.Numbered("states", step, "npz");
-                background.Run(() => Npz.Write(path, current, channels, width, height));
+                background.Run(() => Npz.Write(path, current, planes, width, height));
             }
         }
     }

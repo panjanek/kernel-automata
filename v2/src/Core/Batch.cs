@@ -4,6 +4,7 @@ using KernelAutomata.Core.Model;
 
 namespace KernelAutomata.Core;
 
+/// <param name="State">As in the engine, see <see cref="SimulationModel.Show"/>.</param>
 /// <param name="Metrics">At the end, except for the shape of a typical creature, which is taken over the time observed.</param>
 /// <param name="Population">What the creatures did during the time observed.</param>
 /// <param name="Tracker">Every creature seen while the world was observed.</param>
@@ -33,7 +34,7 @@ public sealed class Batch(GpuContext gpu, int threads)
         foreach (var group in groups)
         {
             var (structure, width, height) = (group.First().Model.Structure, group.Key.Width, group.Key.Height);
-            long workBytes = (long)width * height * Math.Max(structure.Channels + 1, structure.Potentials + 1) / 2 * 8;
+            long workBytes = (long)width * height * (Math.Max(structure.Inputs + 1, structure.Potentials + 1) / 2 * 8 + (structure.Flow == null ? 0 : (9 * structure.Channels + structure.Carried + 1) * 4));
             int worlds = (int)Math.Clamp(MaximumWorkBytes / workBytes, 1, MaximumWorlds);
             foreach (var chunk in group.Chunk(worlds))
             {
@@ -91,7 +92,7 @@ public sealed class Batch(GpuContext gpu, int threads)
         Parallel.For(0, models.Length, limit, w =>
         {
             double dt = models[w].Recipe.World.Dt;
-            var last = Metrics.Measure(steps, after[w], before[w], channels, width, height, models[w].Scale, dt, watched);
+            var last = Metrics.Measure(steps, models[w], after[w], before[w], watched);
             if (last.Blobs > 0 && shapes[w].Count > 0)
             {
                 var shape = Shape.OverTime(shapes[w]);

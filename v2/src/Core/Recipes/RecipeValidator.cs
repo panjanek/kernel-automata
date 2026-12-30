@@ -18,9 +18,16 @@ public static partial class RecipeValidator
             ValidateKernel($"kernels.{name}", kernel, recipe.World);
         foreach (var (name, terms) in recipe.Potentials)
             ValidatePotential($"potentials.{name}", terms, recipe);
-        ValidateGrowth(recipe);
+        ValidateSpecies(recipe);
+        ValidateFormulas(recipe);
         ValidateInit(recipe);
     }
+
+    /// <summary>What kernels can look at: channels, then signals.</summary>
+    public static string[] InputsOf(Recipe recipe) => [.. recipe.Channels, .. recipe.Signals?.Keys ?? Enumerable.Empty<string>()];
+
+    /// <summary>The params that matter takes along, in the order in which species mention them first.</summary>
+    public static string[] CarriedBy(Recipe recipe) => [.. (recipe.Species?.Values ?? Enumerable.Empty<Dictionary<string, double>>()).SelectMany(s => s.Keys).Distinct()];
 
     /// <summary>Number or vector, decided by the kernels a potential uses.</summary>
     public static ValueKind KindOf(Recipe recipe, TermSpec[] terms) =>
@@ -48,8 +55,10 @@ public static partial class RecipeValidator
         }
 
         Add("channels", recipe.Channels);
+        Add("signals", recipe.Signals?.Keys ?? Enumerable.Empty<string>());
         Add("potentials", recipe.Potentials.Keys);
         Add("params", recipe.Params.Keys);
+        Add("species", CarriedBy(recipe).Except(recipe.Params.Keys));
         foreach (var (name, value) in recipe.Params)
             Require(double.IsFinite(value), $"params.{name}", "must be a finite number");
     }
@@ -97,44 +106,79 @@ public static partial class RecipeValidator
         {
             Require(recipe.Kernels.ContainsKey(terms[i].Kernel), $"{path}.{i}.kernel",
                 Suggestions.Unknown("kernel", terms[i].Kernel, recipe.Kernels.Keys));
-            Require(recipe.Channels.Contains(terms[i].From), $"{path}.{i}.from",
-                Suggestions.Unknown("channel", terms[i].From, recipe.Channels));
+            string[] inputs = InputsOf(recipe);
+            Require(inputs.Contains(terms[i].From), $"{path}.{i}.from", Suggestions.Unknown("channel", terms[i].From, inputs));
         }
         int angular = recipe.Kernels[terms[0].Kernel].Angular;
         Require(terms.All(t => recipe.Kernels[t.Kernel].Angular == angular), path,
             "all kernels of one potential must have the same 'angular' value");
     }
 
-    private static void ValidateGrowth(Recipe recipe)
+    private static void ValidateSpecies(Recipe recipe)
     {
-        foreach (string name in recipe.Growth.Keys)
-            Require(recipe.Channels.Contains(name), "growth", Suggestions.Unknown("channel", name, recipe.Channels));
-
-        var symbols = Symbols(recipe);
-        foreach (string channel in recipe.Channels)
+        if (recipe.Species == null) return;
+        Require(recipe.Flow != null, "species", "need 'flow', because it is the matter that takes them along");
+        Require(recipe.Species.Count is >= 1 and <= 8, "species", "there must be 1 to 8 species");
+        string[] carried = CarriedBy(recipe);
+        Require(carried.Length <= 16, "species", "matter can carry at most 16 params");
+        foreach (var (name, values) in recipe.Species)
         {
-            Require(recipe.Growth.TryGetValue(channel, out string? formula), "growth", $"has no formula for channel '{channel}'");
-            Require(Parse($"growth.{channel}", formula!, symbols).Kind == ValueKind.Scalar, $"growth.{channel}",
-                "must be a number, not a vector; use dot, cross or length");
+            Require(NamePattern().IsMatch(name), "species", $"'{name}' is not a valid name (letters, digits and _ only)");
+            foreach (string param in carried)
+                Require(values.ContainsKey(param) || recipe.Params.ContainsKey(param), $"species.{name}", $"has no value for '{param}', and neither do params");
+            foreach (var (param, value) in values)
+                Require(double.IsFinite(value), $"species.{name}.{param}", "must be a finite number");
         }
     }
 
-    /// <summary>The channels, potentials and parameters that growth formulas read.</summary>
-    public static HashSet<string> UsedNames(Recipe recipe)
+    private static void ValidateFormulas(Recipe recipe)
     {
-        var symbols = Symbols(recipe);
-        return recipe.Growth.Values.SelectMany(f => Expression.Parse(f, symbols).UsedNames()).ToHashSet();
+        foreach (string name in recipe.Growth.Keys)
+            Require(recipe.Channels.Contains(name), "growth", Suggestions.Unknown("channel", name, recipe.Channels));
+        if (recipe.Flow is { } flow)
+        {
+            Require(flow.Spread is > 0 and <= 100, "flow.spread", $"must be above 0 and at most 100, got {flow.Spread}");
+            Require(flow.Attraction.Count > 0, "flow.attraction", "at least one channel must flow");
+            foreach (string name in flow.Attraction.Keys)
+                Require(recipe.Channels.Contains(name), "flow.attraction", Suggestions.Unknown("channel", name, recipe.Channels));
+            Require(flow.Strength == null || recipe.Species != null, "flow.strength", "has no meaning without 'species'");
+        }
+        foreach (string channel in recipe.Channels)
+            Require(recipe.Growth.ContainsKey(channel) || recipe.Flow?.Attraction.ContainsKey(channel) == true, "growth", $"has no formula for channel '{channel}'");
+        foreach (var (path, formula, symbols) in Formulas(recipe))
+            Require(Parse(path, formula, symbols).Kind == ValueKind.Scalar, path, "must be a number, not a vector; use dot, cross or length");
+        foreach (var (path, formula, symbols) in Formulas(recipe).Where(f => f.Path.StartsWith("flow.attraction.")))
+            foreach (string channel in Expression.Parse(formula, symbols).UsedNames().Where(n => recipe.Flow!.Attraction.ContainsKey(n)))
+                throw new RecipeException(path, $"must not read '{channel}' itself, because that makes matter flicker between neighbouring cells; "
+                    + $"look at it through a small kernel instead, such as {{ \"rings\": [ {{ \"r\": 0, \"width\": 1 }} ] }}");
     }
 
-    private static Symbol[] Symbols(Recipe recipe) =>
-    [
-        .. recipe.Channels.Select(c => new Symbol(c, ValueKind.Scalar, c)),
-        .. recipe.Params.Keys.Select(p => new Symbol(p, ValueKind.Scalar, p)),
-        .. recipe.Potentials.Select(p => new Symbol(p.Key, KindOf(recipe, p.Value), p.Key)),
-    ];
+    /// <summary>All formulas of a recipe except kernel profiles, with their place and what they may read.</summary>
+    private static IEnumerable<(string Path, string Text, Symbol[] Symbols)> Formulas(Recipe recipe)
+    {
+        Symbol[] local =
+        [
+            .. recipe.Channels.Select(c => new Symbol(c, ValueKind.Scalar, c)),
+            .. recipe.Params.Keys.Union(CarriedBy(recipe)).Select(p => new Symbol(p, ValueKind.Scalar, p)),
+        ];
+        Symbol[] all = [.. local, .. recipe.Potentials.Select(p => new Symbol(p.Key, KindOf(recipe, p.Value), p.Key))];
+        return
+        [
+            .. recipe.Growth.Select(f => ($"growth.{f.Key}", f.Value, all)),
+            .. (recipe.Signals ?? []).Select(f => ($"signals.{f.Key}", f.Value, local)),
+            .. (recipe.Flow?.Attraction ?? []).Select(f => ($"flow.attraction.{f.Key}", f.Value, all)),
+            .. recipe.Flow?.Strength is { } strength ? [("flow.strength", strength, all)] : Array.Empty<(string, string, Symbol[])>(),
+        ];
+    }
+
+    /// <summary>The channels, potentials and parameters that formulas read.</summary>
+    public static HashSet<string> UsedNames(Recipe recipe) =>
+        Formulas(recipe).SelectMany(f => Expression.Parse(f.Text, f.Symbols).UsedNames()).ToHashSet();
 
     private static void ValidateInit(Recipe recipe)
     {
+        Require(recipe.Init.Species is not { Length: 0 }, "init.species", "at least one is needed");
+        foreach (string name in recipe.Init.Species ?? []) Species("init.species", name);
         switch (recipe.Init)
         {
             case NoiseInit noise:
@@ -154,12 +198,16 @@ public static partial class RecipeValidator
                 {
                     Require(patch.Size.Length == 2 && patch.Size.All(s => s is > 0 and <= 4096), path + ".size", "must be [width, height] in pixels");
                     Require(patch.Scale > 0, path + ".scale", "must be above 0");
+                    Require(patch.Peak is null or > 0, path + ".peak", "must be above 0");
                     Patch.FromSpec(patch, recipe.Channels.Length, path);
                 }
                 Require(creature.Noise is >= 0 and <= 1, "init.noise", "must be 0 to 1");
                 Require(creature.Places is not { Length: 0 }, "init.places", "at least one is needed");
                 foreach (var (place, i) in (creature.Places ?? []).Select((p, i) => (p, i)))
+                {
                     Require(place.Creature == null || creature.Patches?.ContainsKey(place.Creature) == true, $"init.places.{i}.creature", $"'{place.Creature}' is not one of init.patches");
+                    if (place.Species != null) Species($"init.places.{i}.species", place.Species);
+                }
                 break;
             case SpotsInit spots:
                 Require(spots.Spots.Length > 0, "init.spots", "at least one is needed");
@@ -167,9 +215,13 @@ public static partial class RecipeValidator
                 {
                     Require(spots.Spots[i].Radius > 0, $"init.spots.{i}.radius", "must be above 0");
                     Channels(spots.Spots[i].Values.Keys);
+                    if (spots.Spots[i].Species is { } species) Species($"init.spots.{i}.species", species);
                 }
                 break;
         }
+
+        void Species(string path, string name) =>
+            Require(recipe.Species?.ContainsKey(name) == true, path, Suggestions.Unknown("species", name, recipe.Species?.Keys ?? Enumerable.Empty<string>()));
 
         void Channels(IEnumerable<string>? names)
         {

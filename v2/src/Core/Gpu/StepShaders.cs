@@ -7,17 +7,18 @@ namespace KernelAutomata.Core.Gpu;
 /// <summary>
 /// Shader sources for one simulation step.
 ///
-/// Two real fields travel in one complex transform, so C channels need (C + 1) / 2 complex "lanes" on the way in and
-/// P potentials need (P + 1) / 2 lanes on the way out. Lanes are interleaved in the work buffer Z.
+/// Two real fields travel in one complex transform, so N inputs (channels and signals) need (N + 1) / 2 complex "lanes"
+/// on the way in and P potentials need (P + 1) / 2 lanes on the way out. Lanes are interleaved in the work buffer Z.
 ///
 /// Between steps Z holds the row transforms of the state. A step is
 ///   columns: forward FFT, mixing by the kernel spectra, inverse FFT
 ///   rows:    inverse FFT, growth, forward FFT
-/// Each of these is one dispatch if its lines fit into shared memory; otherwise it is split into three.
+/// Each of these is one dispatch if its lines fit into shared memory; otherwise it is split into three. When matter flows,
+/// the rows are always split and <see cref="FlowShaders"/> take the place of growth.
 /// </summary>
 internal sealed class StepShaders(ModelStructure model, int width, int height)
 {
-    public int InputLanes { get; } = (model.Channels + 1) / 2;
+    public int InputLanes { get; } = (model.Inputs + 1) / 2;
 
     public int OutputLanes { get; } = (model.Potentials + 1) / 2;
 
@@ -75,7 +76,7 @@ internal sealed class StepShaders(ModelStructure model, int width, int height)
 
     /// <summary>Dispatch (height, worlds, 1).</summary>
     public string MergedRows() =>
-        Header(width / 8, Lanes * width) + GrowthFunction()
+        Header(width / 8, Lanes * width) + Builtins.Glsl + "\n" + PackFunction(model) + GrowthFunction()
         + FftGlsl.Function("inverse", width, true, [.. Enumerable.Range(0, OutputLanes)])
         + FftGlsl.Function("forward", width, false, [.. Enumerable.Range(0, InputLanes)]) + $$"""
         void main() {
@@ -128,7 +129,7 @@ internal sealed class StepShaders(ModelStructure model, int width, int height)
         """;
 
     /// <summary>Dispatch (width / 64, height, worlds).</summary>
-    public string SeparateGrowth() => Header(64, 0) + GrowthFunction() + """
+    public string SeparateGrowth() => Header(64, 0) + Builtins.Glsl + "\n" + PackFunction(model) + GrowthFunction() + """
         void main() {
             int x = int(gl_GlobalInvocationID.x), y = int(gl_WorkGroupID.y), world = int(gl_WorkGroupID.z);
             vec2 u[OUT], lanes[IN];
@@ -139,13 +140,21 @@ internal sealed class StepShaders(ModelStructure model, int width, int height)
         """;
 
     /// <summary>Copies the state into Z before the very first row transform. Dispatch (width / 64, height, worlds).</summary>
-    public string Pack() => Header(64, 0) + """
+    public string Pack() => Header(64, 0) + Builtins.Glsl + "\n" + PackFunction(model) + """
         void main() {
             int x = int(gl_GlobalInvocationID.x), y = int(gl_WorkGroupID.y), world = int(gl_WorkGroupID.z);
-            for (int s = 0; s < IN; s++)
-                Z[AT(world, x, y, s)] = vec2(A[CELL(world, 2 * s, x, y)], 2 * s + 1 < C ? A[CELL(world, min(2 * s + 1, C - 1), x, y)] : 0.0);
+            float a[C], g[max(CARRIED, 1)];
+            vec2 lanes[IN];
+            for (int c = 0; c < C; c++) a[c] = A[CELL(world, c, x, y)];
+            g[0] = 0.0;
+            for (int p = 0; p < CARRIED; p++) g[p] = A[CELL(world, C + p, x, y)];
+            pack(world, a, g, lanes);
+            for (int s = 0; s < IN; s++) Z[AT(world, x, y, s)] = lanes[s];
         }
         """;
+
+    /// <summary>Null when nothing flows.</summary>
+    public FlowShaders? Flow { get; } = model.Flow == null ? null : new FlowShaders(model, model.Flow, invocations => Header(model, width, height, invocations, 0));
 
     /// <summary>Packs the sum of some channels into one byte per cell. Dispatch (width / 64, height, worlds).</summary>
     public string Matter(IEnumerable<int> channels) => Header(16, 0) + $$"""
@@ -161,20 +170,46 @@ internal sealed class StepShaders(ModelStructure model, int width, int height)
 
     // ---------- shared pieces ----------
 
-    private string Header(int invocations, int sharedPoints) => $$"""
+    private string Header(int invocations, int sharedPoints) => Header(model, width, height, invocations, sharedPoints);
+
+    private static string Header(ModelStructure model, int width, int height, int invocations, int sharedPoints)
+    {
+        int input = (model.Inputs + 1) / 2, output = (model.Potentials + 1) / 2;
+        return $$"""
         #version 450
         layout(local_size_x = {{invocations}}) in;
         layout(std430, binding = 0) buffer StateBuffer { float A[]; };
         layout(std430, binding = 1) buffer WorkBuffer { vec2 Z[]; };
         layout(std430, binding = 2) readonly buffer KernelBuffer { float K[]; };
         layout(std430, binding = 3) readonly buffer ParamBuffer { float params[]; };
-        const int W = {{width}}, H = {{height}}, C = {{model.Channels}}, P = {{model.Potentials}};
-        const int IN = {{InputLanes}}, OUT = {{OutputLanes}}, LANES = {{Lanes}};
+        const int W = {{width}}, H = {{height}}, C = {{model.Channels}}, CARRIED = {{model.Carried}}, P = {{model.Potentials}};
+        const int IN = {{input}}, OUT = {{output}}, LANES = {{Math.Max(input, output)}};
         #define AT(world, x, y, lane) ((((world) * H + (y)) * W + (x)) * LANES + (lane))
-        #define CELL(world, channel, x, y) ((((world) * C + (channel)) * H + (y)) * W + (x))
+        #define CELL(world, channel, x, y) ((((world) * {{model.Planes}} + (channel)) * H + (y)) * W + (x))
         #define PAR(i) params[world * {{model.Params}} + (i)]
         {{(sharedPoints > 0 ? $"shared vec2 S[{sharedPoints}];" : "")}}
         {{FftGlsl.Helpers}}
+
+        """;
+    }
+
+    /// <summary>Limits that keep NaN visible instead of turning it into something plausible.</summary>
+    public const string Limits = """
+        float bounded(float v, float low, float high) { return (floatBitsToUint(v) & 0x7fffffffu) > 0x7f800000u ? v : clamp(v, low, high); }
+        float limit(float v) { return bounded(v, 0.0, 1.0); }
+        float positive(float v) { return bounded(v, 0.0, 1e30); }
+
+        """;
+
+    /// <summary>pack: what the kernels see of one cell, two numbers per lane.</summary>
+    public static string PackFunction(ModelStructure model) => $$"""
+        void pack(int world, float a[C], float g[max(CARRIED, 1)], out vec2 lanes[IN]) {
+            float seen[2 * IN];
+            seen[2 * IN - 1] = 0.0;
+            for (int c = 0; c < C; c++) seen[c] = a[c];
+        {{string.Join("\n", model.SignalGlsl.Select((s, i) => $"    seen[{model.Channels + i}] = {s};"))}}
+            for (int s = 0; s < IN; s++) lanes[s] = vec2(seen[2 * s], seen[2 * s + 1]);
+        }
 
         """;
 
@@ -189,9 +224,9 @@ internal sealed class StepShaders(ModelStructure model, int width, int height)
         {
             string term = slot.Kind switch
             {
-                SpectrumKind.Real => $"K[k + {slot.Offset}] * F[{slot.Channel}]",
-                SpectrumKind.Imaginary => $"K[k + {slot.Offset}] * timesI(F[{slot.Channel}])",
-                _ => $"cmul(vec2(K[k + {slot.Offset}], K[k + {slot.Offset + 1}]), F[{slot.Channel}])",
+                SpectrumKind.Real => $"K[k + {slot.Offset}] * F[{slot.Input}]",
+                SpectrumKind.Imaginary => $"K[k + {slot.Offset}] * timesI(F[{slot.Input}])",
+                _ => $"cmul(vec2(K[k + {slot.Offset}], K[k + {slot.Offset + 1}]), F[{slot.Input}])",
             };
             sums.AppendLine($"    U[{slot.Potential}] += {term};");
         }
@@ -220,17 +255,15 @@ internal sealed class StepShaders(ModelStructure model, int width, int height)
     private string GrowthFunction()
     {
         var growth = string.Join("\n", model.GrowthGlsl.Select((g, c) => $"    next[{c}] = limit(a[{c}] + PAR(0) * ({g}));"));
-        return Builtins.Glsl + "\n" + $$"""
-            // keeps NaN visible instead of clamping it to something plausible
-            float limit(float v) { return (floatBitsToUint(v) & 0x7fffffffu) > 0x7f800000u ? v : clamp(v, 0.0, 1.0); }
+        return Limits + $$"""
             void grow(int world, int x, int y, vec2 u[OUT], out vec2 lanes[IN]) {
-                float U[2 * OUT], a[C], next[2 * IN];
+                float U[2 * OUT], a[C], next[C], g[max(CARRIED, 1)];
+                g[0] = 0.0;
                 for (int s = 0; s < OUT; s++) { U[2 * s] = u[s].x; U[2 * s + 1] = u[s].y; }
                 for (int c = 0; c < C; c++) a[c] = A[CELL(world, c, x, y)];
-                next[2 * IN - 1] = 0.0;
             {{growth}}
                 for (int c = 0; c < C; c++) A[CELL(world, c, x, y)] = next[c];
-                for (int s = 0; s < IN; s++) lanes[s] = vec2(next[2 * s], next[2 * s + 1]);
+                pack(world, next, g, lanes);
             }
 
             """;

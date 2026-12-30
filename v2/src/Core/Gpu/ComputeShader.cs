@@ -31,5 +31,8 @@ internal sealed class ComputeShader : IDisposable
         GL.MemoryBarrier(MemoryBarrierFlags.ShaderStorageBarrierBit);
     }
 
+    /// <summary>Sets the uniform at location 0.</summary>
+    public void SetClock(uint value) => GL.ProgramUniform1((uint)program, 0, value);
+
     public void Dispose() => GL.DeleteProgram(program);
 }

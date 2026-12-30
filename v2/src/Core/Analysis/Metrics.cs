@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using KernelAutomata.Core.Model;
 
 namespace KernelAutomata.Core.Analysis;
 
@@ -13,6 +14,15 @@ public sealed record Metrics(
     double Area, double Elongation, double Stretch, double Holes, double Meshes, double Largest, double Complexity)
 {
     public bool IsValid => double.IsFinite(Mass);
+
+    /// <summary>Measures a state as it comes from the engine; every species counts as a channel.</summary>
+    /// <param name="watched">Channels of the recipe that make up the creatures. Default: all.</param>
+    public static Metrics Measure(long step, SimulationModel model, float[] state, float[]? previous, IReadOnlyList<int>? watched = null)
+    {
+        var shown = model.Shown;
+        return Measure(step, model.Show(state), previous == null ? null : model.Show(previous), shown.Length, model.Width, model.Height, model.Scale,
+            model.Recipe.World.Dt, watched == null ? null : [.. Enumerable.Range(0, shown.Length).Where(s => watched.Contains(shown[s].Channel))]);
+    }
 
     /// <param name="previous">State one step earlier, if known.</param>
     /// <param name="watched">Channels that make up the creatures. Default: all.</param>
@@ -83,7 +93,7 @@ public sealed record Metrics(
         for (int c = 0; c < channels; c++)
             for (int y = 0; y < h; y++)
                 for (int x = 0; x < w; x++)
-                    bytes[(c * h + y) * w + x] = (byte)(state[(c * height + y * stride) * width + x * stride] * 15 + 0.5f);
+                    bytes[(c * h + y) * w + x] = (byte)(Math.Min(state[(c * height + y * stride) * width + x * stride], 1) * 15 + 0.5f);
         using var counter = new MemoryStream();
         using (var deflate = new DeflateStream(counter, CompressionLevel.Optimal, true))
             deflate.Write(bytes);

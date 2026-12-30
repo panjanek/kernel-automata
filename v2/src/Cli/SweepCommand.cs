@@ -64,7 +64,7 @@ public static class SweepCommand
         int done = 0;
         foreach (var (index, result) in new Batch(gpu, OutputFile.Workers).Run(models, steps, watched, cancel))
         {
-            tiles[index] = RunReader.Thumbnail(result.State, recipe.Channels.Length, result.Model.Width, result.Model.Height, tile, palette);
+            tiles[index] = RunReader.Thumbnail(result.Model, result.State, tile, palette);
             results[index] = result with { State = [] }; // states of all worlds may not fit into memory
             if (++done % 16 == 0 || done == models.Length) Console.Error.WriteLine($"{done} of {models.Length} worlds");
         }
@@ -100,7 +100,7 @@ public static class SweepCommand
     private static void WriteTable(string path, Recipe recipe, SweepAxis x, SweepAxis? y, BatchResult?[] results)
     {
         using var csv = new StreamWriter(path);
-        csv.WriteLine($"{Csv.Quote(x.Path)},{(y == null ? "" : Csv.Quote(y.Path) + ",")}outcome,behaviour,{Metrics.CsvHeader(recipe.Channels)},{Population.CsvHeader}");
+        csv.WriteLine($"{Csv.Quote(x.Path)},{(y == null ? "" : Csv.Quote(y.Path) + ",")}outcome,behaviour,{Metrics.CsvHeader(new SimulationModel(recipe).Shown.Select(s => s.Name))},{Population.CsvHeader}");
         for (int i = 0; i < results.Length; i++)
             if (results[i] is BatchResult r)
                 csv.WriteLine($"{Csv.Quote(x.Values[i % x.Values.Length])},{(y == null ? "" : Csv.Quote(y.Values[i / x.Values.Length]) + ",")}"

@@ -24,8 +24,20 @@ public sealed class Recipe
 
     public Dictionary<string, double> Params { get; set; } = [];
 
-    /// <summary>One formula per channel: its rate of change per unit of time.</summary>
-    [JsonRequired] public Dictionary<string, string> Growth { get; set; } = [];
+    /// <summary>One formula per channel: its rate of change per unit of time. Channels that flow may go without.</summary>
+    public Dictionary<string, string> Growth { get; set; } = [];
+
+    /// <summary>Further things kernels can see: formulas of the channels and of what matter carries, one value per cell.</summary>
+    public Dictionary<string, string>? Signals { get; set; }
+
+    /// <summary>Makes matter move instead of appearing and vanishing, so that its amount stays the same.</summary>
+    public FlowSpec? Flow { get; set; }
+
+    /// <summary>
+    /// Kinds of matter, each with its own values for some params. Flowing matter takes them along, so every cell follows
+    /// the rule of the matter in it. A param that a species does not mention has its usual value.
+    /// </summary>
+    public Dictionary<string, Dictionary<string, double>>? Species { get; set; }
 
     [JsonRequired] public InitSpec Init { get; set; } = new NoiseInit();
 }
@@ -36,6 +48,26 @@ public sealed class WorldSpec
     [JsonRequired] public int[] Size { get; set; } = [];
 
     [JsonRequired] public double Dt { get; set; }
+}
+
+/// <summary>Matter hops from cell to cell at random, more often towards places it finds attractive.</summary>
+public sealed class FlowSpec
+{
+    /// <summary>How fast matter spreads without any attraction: a diffusion constant in square units per unit of time.</summary>
+    [JsonRequired] public double Spread { get; set; }
+
+    /// <summary>
+    /// One formula per channel that flows. Matter moves up its slope: a difference of 1 per unit of length gives a speed
+    /// of 1. Channels that are not mentioned stay in place and only grow. A formula sees flowing channels only through
+    /// kernels, so to keep matter from piling up, let a small kernel measure how crowded a place is.
+    /// </summary>
+    [JsonRequired] public Dictionary<string, string> Attraction { get; set; } = [];
+
+    /// <summary>
+    /// When matter of different species meets in a cell, one of them takes all of it, by chance. The chance grows with its
+    /// mass and with exp(strength). Default: 0.
+    /// </summary>
+    public string? Strength { get; set; }
 }
 
 /// <summary>A kernel is a sum of rings or a formula of the distance r, optionally direction-dependent.</summary>
@@ -105,6 +137,9 @@ public sealed class TermSpec
 public abstract class InitSpec
 {
     public long Seed { get; set; } = 1;
+
+    /// <summary>Species of the patches, spots or creatures in turn. Default: all species of the recipe.</summary>
+    public string[]? Species { get; set; }
 }
 
 /// <summary>Noise over the whole world.</summary>
@@ -164,6 +199,9 @@ public sealed class PatchSpec
     /// <summary>Pixels per world unit.</summary>
     public double Scale { get; set; } = 1;
 
+    /// <summary>The value that is stored as 255. Default: 1.</summary>
+    public double? Peak { get; set; }
+
     /// <summary>Base64 of deflated bytes, one per value, in the order channel, y, x.</summary>
     [JsonRequired] public string Data { get; set; } = "";
 }
@@ -182,6 +220,9 @@ public sealed class PlaceSpec
 
     /// <summary>Which of <see cref="CreatureInit.Patches"/>; default is <see cref="CreatureInit.Patch"/>.</summary>
     public string? Creature { get; set; }
+
+    /// <summary>Default: see <see cref="InitSpec.Species"/>.</summary>
+    public string? Species { get; set; }
 }
 
 public sealed class SpotSpec
@@ -193,4 +234,7 @@ public sealed class SpotSpec
     [JsonRequired] public double Radius { get; set; }
 
     [JsonRequired] public Dictionary<string, double> Values { get; set; } = [];
+
+    /// <summary>Default: see <see cref="InitSpec.Species"/>.</summary>
+    public string? Species { get; set; }
 }

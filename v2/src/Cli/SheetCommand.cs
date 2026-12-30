@@ -29,13 +29,13 @@ public static class SheetCommand
 
         var runs = folders.SelectMany(RunsIn).Select(f => new RunReader(f)).ToArray();
         var pictures = (runs.Length == 1
-            ? runs[0].States.Select(s => (Label: $"step {s.Step}", s.Path))
-            : runs.Where(r => r.States.Count > 0).Select(r => (Label: $"{r.Name} ({r.Outcome})", r.States[^1].Path))).ToArray();
+            ? runs[0].States.Select(s => (Label: $"step {s.Step}", Run: runs[0], s.Path))
+            : runs.Where(r => r.States.Count > 0).Select(r => (Label: $"{r.Name} ({r.Outcome})", Run: r, r.States[^1].Path))).ToArray();
         if (pictures.Length == 0)
             throw new UsageException("there are no saved states to show");
 
         var tiles = pictures.AsParallel().AsOrdered().WithDegreeOfParallelism(OutputFile.Workers)
-            .Select(p => (p.Label, RunReader.Thumbnail(p.Path, tile, palette))).ToArray();
+            .Select(p => (p.Label, p.Run.Thumbnail(p.Path, tile, palette))).ToArray();
         var page = Sheet.Compose(tiles, columns);
         page.Save(path);
         return new { command = "sheet", ok = true, @out = path, pictures = tiles.Length, size = new[] { page.Width, page.Height } };

@@ -2,17 +2,20 @@ using System.IO.Compression;
 
 namespace KernelAutomata.Core.Recipes;
 
-/// <summary>A small piece of a state, usually holding one creature. Values as [channel][y][x], from 0 to 1.</summary>
+/// <summary>A small piece of a state, usually holding one creature. Values as [channel][y][x].</summary>
 /// <param name="Scale">Pixels per world unit.</param>
 public sealed record Patch(int Channels, int Width, int Height, double Scale, float[] Values)
 {
     /// <summary>One byte per value, compressed and written as text, so that a recipe stays one readable file.</summary>
     public PatchSpec ToSpec()
     {
+        // only flowing matter can pile up above 1
+        double? peak = Values.DefaultIfEmpty().Max() is > 1 and var most ? Math.Ceiling(most * 100) / 100 : null;
+        float full = (float)(peak ?? 1);
         using var packed = new MemoryStream();
         using (var deflate = new DeflateStream(packed, CompressionLevel.SmallestSize, true))
-            deflate.Write(Array.ConvertAll(Values, v => (byte)(Math.Clamp(v, 0, 1) * 255 + 0.5f)));
-        return new PatchSpec { Size = [Width, Height], Scale = Scale, Data = Convert.ToBase64String(packed.ToArray()) };
+            deflate.Write(Array.ConvertAll(Values, v => (byte)(Math.Clamp(v / full, 0, 1) * 255 + 0.5f)));
+        return new PatchSpec { Size = [Width, Height], Scale = Scale, Peak = peak, Data = Convert.ToBase64String(packed.ToArray()) };
     }
 
     public static Patch FromSpec(PatchSpec spec, int channels, string path = "init.patch")
@@ -29,7 +32,8 @@ public sealed record Patch(int Channels, int Width, int Height, double Scale, fl
         {
             throw new RecipeException(path + ".data", $"does not hold {channels} channels of {spec.Size[0]} x {spec.Size[1]} values");
         }
-        return new Patch(channels, spec.Size[0], spec.Size[1], spec.Scale, Array.ConvertAll(bytes, b => b / 255f));
+        float full = (float)(spec.Peak ?? 1);
+        return new Patch(channels, spec.Size[0], spec.Size[1], spec.Scale, Array.ConvertAll(bytes, b => b / 255f * full));
     }
 
     /// <summary>The value at a place in pixels, between pixel centres by linear interpolation; 0 outside.</summary>

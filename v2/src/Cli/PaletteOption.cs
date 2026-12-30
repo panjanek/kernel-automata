@@ -8,10 +8,18 @@ internal static class PaletteOption
 {
     public const string Help = """
           --palette NAME      neon (default), ember, ocean, paper or mono
-          --colors A,B,...    own colours instead: background, then one per channel, e.g. #000,#f80,#0cf
+          --colors A,B,...    own colours instead: background, then one per channel or species, e.g. #000,#f80,#0cf
+          --bright V          the value drawn at full brightness (default 1; flowing matter can pile up higher)
         """;
 
     public static Palette Read(Arguments args)
+    {
+        var palette = ReadColors(args);
+        return args.Number("bright") is not double full ? palette
+            : full > 0 ? palette.WithFull(full) : throw new UsageException("--bright must be above 0");
+    }
+
+    private static Palette ReadColors(Arguments args)
     {
         string? name = args.Text("palette"), colors = args.Text("colors");
         if (colors != null)

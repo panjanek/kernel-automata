@@ -18,19 +18,73 @@ public static class InitialState
             var value = recipe.Init is CreatureInit ? null : Sampler(recipe, c);
             var creatures = recipe.Init is CreatureInit creature ? Creatures(recipe, creature, c) : null;
             int offset = c * width * height;
+            double most = recipe.Flow?.Attraction.ContainsKey(recipe.Channels[c]) == true ? double.MaxValue : 1;
             Parallel.For(0, height, y =>
             {
                 int unitY = Math.Min((int)((y + 0.5) / scale), worldHeight - 1);
                 for (int x = 0; x < width; x++)
                 {
                     int unitX = Math.Min((int)((x + 0.5) / scale), worldWidth - 1);
-                    state[offset + y * width + x] = (float)(value?.Invoke(unitX, unitY)
-                        ?? Math.Min(1, creatures!((x + 0.5) / scale, (y + 0.5) / scale) * Shake(recipe.Init, c, unitX, unitY)));
+                    state[offset + y * width + x] = (float)Math.Min(most, value?.Invoke(unitX, unitY)
+                        ?? creatures!((x + 0.5) / scale, (y + 0.5) / scale) * Shake(recipe.Init, c, unitX, unitY));
                 }
             });
         }
         return state;
     }
+
+    private const int NoiseBlock = 32;
+
+    /// <summary>The number of the species of every cell; what it says about empty cells does not matter.</summary>
+    public static int[] SpeciesMap(Recipe recipe, double scale, int width, int height)
+    {
+        string[] names = [.. recipe.Species!.Keys];
+        int[] turn = [.. (recipe.Init.Species ?? names).Select(n => Array.IndexOf(names, n))];
+        int Of(string? name, int index) => name == null ? turn[index % turn.Length] : Array.IndexOf(names, name);
+        int worldWidth = recipe.World.Size[0], worldHeight = recipe.World.Size[1];
+        long seed = recipe.Init.Seed;
+
+        // places with a radius; the last one that covers a cell counts, as for the values
+        (double X, double Y, double Radius, int Species)[] places = recipe.Init switch
+        {
+            PatchesInit patches => [.. Discs(recipe, patches, 0).Select((d, i) => (d.X - 0.5, d.Y - 0.5, d.Radius, Of(null, i)))],
+            SpotsInit spots => [.. spots.Spots.Select((s, i) => (s.X, s.Y, s.Radius, Of(s.Species, i)))],
+            CreatureInit creature => [.. PlacesOf(recipe, creature).Select((p, i) => (p.X, p.Y, 0.0, Of(p.Species, i)))],
+            _ => [],
+        };
+        var map = new int[width * height];
+        Parallel.For(0, height, y =>
+        {
+            for (int x = 0; x < width; x++)
+            {
+                double px = (x + 0.5) / scale, py = (y + 0.5) / scale, nearest = double.MaxValue;
+                int species = recipe.Init is NoiseInit ? turn[(int)(turn.Length * Noise.Uniform(seed, -2, (int)px / NoiseBlock, (int)py / NoiseBlock))] : 0;
+                foreach (var place in places)
+                {
+                    double dx = Wrap(px - place.X, worldWidth), dy = Wrap(py - place.Y, worldHeight);
+                    double outside = Math.Max(0, Math.Sqrt(dx * dx + dy * dy) - place.Radius);
+                    if (outside <= nearest) (nearest, species) = (outside, place.Species);
+                }
+                map[y * width + x] = species;
+            }
+        });
+        return map;
+    }
+
+    private static (int Index, int X, int Y, double Radius, double Density, int Grain)[] Discs(Recipe recipe, PatchesInit patches, int channel)
+    {
+        long seed = patches.Seed;
+        return [.. Enumerable.Range(0, patches.Count).Select(p => (
+            p,
+            (int)(recipe.World.Size[0] * Noise.Uniform(seed, -1, p, 1)),
+            (int)(recipe.World.Size[1] * Noise.Uniform(seed, -1, p, 2)),
+            Noise.Range(patches.Radius, Noise.Uniform(seed, -1, p, 3)),
+            Noise.Range(patches.Density, Noise.Uniform(seed, channel, p, 4)),
+            Grain(patches.Grain, Noise.Uniform(seed, channel, p, 5))))];
+    }
+
+    private static PlaceSpec[] PlacesOf(Recipe recipe, CreatureInit init) =>
+        init.Places ?? [new PlaceSpec { X = recipe.World.Size[0] / 2, Y = recipe.World.Size[1] / 2 }];
 
     private static Func<int, int, double> Sampler(Recipe recipe, int channel)
     {
@@ -49,13 +103,7 @@ public static class InitialState
 
             case PatchesInit patches when patches.Channels?.Contains(name) != false:
             {
-                var discs = Enumerable.Range(0, patches.Count).Select(p => (
-                    Index: p,
-                    X: (int)(width * Noise.Uniform(seed, -1, p, 1)),
-                    Y: (int)(height * Noise.Uniform(seed, -1, p, 2)),
-                    Radius: Noise.Range(patches.Radius, Noise.Uniform(seed, -1, p, 3)),
-                    Density: Noise.Range(patches.Density, Noise.Uniform(seed, channel, p, 4)),
-                    Grain: Grain(patches.Grain, Noise.Uniform(seed, channel, p, 5)))).ToArray();
+                var discs = Discs(recipe, patches, channel);
                 return (x, y) =>
                 {
                     double value = 0;
@@ -78,7 +126,7 @@ public static class InitialState
                     {
                         double dx = Wrap(x + 0.5 - spot.X, width), dy = Wrap(y + 0.5 - spot.Y, height);
                         if (dx * dx + dy * dy < spot.Radius * spot.Radius && spot.Values.TryGetValue(name, out double v))
-                            value = Math.Clamp(v, 0, 1);
+                            value = Math.Max(v, 0);
                     }
                     return value;
                 };
@@ -94,7 +142,7 @@ public static class InitialState
         int width = recipe.World.Size[0], height = recipe.World.Size[1];
         var patches = (init.Patches ?? []).ToDictionary(p => p.Key, p => Patch.FromSpec(p.Value, recipe.Channels.Length));
         var first = Patch.FromSpec(init.Patch, recipe.Channels.Length);
-        var places = (init.Places ?? [new PlaceSpec { X = width / 2, Y = height / 2 }])
+        var places = PlacesOf(recipe, init)
             .Select(p => (p.X, p.Y, Turn: Math.SinCos(p.Angle * Math.PI / 180), Side: p.Mirror ? -1 : 1, Patch: p.Creature == null ? first : patches[p.Creature])).ToArray();
         return (x, y) =>
         {

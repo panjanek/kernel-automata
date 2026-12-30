@@ -71,7 +71,7 @@ public static class RenderCommand
 
         Image Draw(long step, string path)
         {
-            var (state, channels, w, h) = Npz.Read(path);
+            var (state, channels, w, h) = run.ReadShown(path);
             if (w != width || h != height)
                 throw new IOException($"{path} is {w} x {h}, but the first state is {width} x {height}");
             var picture = palette.Paint(view.Apply(state, channels, w, h), channels, view.OutputWidth, view.OutputHeight);

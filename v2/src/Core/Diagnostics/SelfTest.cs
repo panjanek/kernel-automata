@@ -33,6 +33,22 @@ public static class SelfTest
         Step("two worlds in one batch", Build([256, 512], 2, "bump(u0, 0.3, 0.2) - 0.2*c0*c1"), worlds: 2),
         Step("2048 x 2048", Build([2048, 2048], 2, "bump(u0, 0.4, 0.2)")),
         Step("4096 x 64", Build([4096, 64], 1, "bump(u0, 0.4, 0.2)")),
+        Flow("moving matter", Moving("""
+            "flow": { "spread": 0.3, "attraction": { "a": "6*bump(u, 0.3, 0.1) - 2*c^2 + 3*dot(v, v)", "b": "-4*u" } }
+            """)),
+        Flow("matter that moves and grows", Moving("""
+            "growth": { "a": "0.5*a*b - 0.1*a", "b": "bump(u, 0.3, 0.1)" },
+            "flow": { "spread": 0.8, "attraction": { "a": "6*bump(u, 0.3, 0.1) - 2*c^2" } }
+            """)),
+        Flow("matter that carries its rule", Moving("""
+            "species": { "red": { "mu": 0.2, "tag": 1 }, "blue": { "mu": 0.4, "tag": -1 }, "green": { "tag": 0.3 } },
+            "signals": { "scent": "a*tag" },
+            "flow": { "spread": 0.3, "attraction": { "a": "6*bump(u, mu, 0.1) + 2*s*tag - 2*c^2", "b": "tag*u" }, "strength": "tag*s*3" }
+            """, """, "s": [ { "kernel": "near", "from": "scent" } ]""")),
+        ("matter stays the same amount", Conservation),
+        ("chance decides fairly between species", FairDice),
+        ("mirror image of species", SpeciesSymmetry),
+        ("repeated run of species", SpeciesRepeatability),
         ("mirror image of a chiral world", MirrorSymmetry),
         ("quarter turn of a chiral world", RotationSymmetry),
         ("repeated run", Repeatability),
@@ -82,7 +98,7 @@ public static class SelfTest
                 for (int dy = -kernel.Radius; dy <= kernel.Radius; dy++)
                     for (int dx = -kernel.Radius; dx <= kernel.Radius; dx++)
                         sums[slot.Potential] += kernel.Components[0][(dy + kernel.Radius) * kernel.Side + dx + kernel.Radius]
-                            * before[slot.Channel * cells + (y - dy + height) % height * width + (x - dx + width) % width];
+                            * before[slot.Input * cells + (y - dy + height) % height * width + (x - dx + width) % width];
             }
 
             var values = new Dictionary<string, Value>();
@@ -105,6 +121,109 @@ public static class SelfTest
         }
         // a formula that saturates everywhere would hide any error
         return unclamped * 2 >= probes * recipe.Channels.Length ? worst : double.NaN;
+    }
+
+    private static (string, Func<GpuContext, SelfTestResult>) Flow(string name, Recipe recipe) =>
+        (name, gpu =>
+        {
+            var model = new SimulationModel(recipe);
+            var before = model.BuildInitialState();
+            using var engine = Engine.Create(gpu, model, before);
+            engine.Step(1);
+            var after = engine.ReadState();
+            var (matter, arrivals) = new FlowReference(model).Step(before);
+            double error = 0, moved = 0;
+            for (int i = 0; i < matter.Length; i++)
+            {
+                double difference = Math.Abs(matter[i] - after[i]);
+                if (!(difference <= error)) error = difference; // also lets NaN through
+                moved = Math.Max(moved, Math.Abs(matter[i] - before[i]));
+            }
+            // the rule in a cell must be the one of some matter that arrived there, or the old one where nothing arrived
+            int strangers = arrivals.Where((from, i) => model.Carried.Length > 0 && !(from.Any(f => f.Chance > 0)
+                ? from.Any(f => f.Chance > 0 && SameRule(model, before, f.From, after, i)) : SameRule(model, before, i, after, i))).Count();
+            return new SelfTestResult(name, moved > 0.05 && strangers == 0 ? error : double.NaN, StepTolerance,
+                $"{engine.DispatchesPerStep} dispatches per step, {strangers} cells with a rule from nowhere");
+        });
+
+    private static bool SameRule(SimulationModel model, float[] a, int cellA, float[] b, int cellB)
+    {
+        int cells = model.Width * model.Height;
+        return Enumerable.Range(model.Recipe.Channels.Length, model.Carried.Length).All(p => a[p * cells + cellA] == b[p * cells + cellB]);
+    }
+
+    private static SelfTestResult Conservation(GpuContext gpu)
+    {
+        const int steps = 2000;
+        var model = new SimulationModel(Species(256));
+        var before = model.BuildInitialState();
+        using var engine = Engine.Create(gpu, model, before);
+        engine.Step(steps);
+        int cells = model.Width * model.Height;
+        double Mass(float[] state) => state.Take(cells).Sum(v => (double)v);
+        var after = engine.ReadState();
+        return new SelfTestResult("matter stays the same amount", Math.Abs(Mass(after) / Mass(before) - 1), 1e-4, $"share gained or lost after {steps} steps");
+    }
+
+    /// <summary>In many cells that both species reach, each must win as often as its mass and strength say.</summary>
+    private static SelfTestResult FairDice(GpuContext gpu)
+    {
+        var model = new SimulationModel(Species(64));
+        int cells = model.Width * model.Height;
+        var reference = new FlowReference(model);
+        var state = model.BuildInitialState();
+        using var engine = Engine.Create(gpu, model, state);
+        const int steps = 25, groups = 5;
+        double[] expected = new double[groups], variance = new double[groups], seen = new double[groups];
+        for (int n = 0; n < steps; n++)
+        {
+            var (_, arrivals) = reference.Step(state);
+            engine.Step(1);
+            var after = engine.ReadState();
+            for (int i = 0; i < cells; i++)
+            {
+                double total = arrivals[i].Sum(f => f.Chance), red = arrivals[i].Where(f => state[cells + f.From] > 0).Sum(f => f.Chance) / total;
+                if (!(total > 0) || red is < 0.001 or > 0.999) continue;
+                int group = (int)(red * groups);
+                expected[group] += red;
+                variance[group] += red * (1 - red);
+                if (after[cells + i] > 0) seen[group]++;
+            }
+            state = after;
+        }
+        double worst = Enumerable.Range(0, groups).Max(g => variance[g] < 20 ? double.NaN : Math.Abs(seen[g] - expected[g]) / Math.Sqrt(variance[g]));
+        return new SelfTestResult("chance decides fairly between species", worst, 3.5,
+            $"standard deviations between {string.Join(", ", expected.Select(v => v.ToString("0")))} expected and {string.Join(", ", seen)} seen wins");
+    }
+
+    /// <summary>Matter that carries different rules but never meets has no use for dice, so its mirror image must stay exact.</summary>
+    private static SelfTestResult SpeciesSymmetry(GpuContext gpu)
+    {
+        const int size = 256;
+        var recipe = Species(size);
+        recipe.Init = new SpotsInit
+        {
+            Spots = [Spot(60, 70, 14, "red"), Spot(170, 90, 11, "blue"), Spot(100, 190, 12, "red"), Spot(128, 220, 10, "red")],
+        };
+        var model = new SimulationModel(recipe);
+        var start = model.BuildInitialState();
+        float[] Mirror(float[] s) => Rearrange(s, size, (x, y) => ((size - x) % size, y));
+        // what empty cells carry depends on faint traces, so only matter is compared
+        return CompareRuns(gpu, "mirror image of species", model, start, model, Mirror(start), s => Mirror(s)[..(size * size)]);
+
+        static SpotSpec Spot(double x, double y, double radius, string species) =>
+            new() { X = x, Y = y, Radius = radius, Species = species, Values = new() { ["a"] = 0.7 } };
+    }
+
+    private static SelfTestResult SpeciesRepeatability(GpuContext gpu)
+    {
+        const int steps = 200;
+        var model = new SimulationModel(Species(256));
+        using var once = Engine.Create(gpu, model);
+        using var again = Engine.Create(gpu, model);
+        once.Step(steps);
+        for (int i = 0; i < steps / 10; i++) again.Step(10);
+        return new SelfTestResult("repeated run of species", Largest(once.ReadState(), again.ReadState()), 0, $"after {steps} steps, must be identical");
     }
 
     /// <summary>A mirrored world with the opposite handedness must stay the mirror image.</summary>
@@ -222,6 +341,32 @@ public static class SelfTest
           "init": {{init}}
         }
         """));
+
+    /// <summary>Two channels a and b in a small world, for the slow reference.</summary>
+    private static Recipe Moving(string rule, string potentials = "") => RecipeFile.Parse($$"""
+        {
+          "schema": 1, "name": "self-test", "world": { "size": [64, 64], "dt": 0.4 }, "channels": ["a", "b"],
+          "kernels": { "near": { "rings": [ { "r": 5, "width": 2 } ] }, "dir": { "rings": [ { "r": 4, "width": 2 } ], "angular": 1 }, "here": { "rings": [ { "r": 0, "width": 1 } ] } },
+          "potentials": { "c": [ { "kernel": "here", "from": "a" } ], "u": [ { "kernel": "near", "from": "a" }, { "kernel": "near", "from": "b", "weight": 0.3 } ], "v": [ { "kernel": "dir", "from": "b" } ]{{potentials}} },
+          "params": { "mu": 0.3 },
+          {{rule}},
+          "init": { "type": "patches", "count": 9, "radius": [8, 16], "grain": [2, 5] }
+        }
+        """);
+
+    /// <summary>Two species that share one channel and meet.</summary>
+    private static Recipe Species(int size) => RecipeFile.Parse($$"""
+        {
+          "schema": 1, "name": "self-test", "world": { "size": [{{size}}, {{size}}], "dt": 0.3 }, "channels": ["a"],
+          "kernels": { "near": { "rings": [ { "r": 5, "width": 2 } ] }, "here": { "rings": [ { "r": 0, "width": 1 } ] } },
+          "potentials": { "c": [ { "kernel": "here", "from": "a" } ], "u": [ { "kernel": "near", "from": "a" } ], "s": [ { "kernel": "near", "from": "scent" } ] },
+          "params": { "mu": 0.3 },
+          "species": { "red": { "tag": 1 }, "blue": { "tag": -1, "mu": 0.2 } },
+          "signals": { "scent": "a*tag" },
+          "flow": { "spread": 0.3, "attraction": { "a": "4*bump(u, mu, 0.1) - 2*c^2" }, "strength": "tag*s" },
+          "init": { "type": "patches", "count": {{size * size / 400}}, "radius": [8, 16], "grain": [2, 5] }
+        }
+        """);
 
     private static Recipe Profile() => RecipeFile.Parse("""
         {

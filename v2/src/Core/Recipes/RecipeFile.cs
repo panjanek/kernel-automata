@@ -61,7 +61,7 @@ public static class RecipeFile
         {
             string name = path[Prefix.Length..];
             if (!used.Contains(name))
-                throw new RecipeException(path, "no growth formula reads it; "
+                throw new RecipeException(path, "no formula reads it; "
                     + Suggestions.Unknown("parameter", name, recipe.Params.Keys.Where(used.Contains)));
         }
     }
