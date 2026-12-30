@@ -87,12 +87,8 @@ def parallel(function, items, threads=3):
 
 def length_and_mix(creature):
     """Body length (root of the area) of a saved creature and the share of each channel in its mass."""
-    import base64, zlib
-    import numpy as np
-    patch, n = creature["init"]["patch"], len(creature["channels"])
-    w, h = patch["size"]
-    v = np.frombuffer(zlib.decompress(base64.b64decode(patch["data"]), -15), np.uint8).reshape(n, h, w) / 255
-    return float((v.sum(0) > 0.1).sum() ** 0.5 / patch.get("scale", 1)), v.sum((1, 2)) / v.sum()
+    v = patch_values(creature)
+    return float((v.sum(0) > 0.1).sum() ** 0.5 / creature["init"]["patch"].get("scale", 1)), v.sum((1, 2)) / v.sum()
 
 
 def chiral(creature, kappa=0.0, form=None, size=None):
@@ -131,3 +127,59 @@ that live in one channel only. The distances follow the size of the creature; re
             raise ValueError(f"cannot add a coupling to '{text}'")
         r["growth"][name] = new
     return r, form
+
+
+def patch_values(creature):
+    """What the saved creature looks like: channels x height x width, from 0 to 1."""
+    import base64, zlib
+    import numpy as np
+    patch, n = creature["init"]["patch"], len(creature["channels"])
+    w, h = patch["size"]
+    return np.frombuffer(zlib.decompress(base64.b64decode(patch["data"]), -15), np.uint8).reshape(n, h, w) / 255
+
+
+def pack(values, scale=1):
+    """The opposite of patch_values."""
+    import zlib, base64
+    import numpy as np
+    packer = zlib.compressobj(9, zlib.DEFLATED, -15)
+    data = packer.compress((np.clip(values, 0, 1) * 255 + 0.5).astype(np.uint8).tobytes()) + packer.flush()
+    return {"size": [values.shape[2], values.shape[1]], "scale": scale, "data": base64.b64encode(data).decode()}
+
+
+def try_all(recipes, out, *more):
+    """
+    Tests many recipes as they are (ka search --as-given). Returns one row for each of them, with its result, and the
+    traits of everything that survived alone: several rows for one recipe are possible.
+    """
+    import shutil
+    out = Path(out)
+    given = out / "given"
+    if not (out / "result" / "archive.csv").exists() or len(list(given.glob("*.json"))) != len(recipes):
+        shutil.rmtree(given, ignore_errors=True)
+        for r in recipes:
+            save(r, given / f"{r['name']}.json")
+        ka("search", given, "--as-given", "--distance", 0, "--out", out / "result", "--force", *more)
+    survivors = table(out / "result" / "archive.csv")
+    for s in survivors:
+        s["file"] = str(out / "result" / "creatures" / f"{s['name']}.json")
+    return table(out / "result" / "experiments.csv"), survivors
+
+
+def difference(a, b):
+    """How different two creatures are without looking at their colours: Traits.DistanceTo in Core/Search, minus the mix."""
+    from math import log2, sqrt
+    parts = [log2((a["speed"] + 0.02) / (b["speed"] + 0.02)), (a["straightness"] - b["straightness"]) / 0.5,
+             log2((a["turning"] + 10) / (b["turning"] + 10)), log2(a["stretch"] / b["stretch"]) / 0.6,
+             (min(a["holes"], 4) - min(b["holes"], 4)) / 1.5, log2(a["size"] / b["size"]) / 0.7,
+             log2((a["activity"] + 0.1) / (b["activity"] + 0.1)) / 1.5, (min(a["doublings"], 1) - min(b["doublings"], 1)) / 0.7]
+    return sqrt(sum(p * p for p in parts))
+
+
+def distinct(creatures, apart=1.0, known=()):
+    """Keeps creatures that differ from all kept before."""
+    kept = []
+    for c in creatures:
+        if all(difference(c, k) >= apart for k in [*known, *kept]):
+            kept.append(c)
+    return kept

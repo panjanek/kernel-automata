@@ -56,7 +56,7 @@ try
         "run" => RunCommand.Run(new Arguments(args[1..], "force"), cancel.Token),
         "sweep" => SweepCommand.Run(new Arguments(args[1..], "force"), cancel.Token),
         "isolate" => IsolateCommand.Run(new Arguments(args[1..], "force"), cancel.Token),
-        "search" => SearchCommand.Run(new Arguments(args[1..], "force"), cancel.Token),
+        "search" => SearchCommand.Run(new Arguments(args[1..], "force", "as-given"), cancel.Token),
         "render" => RenderCommand.Run(new Arguments(args[1..], "force"), cancel.Token),
         "sheet" => SheetCommand.Run(new Arguments(args[1..], "force")),
         "bench" => BenchCommand.Run(new Arguments(args[1..])),

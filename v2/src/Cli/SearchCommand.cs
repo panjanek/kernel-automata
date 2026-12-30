@@ -20,11 +20,12 @@ public static class SearchCommand
           creatures/*.json, sheet.png, archive.csv and experiments.csv after every round; Ctrl+C keeps all of them.
           Give a creatures folder of an earlier search to continue from there.
 
+          --as-given          try the given recipes as they are, with their own starts, and make no new ones
           --random A,B        also recipes from nothing with this many channels (default 1,2,3 if no recipe is given)
           --count N           recipes to try (default 1000)
           --minutes M         start no new round after this time
           --change C          largest change of a number (default 0.25, which is about a quarter)
-          --distance D        how different creatures must be; larger keeps fewer (default 1)
+          --distance D        how different creatures must be; larger keeps fewer, 0 keeps all (default 1)
           --trials N          repetitions of the survival test (default 6)
           --seed N            another seed tries other recipes (default 1)
           --out DIR           output folder (default runs/search-<time>)
@@ -42,18 +43,21 @@ public static class SearchCommand
             : throw new UsageException($"--random must be numbers of channels from 1 to 8, got '{t}'")).ToArray();
         int count = (int)(args.Integer("count", 1) ?? 1000);
         double? minutes = args.Number("minutes");
-        double change = args.Number("change") ?? 0.25, distance = args.Number("distance") ?? 1, zoom = args.Number("zoom") ?? 128;
+        double change = args.Number("change") ?? 0.25, distance = args.Number("distance", orZero: true) ?? 1, zoom = args.Number("zoom") ?? 128;
         int trials = (int)(args.Integer("trials", 1) ?? 6);
         long seed = args.Integer("seed", 0) ?? 1;
         string? outPath = args.Text("out");
         var palette = PaletteOption.Read(args);
-        bool force = args.Flag("force");
+        bool force = args.Flag("force"), asGiven = args.Flag("as-given");
         args.RejectUnknown(paths.Length);
 
         var total = Stopwatch.StartNew();
         string[] files = [.. paths.SelectMany(RecipesIn)];
         if (paths.Length > 0 && files.Length == 0) throw new UsageException("there are no recipes in the given folders");
+        if (asGiven && files.Length == 0) throw new UsageException("--as-given needs recipes");
+        if (asGiven && random != null) throw new UsageException("--as-given makes no new recipes, so --random has no meaning");
         var given = files.Select(f => RecipeFile.Load(f)).ToArray();
+        if (asGiven) count = given.Length;
         var plan = new SearchPlan(given, random ?? (given.Length == 0 ? [1, 2, 3] : []), seed, change, distance, trials);
 
         using var gpu = new GpuContext();
@@ -64,7 +68,7 @@ public static class SearchCommand
         folder.WriteSummary(Summary("running"));
 
         bool finished = true;
-        for (int learned = 0; finished && learned < given.Length; learned += LearnSize)
+        for (int learned = 0; !asGiven && finished && learned < given.Length; learned += LearnSize)
         {
             finished = search.LearnGiven(learned, LearnSize, cancel);
             if (finished) Console.Error.WriteLine($"{Math.Min(given.Length, learned + LearnSize)} of {given.Length} given recipes, {search.Archive.Count} known creatures, {total.Elapsed.TotalSeconds:0} s");
@@ -72,7 +76,8 @@ public static class SearchCommand
         if (finished) Report();
         while (finished && search.Experiments.Count < count && !(total.Elapsed.TotalMinutes >= minutes))
         {
-            finished = search.Round(Math.Min(RoundSize, count - search.Experiments.Count), cancel);
+            int next = Math.Min(RoundSize, count - search.Experiments.Count);
+            finished = asGiven ? search.TryGiven(search.Experiments.Count, next, cancel) : search.Round(next, cancel);
             if (finished) Report();
         }
         var summary = Summary(finished ? "done" : "interrupted");
@@ -90,7 +95,7 @@ public static class SearchCommand
             known = search.Archive.Count(a => a.Known),
             kinds = search.Archive.Where(a => !a.Known).GroupBy(a => a.Traits.Kind).OrderBy(g => g.Key).ToDictionary(g => g.Key, g => g.Count()),
             results = search.Experiments.GroupBy(e => e.Result).OrderByDescending(g => g.Count()).ToDictionary(g => g.Key, g => g.Count()),
-            plan = new { given = paths, random = plan.RandomChannels, seed, change, distance, trials },
+            plan = new { given = paths, asGiven, random = plan.RandomChannels, seed, change, distance, trials },
             seconds = Math.Round(total.Elapsed.TotalSeconds, 1),
             gpu = gpu.Name,
             driver = gpu.DriverVersion,

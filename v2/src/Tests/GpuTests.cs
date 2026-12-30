@@ -98,6 +98,19 @@ public class GpuTests
     }
 
     [Test]
+    public void GivenRecipesAreTriedAsTheyAre()
+    {
+        var alive = RecipeFile.Load(Path.Combine(TestRecipes.Folder(), "found", "spinner-0647.json"));
+        var starving = RecipeFile.Copy(alive);
+        (starving.Name, starving.Params["mu_b"]) = ("starving", 0.9);
+        var search = new CreatureSearch(new Batch(gpu, 4), new SearchPlan([alive, starving, alive], [], Distance: 0, Trials: 2));
+        Assert.That(search.TryGiven(0, 2, default) && search.TryGiven(2, 1, default));
+        Assert.That(search.Experiments.Select(e => (e.Number, e.From, e.Result)),
+            Is.EqualTo(new[] { (1, "spinner-0647", "new"), (2, "starving", "dies alone"), (3, "spinner-0647", "new") }));
+        Assert.That(search.Archive.Select(a => a.Traits.Kind), Is.EqualTo(new[] { "spinner", "spinner" }), "distance 0 keeps equal ones");
+    }
+
+    [Test]
     public void MetricsTellKindsOfCreaturesApart()
     {
         (string Recipe, int Seed, string Expected)[] worlds =

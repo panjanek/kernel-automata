@@ -60,9 +60,9 @@ public sealed class Arguments
         : long.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out long value) && value >= minimum ? value
         : throw new UsageException($"--{name} must be a whole number of at least {minimum}, got '{text}'");
 
-    public double? Number(string name) => Text(name) is not string text ? null
-        : double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double value) && value > 0 && double.IsFinite(value) ? value
-        : throw new UsageException($"--{name} must be a number above 0, got '{text}'");
+    public double? Number(string name, bool orZero = false) => Text(name) is not string text ? null
+        : double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double value) && (value > 0 || orZero && value == 0) && double.IsFinite(value) ? value
+        : throw new UsageException($"--{name} must be a number {(orZero ? "of at least" : "above")} 0, got '{text}'");
 
     /// <summary>Call after reading all options.</summary>
     public void RejectUnknown(int positionalCount)

@@ -1,0 +1,375 @@
+{
+ "schema": 1,
+ "name": "formation",
+ "world": {
+  "size": [
+   512,
+   512
+  ],
+  "dt": 0.1
+ },
+ "channels": [
+  "a",
+  "b",
+  "c"
+ ],
+ "kernels": {
+  "a_from_a": {
+   "rings": [
+    {
+     "r": 10,
+     "width": 4,
+     "weight": 1,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 32
+    },
+    {
+     "r": 24,
+     "width": 7,
+     "weight": -0.36,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 32
+    }
+   ],
+   "angular": 0
+  },
+  "c_from_a": {
+   "rings": [
+    {
+     "r": 21.7733,
+     "width": 3.38254,
+     "weight": -1,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 32
+    },
+    {
+     "r": 5.59666,
+     "width": 2,
+     "weight": 0.3,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 32
+    }
+   ],
+   "angular": 0
+  },
+  "b_from_a": {
+   "rings": [
+    {
+     "r": 21.7733,
+     "width": 3.38254,
+     "weight": -1,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 32
+    },
+    {
+     "r": 5.59666,
+     "width": 2,
+     "weight": 0.3,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 32
+    }
+   ],
+   "angular": 0
+  },
+  "b_from_b": {
+   "rings": [
+    {
+     "r": 21.3699,
+     "width": 2,
+     "weight": 1,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 32
+    }
+   ],
+   "angular": 0
+  },
+  "a_from_b": {
+   "rings": [
+    {
+     "r": 10,
+     "width": 5,
+     "weight": -0.7,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 32
+    },
+    {
+     "r": 28.025,
+     "width": 17.3493,
+     "weight": 1.47235,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 73.0811
+    }
+   ],
+   "angular": 0
+  },
+  "c_from_b": {
+   "rings": [
+    {
+     "r": 10,
+     "width": 5,
+     "weight": 0.7,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 32
+    },
+    {
+     "r": 40,
+     "width": 24.7588,
+     "weight": -0.2,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 73.0811
+    }
+   ],
+   "angular": 0
+  },
+  "c_from_c": {
+   "rings": [
+    {
+     "r": 10,
+     "width": 4,
+     "weight": -1,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 32
+    },
+    {
+     "r": 24,
+     "width": 7,
+     "weight": 0.36,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 32
+    }
+   ],
+   "angular": 0
+  },
+  "b_from_c": {
+   "rings": [
+    {
+     "r": 21.7733,
+     "width": 3.38254,
+     "weight": -1,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 32
+    },
+    {
+     "r": 5.59666,
+     "width": 2,
+     "weight": 0.3,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 32
+    }
+   ],
+   "angular": 0
+  },
+  "a_from_c": {
+   "rings": [
+    {
+     "r": 21.7733,
+     "width": 3.38254,
+     "weight": -1,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 32
+    },
+    {
+     "r": 5.59666,
+     "width": 2,
+     "weight": 0.3,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 32
+    }
+   ],
+   "angular": 0
+  }
+ },
+ "potentials": {
+  "u_a": [
+   {
+    "kernel": "a_from_a",
+    "from": "a",
+    "weight": 1
+   },
+   {
+    "kernel": "a_from_b",
+    "from": "b",
+    "weight": 1
+   },
+   {
+    "kernel": "a_from_c",
+    "from": "c",
+    "weight": 1
+   }
+  ],
+  "u_b": [
+   {
+    "kernel": "b_from_a",
+    "from": "a",
+    "weight": 1
+   },
+   {
+    "kernel": "b_from_b",
+    "from": "b",
+    "weight": 0.898889
+   },
+   {
+    "kernel": "b_from_c",
+    "from": "c",
+    "weight": 1
+   }
+  ],
+  "u_c": [
+   {
+    "kernel": "c_from_a",
+    "from": "a",
+    "weight": 1
+   },
+   {
+    "kernel": "c_from_b",
+    "from": "b",
+    "weight": 1
+   },
+   {
+    "kernel": "c_from_c",
+    "from": "c",
+    "weight": 1
+   }
+  ]
+ },
+ "params": {
+  "mu_a": 0.202183,
+  "sigma_a": 0.0276978,
+  "mu_b": 0.0833077,
+  "sigma_b": 0.0141421,
+  "mu_c": 0.0340712,
+  "sigma_c": 0.0202439
+ },
+ "growth": {
+  "a": "bump(u_a, mu_a, sigma_a)",
+  "b": "bump(u_b, mu_b, sigma_b)",
+  "c": "bump(u_c, mu_c, sigma_c)"
+ },
+ "init": {
+  "type": "creature",
+  "patch": {
+   "size": [
+    42,
+    42
+   ],
+   "scale": 1,
+   "data": "Y2AYBYMEMIU1TegqcGYiqPDQ+7///////fpwlSh+hf/h4Osubzzq2CGK5tb3HwNS58NwKuSGKAQ5kctpx///J8zwWn0ZypFd9v/vfBwKq0EK38G5Wnf+P3LHqlAMbKQtQqD8/79erCqjQQrvIQlY/P+/G5tC5qkglZuRRGT+/7/GikUl3zaQylVIIhL//z8WwqJSfB9I5QEkEYP//5+wYFO5EaTyuRtKoN3A5k7BKWC/r+aECdwD8rZjjckssMpvc2Qh/NsgXhHWULI7A1b663iDu77HzN8g9mfsUSRRD01Ff798+Qdh4YhMRsuV/1EBzqTE5b0RRSE/7uTJ4zr9M1zdQXZ8KZ5VI3HeDbC6tU6EshG7rFVAdISzIvNo0TMKRgH5QL5l7c6Nk+OECanr+g3Nw09maBGot1L0lZR1HTNW//9/JxefwhUwFov2pP9f+3ArLEMu9oMf/p6KQ+HTo2il5I2fzVgVsmAUbe6vXgdhtdsSQygfpYKAl55/MMWEDv+JwRTNrsKiPe3/WkzBg9hcpPL/MabgUWwqOa7/EscQ3IA1QDb+V8YQW4BV5az/mO2WaVhVTsNSfzRht/0LppiXNtboWI+l2sCWyNiwVl6pWCqq/2+xti5yMIRKcNSHGtFoAlNwVpxGSSjcl7hrWAbRUitEnP2PxpvlzGoLfc1N/DpvfMokmN+Z1b2iArUZRwu+UTAKBh2wXnTi4uEZPoQV3oNUxg862RkIdyOX9G78+//zVIIKF4LKB7Nt/98V41O45f//cghL9dz/E4K4FRr//38Ixo7//9EPt8rj///B2Wr//2XhVCj7//8+RB/s//9knCod//+fAueo//9rilNlILDzjBQKb3A70+3//9OC8Nrg/3zcKjUe/P/ZDasGkTyHCTib/v//uMhbiC/8Fb4eFwjobAX1Dt//+k9IIQOj2WJoay2HYEqSCZ28/+SKOG5ikic7N/toHh0F5AAA"
+  },
+  "places": [
+   {
+    "x": 325.5,
+    "y": 270.1,
+    "angle": -145.5
+   },
+   {
+    "x": 278.5,
+    "y": 323.2,
+    "angle": -133.2
+   },
+   {
+    "x": 209.1,
+    "y": 309.1,
+    "angle": -140.2
+   },
+   {
+    "x": 186.5,
+    "y": 241.9,
+    "angle": -130.8
+   },
+   {
+    "x": 233.5,
+    "y": 188.8,
+    "angle": -129.9
+   },
+   {
+    "x": 302.9,
+    "y": 202.9,
+    "angle": -152.3
+   },
+   {
+    "x": 386.6,
+    "y": 311.2,
+    "angle": -154.4
+   },
+   {
+    "x": 341.5,
+    "y": 369.1,
+    "angle": -121.5
+   },
+   {
+    "x": 273.5,
+    "y": 396.7,
+    "angle": -144.6
+   },
+   {
+    "x": 200.8,
+    "y": 386.6,
+    "angle": -145.6
+   },
+   {
+    "x": 142.9,
+    "y": 341.5,
+    "angle": -115.1
+   },
+   {
+    "x": 115.3,
+    "y": 273.5,
+    "angle": -136.2
+   },
+   {
+    "x": 125.4,
+    "y": 200.8,
+    "angle": -121.5
+   },
+   {
+    "x": 170.5,
+    "y": 142.9,
+    "angle": -135.9
+   },
+   {
+    "x": 238.5,
+    "y": 115.3,
+    "angle": -129.4
+   },
+   {
+    "x": 311.2,
+    "y": 125.4,
+    "angle": -148.9
+   },
+   {
+    "x": 369.1,
+    "y": 170.5,
+    "angle": -129.6
+   },
+   {
+    "x": 396.7,
+    "y": 238.5,
+    "angle": -120.2
+   },
+   {
+    "x": 256,
+    "y": 256,
+    "angle": -135.0
+   }
+  ],
+  "seed": 1
+ },
+ "notes": "Nineteen gliders with slightly different directions. They keep 2.5 body lengths apart and fly on together as a flock."
+}

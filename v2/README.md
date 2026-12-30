@@ -98,8 +98,8 @@ creatures decide.
 ```
 
 Expect the first finds after a few minutes. Random recipes mostly freeze or die: in a run with 409 of them none gave a new
-creature, so give the search something to start from. Half of the new recipes are changed copies of creatures found so far, the others are changed copies of the given recipes
-or random ones (`--random` sets their numbers of channels). Without recipes, everything starts from random. The creatures
+creature, so give the search something to start from. Half of the new recipes are changed copies of creatures found so
+far, the others are changed copies of the given recipes or random ones (`--random` sets their numbers of channels). Without recipes, everything starts from random. The creatures
 of the given recipes are learned first, so that they are not reported as finds. A `creatures` folder of an earlier search
 can be given to continue from there. The same `--seed` repeats a search exactly.
 
@@ -127,6 +127,9 @@ steadily), `glider` (gets somewhere) or `wobbler` (moves without getting anywher
 
 `ka isolate runs/first` does the same test with a creature of one run and writes `creature.json`. `ka isolate creature.json`
 repeats it, for example to check a shared creature on another computer.
+
+`ka search folder --as-given --distance 0` puts recipes made elsewhere, for example by a script, through the same tests
+without changing them, and keeps every survivor. The studies in `tools/studies` work this way.
 
 `tools/replay.py creature.json` plays a creature with nothing but Python and NumPy. It is slow and independent of the GPU
 engine, so what lives in both does not depend on either.
@@ -206,6 +209,7 @@ creature is the safest thing to share: it starts alone, and it has already survi
 
 - `recipes/chiral-hoppers.json`: gliders that all circle the same way.
 - `recipes/chiral/`: what a rule that tells left from right does to creatures, from [study 1](docs/studies/1-chirality.md).
+- `recipes/collisions/`: pairs that multiply, stop, fuse or vanish, and a flock, from [study 5](docs/studies/5-collisions.md).
 - `recipes/smoothlife.json`: SmoothLife gliders that turn into a net.
 - `recipes/from-v1/`: 63 patterns converted from v1 by `tools/convert_v1.py`, as starting points for search.
 - `recipes/found/`: 35 creatures found by `ka search`, with [an overview](recipes/found/README.md). Each file holds the
@@ -220,15 +224,14 @@ creature is the safest thing to share: it starts alone, and it has already survi
 | **M3 Search** (done) | Many small worlds per batch, random and mutated recipes, an isolation test that checks whether a creature survives alone, an archive that collects variety, `ka search` and `ka isolate` | An unattended run yields 20 or more distinct verified creatures (reached: 36 in 15 minutes, 35 of them confirmed by further tests) |
 | **M4 Research** | The studies below, each with a short written result, including negative ones | All five studies are written up |
 
-Studies in M4, in this order:
+Studies in M4, each with its results:
 
-1. **Chirality** ([done](docs/studies/1-chirality.md))**:** how the coupling strength relates to speed and turning, left- and right-handed creatures in one world,
-   chiral snakes and dividing cells.
+1. **[Chirality](docs/studies/1-chirality.md):** rules that tell left from right.
 2. **Do more colours give more complex patterns?** Compare 1 to 4 channels at an equal number of parameters, then cut
    the links between the channels of each creature found: if it survives, it never needed the extra colour.
 3. **Slow channels:** one channel changes more slowly and acts as a trail or memory.
 4. **Growth and ring shapes:** skewed bumps, plateaus, two peaks, functions of two potentials.
-5. **Collisions:** fire creatures at each other and tabulate what happens.
+5. **[Collisions](docs/studies/5-collisions.md):** what creatures do when they meet. Some multiply.
 
 Later milestones are in [docs/DESIGN.md](docs/DESIGN.md#8-roadmap): M5 new physics, M6 smooth life in 3D, M7 gallery and
 videos.

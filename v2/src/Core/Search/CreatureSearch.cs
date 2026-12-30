@@ -72,6 +72,11 @@ public sealed class CreatureSearch
         return Try([.. Enumerable.Range(first, count).Select(Make)], cancel, known: false);
     }
 
+    /// <summary>Tries some of the given recipes as they are, with their own starts, and makes no new ones.</summary>
+    /// <returns>False when cancelled; nothing of the round is kept then.</returns>
+    public bool TryGiven(int skip, int count, CancellationToken cancel) =>
+        Try([.. plan.Given.Skip(skip).Take(count).Select((recipe, i) => new Trial(skip + i + 1, "given", recipe.Name, recipe, PatchOf(recipe), null))], cancel, known: false);
+
     private Trial Make(int number)
     {
         var dice = new Dice(plan.Seed, number);
@@ -150,7 +155,7 @@ public sealed class CreatureSearch
             if (!tested[i].Passed) continue;
             var (trial, traits) = (promising[i].Trial, tested[i].Traits!);
             // an erratic creature must differ by more than it differs from itself
-            bool isNew = Nearest(traits) >= Math.Max(plan.Distance, tested[i].Spread);
+            bool isNew = plan.Distance == 0 || Nearest(traits) >= Math.Max(plan.Distance, tested[i].Spread);
             Note(trial, isNew ? "new" : "known");
             if (isNew) Keep(trial, tested[i], known);
         }
@@ -174,8 +179,9 @@ public sealed class CreatureSearch
 
     private static Recipe WithStart(Trial trial)
     {
+        if (trial.Start == null) return trial.Recipe;
         var recipe = RecipeFile.Copy(trial.Recipe);
-        recipe.Init = Variation.Start(trial.Start);
+        recipe.Init = Variation.Start(trial.Start.Value);
         return recipe;
     }
 
@@ -190,5 +196,6 @@ public sealed class CreatureSearch
     }
 
     /// <param name="Patch">The creature it starts with; without one it starts from noise.</param>
-    private sealed record Trial(int Number, string Source, string From, Recipe Recipe, Patch? Patch, long Start);
+    /// <param name="Start">Seed of the noise; null for the start of the recipe itself.</param>
+    private sealed record Trial(int Number, string Source, string From, Recipe Recipe, Patch? Patch, long? Start);
 }

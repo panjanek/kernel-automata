@@ -1,0 +1,191 @@
+{
+ "schema": 1,
+ "name": "glider-meets-spinner",
+ "notes": "Two creatures of the same rule. When a spinner crashes and one creature survives, it is almost always a glider.",
+ "world": {
+  "size": [
+   256,
+   256
+  ],
+  "dt": 0.1
+ },
+ "channels": [
+  "body",
+  "core"
+ ],
+ "kernels": {
+  "body_self": {
+   "rings": [
+    {
+     "r": 10,
+     "width": 4,
+     "weight": 1,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 32
+    },
+    {
+     "r": 24,
+     "width": 7,
+     "weight": -0.36,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 32
+    }
+   ],
+   "angular": 0
+  },
+  "core_to_body": {
+   "rings": [
+    {
+     "r": 10,
+     "width": 5,
+     "weight": 0.7,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 32
+    },
+    {
+     "r": 40,
+     "width": 24.7588,
+     "weight": -0.2,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 73.0811
+    }
+   ],
+   "angular": 0
+  },
+  "core_self": {
+   "rings": [
+    {
+     "r": 21.37,
+     "width": 2,
+     "weight": 1,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 32
+    }
+   ],
+   "angular": 0
+  },
+  "body_to_core": {
+   "rings": [
+    {
+     "r": 21.7733,
+     "width": 3.38254,
+     "weight": -1,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 32
+    },
+    {
+     "r": 5.59666,
+     "width": 2,
+     "weight": 0.3,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 32
+    }
+   ],
+   "angular": 0
+  },
+  "direction": {
+   "rings": [
+    {
+     "r": 12,
+     "width": 4,
+     "weight": 1,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 32
+    }
+   ],
+   "angular": 1
+  }
+ },
+ "potentials": {
+  "u": [
+   {
+    "kernel": "body_self",
+    "from": "body",
+    "weight": 1
+   },
+   {
+    "kernel": "core_to_body",
+    "from": "core",
+    "weight": 1
+   }
+  ],
+  "v": [
+   {
+    "kernel": "core_self",
+    "from": "core",
+    "weight": 0.898889
+   },
+   {
+    "kernel": "body_to_core",
+    "from": "body",
+    "weight": 1
+   }
+  ],
+  "to_body": [
+   {
+    "kernel": "direction",
+    "from": "body",
+    "weight": 1
+   }
+  ],
+  "to_core": [
+   {
+    "kernel": "direction",
+    "from": "core",
+    "weight": 1
+   }
+  ]
+ },
+ "params": {
+  "mu": 0.202917,
+  "sigma": 0.0222836,
+  "mu_core": 0.107923,
+  "sigma_core": 0.0141421,
+  "kappa": 2.2
+ },
+ "growth": {
+  "body": "bump(u + kappa*cross(to_body, to_core), mu, sigma)",
+  "core": "bump(v + kappa*cross(to_body, to_core), mu_core, sigma_core)"
+ },
+ "init": {
+  "type": "creature",
+  "patch": {
+   "size": [
+    42,
+    42
+   ],
+   "scale": 1,
+   "data": "Y2AYBWQBRmYmRiKUcQpIyinIy4jxseJXxyWpamRl7+Rkb6GvKMiMWx2LiJq5k09wRHR0ZIiPg54UGy6FbJJ69r7hcSnpmVkZqfFhHsYyOFzAImnoEhSbmpVXUFiQn5OZFOlhIIrdZ8J6rqEJGflFJSXFTRO6CzOSwl00uLF6RtUhJDGroKRs1tP/IPBvT0qQpQQ2lZLm/vGZhSVlD//8+v7t2/dfQMWLPNWxeIpd1SUqPb+45t+vb58/vH316u1noNrdlgKYKvmN/BJyikp+/vr64fWT+7dv3X7w8vv//yvkMFWKW4am5RUd//Ptw/P7N66cP33q3PUnP///T8D0vbRdZEZ+wf+fH1/cvXZ+ck6ge8juC8///9/GjpEqZB2iMvLW///25v61A8WWHCCxvEtf//+3xVApbR+Rnn3n7+enN8/mq0AF7Z/9/5+NxZ3ByZlf/356eKVHDy7Y8P//VAyVAvrecWm//326dy4eIajz//8mzOSh7BCa+O7/l3unHZBEX//fixlMIvrukWf+/3h0JgxJ8OX/akyVrDIm3pP+/39zuQjJn/+/Yot5TjlTn///fz46ihDy/78Ra7LjkDKe9f//jzvmcJGj/12wp2VmYd2j////vqsJ5U/8vwZ3jtPZC0xt9/NAKdhq8/9jAnhyp8Y0cDq+cebx//8rRfHnZK/1YLXvNgYQLh00Uw05eUbL0lEwCgYZYOEVFeYkRp2soY29vaUaQbWcWrZO9g6u3l5GBJSyatnbmOjqmjoFBevhVylrZ2egLC2tYuKVGC2NTyGzgYuFqrigmJJJQG59IN5miJWrsYKIoEFWUsXKDxfxlXR8tp4WKtIxjsDKMmIbtmoD4XNLPydDy2AwO/n/f3zWawcEeU63ADMdv/2Xx6NS0DkpfSm46uIMwW8mg1xU07lCCPNAKP4QVS39f9hCU4iBwX0OofiU+///8+Eo6YgZkoQTCbA6eLGknJmYdGelrjqa+UYByQAA"
+  },
+  "places": [
+   {
+    "x": 90,
+    "y": 128
+   },
+   {
+    "x": 150,
+    "y": 138,
+    "creature": "spinner"
+   }
+  ],
+  "seed": 1,
+  "patches": {
+   "spinner": {
+    "size": [
+     46,
+     42
+    ],
+    "scale": 1,
+    "data": "Y2AYBQMNuHTt7U3VpIR4OVgIKRXI3/ns549XF1bVBhsrifGw4lWcfek/FDzdXONnpCjCiVutVP/7//9vrp+zaM/j//9/neyJtFSX4MalWLLnyf+bDeZCPApebaeAxp/tibDSkMBhOlPByQ/7vSFsm/5HQOWH6oPMVUWwu91zwbX9LlC2eN45oOqva/I8DGWxukW8dOPBDGYoRzjrMsir1/tj7TRFsAWkc/fGRYowjmbtO5DqH5tL/IylOTAVsybNOzJPFMIU0wpc+Akcjhf74uxUsDhFe9KJt3PZIWx+zfCVENWPluV7aQtgqi6cfe5KGpTNphS0+itY9autdaFGwhiKxcrnHdvoDI8m/80/waqf7GqPMRfBUB1cPn9qgCqMx+97GKT26+PLW9rjLTBVB5VNF7HXhvGYfe+BHH3i4M5FDdGmghiB7VeiwmhmBgtuhojf//9/3DZ35rSOgkBdjDBR9CxgYNCygfu+BOSQvpK8vIwoR3mMqJdw8gH6zUodajjjGpDqlR6OLh6OOpgByG2qDCT0zKSYwFzTLyDV2yVFFDRVRbFEvLo4kJAzMZTjZWPlkvEHKf68lIGRnZ8XWyoRlgMSnErGZrqaWqZuccDM8PpWBMhN2FO3GojgVTQ0s3JwD4jc8v7emVomPDkd4n4pVV0jU2u38tNr1IgqHwTFpJUNk2qliC1QmDgE1UeL1VEwCkYBVsATmxXloi3GQYxak9u/trSVZse4aolxEVSceWSlFrCqsI+McDOS5yeg2CUv2RLMMAgMdDKU48bf8rHVCXOBNDGsAzwsNYXwqlbml/OJc+ABMRV8fByNxPEHBwOPeWSaM9h07yB3C2l8ikGBJuWYGKUM4vjG+dtIEwoUFu3weD1QrZBcGW0nikchpI6RDUkwBrrcYvnMRAsePKohJokFJjqouvW8/D7BSx6fIyDhxe6aGAGqXMs0BJmIiHu90NT/f5cRm6r4zOoubyU+EeoX1nIQr5qdQXQ0344CegEA"
+   }
+  }
+ }
+}
