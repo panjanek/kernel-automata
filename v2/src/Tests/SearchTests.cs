@@ -61,6 +61,16 @@ public class SearchTests
         Assert.That(StartOf(recipe), Is.Not.EqualTo(StartOf(SurvivalTest.Alone(Minimal(), Comma(), 30)!)));
     }
 
+    [Test]
+    public void CreatureCutOutOfASharperWorldKeepsItsSize()
+    {
+        var values = new float[2 * 40 * 40];
+        Array.Fill(values, 1, 0, 40 * 40); // 20 x 20 units at 2 pixels per unit
+        var recipe = SurvivalTest.Alone(Minimal(), new Patch(2, 40, 40, 2, values))!;
+        Assert.That(StartOf(recipe).Sum(), Is.EqualTo(20 * 20).Within(1e-3));
+        Assert.That(StartOf(recipe, 2).Sum(), Is.EqualTo(40 * 40).Within(1e-3));
+    }
+
     [TestCase("init.patch.data=nonsense")]
     [TestCase("init.patch.size=[12,9]")]
     [TestCase("init.patch.size=[12,7]")]
@@ -153,6 +163,7 @@ public class SearchTests
         Assert.That(Judge(t => Split(t, 8)), Is.EqualTo(Verdict.Divides));
         Assert.That(Judge(t => Split(t, 8), activity: 0), Is.EqualTo(Verdict.Freezes), "a growing crystal of spots");
         Assert.That(Judge(t => Split(t, 3)), Is.EqualTo(Verdict.FallsApart), "the pieces are much smaller");
+        Assert.That(Judge(t => Split(t + 26, 8)), Is.EqualTo(Verdict.FallsApart), "in two pieces after 3 units, which divide later");
     }
 
     [Test]
@@ -188,6 +199,7 @@ public class SearchTests
             Assert.That(Glider.DistanceTo(Glider with { Speed = 0.16, Size = 1.3 }), Is.LessThan(0.3));
             Assert.That(Glider.DistanceTo(Glider with { Mix = [0.2, 0, 0.8] }), Is.Zero.Within(1e-9), "the order of channels means nothing");
             Assert.That(Glider.DistanceTo(Glider with { Turning = 40, Straightness = 0.1 }), Is.GreaterThan(1.5));
+            Assert.That(Glider.DistanceTo(Glider with { Turning = 40 }), Is.GreaterThan(1));
             Assert.That(Glider.DistanceTo(Glider with { Doublings = 3 }), Is.GreaterThan(1));
             var other = Glider with { Speed = 0.4, Holes = 0 };
             Assert.That(Glider.DistanceTo(other), Is.EqualTo(other.DistanceTo(Glider)));
@@ -228,5 +240,17 @@ public class SearchTests
         string Child(int experiment, double share) => RecipeFile.ToJson(Variation.Mutate(Minimal(), new Dice(1, experiment), share, 0.25, "child"));
         Assert.That(Child(1, 1), Is.EqualTo(Child(1, 1)));
         Assert.That(Child(1, 1), Is.Not.EqualTo(Child(2, 1)));
+    }
+
+    [Test]
+    public void ShareSetsHowManyNumbersChange()
+    {
+        double Changed(double share) => Enumerable.Range(0, 200).Average(i =>
+        {
+            var child = Variation.Mutate(Minimal(), new Dice(1, i), share, 0.25, "child");
+            return child.Params.Count(p => p.Value != Minimal().Params[p.Key]) / 2.0;
+        });
+        Assert.That((Changed(0), Changed(1)), Is.EqualTo((0, 1)));
+        Assert.That(Changed(0.3), Is.EqualTo(0.3).Within(0.1));
     }
 }
