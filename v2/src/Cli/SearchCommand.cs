@@ -57,7 +57,7 @@ public static class SearchCommand
         var plan = new SearchPlan(given, random ?? (given.Length == 0 ? [1, 2, 3] : []), seed, change, distance, trials);
 
         using var gpu = new GpuContext();
-        var folder = RunFolder.Create(outPath, "search", force);
+        var folder = RunFolder.Create(outPath, "search", force, files);
         var search = new CreatureSearch(new Batch(gpu, OutputFile.Workers), plan);
         var portraits = new Dictionary<string, Image>();
         Console.Error.WriteLine($"searching among {count} recipes, {given.Length} given, on {gpu.Name}");

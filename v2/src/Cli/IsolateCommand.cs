@@ -82,7 +82,7 @@ public static class IsolateCommand
         var best = tested.FirstOrDefault(t => t.Passed) ?? tested.FirstOrDefault();
         failures.AddRange(tested.Where(t => !t.Passed).Select(t => $"repetitions: {string.Join(", ", t.Trials.Select(Say))}"));
 
-        var folder = RunFolder.Create(outPath, recipe.Name + "-alone", force);
+        var folder = RunFolder.Create(outPath, recipe.Name + "-alone", force, source);
         bool passed = best?.Passed == true;
         if (best != null)
         {

@@ -32,8 +32,16 @@ public sealed class RunFolder
     }
 
     /// <param name="path">Default: a new folder under "runs" with the name and the time.</param>
-    public static RunFolder Create(string? path, string name, bool force) =>
-        new(path ?? Path.Combine("runs", $"{name}-{DateTime.Now:yyyyMMdd-HHmmss}"), force);
+    /// <param name="sources">Files and folders the result is made from; replacing the folder must not delete them.</param>
+    public static RunFolder Create(string? path, string name, bool force, params string[] sources)
+    {
+        path ??= Path.Combine("runs", $"{name}-{DateTime.Now:yyyyMMdd-HHmmss}");
+        string root = Path.GetFullPath(path);
+        foreach (string source in sources)
+            if (Path.GetRelativePath(root, Path.GetFullPath(source)) is var inside && !Path.IsPathRooted(inside) && inside != ".." && !inside.StartsWith(".." + Path.DirectorySeparatorChar))
+                throw new UsageException($"{source} is inside the output folder {path} and would be deleted; choose another --out");
+        return new RunFolder(path, force);
+    }
 
     public string Root { get; }
 

@@ -78,6 +78,12 @@ public class OutputTests
         File.WriteAllText(run.PathOf("notes.txt"), "mine");
         Assert.That(() => new RunFolder(folder, false), Throws.TypeOf<UsageException>());
 
+        string creature = Path.Combine(folder, "creatures", "a.json");
+        Assert.That(() => RunFolder.Create(folder, "x", true, creature), Throws.TypeOf<UsageException>(), "a source inside");
+        Assert.That(() => RunFolder.Create(folder, "x", true, folder), Throws.TypeOf<UsageException>(), "the folder itself");
+        Assert.That(() => RunFolder.Create(folder, "x", true, folder + "-other"), Throws.Nothing, "a neighbour with a similar name");
+        run.WriteSummary(new { });
+
         _ = new RunFolder(folder, true);
         Assert.That(Directory.GetFileSystemEntries(folder).Select(Path.GetFileName), Is.EqualTo(new[] { "notes.txt" }));
         Assert.That(() => new RunFolder(folder, true), Throws.TypeOf<UsageException>()); // no longer recognisable as a run
