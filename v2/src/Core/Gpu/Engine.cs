@@ -1,0 +1,161 @@
+using KernelAutomata.Core.Model;
+
+namespace KernelAutomata.Core.Gpu;
+
+/// <summary>
+/// Runs one or more independent worlds of the same size and structure on the GPU. Worlds may differ in kernels,
+/// parameters and state.
+/// </summary>
+public sealed class Engine : IDisposable
+{
+    // Finish() is called after about this many cells so the driver never sees an unbounded queue
+    private const long CellsPerFlush = 64L << 20;
+
+    private readonly GpuContext gpu;
+    private readonly List<ComputeShader> shaders = [];
+    private readonly List<Pass> prime = [];
+    private readonly List<Pass> step = [];
+    private readonly StorageBuffer state, work, spectra, parameters;
+    private readonly int stepsPerFlush;
+    private bool primed;
+
+    /// <param name="sharedMemoryLimit">Lower than the device limit to force the split passes; for tests.</param>
+    public Engine(GpuContext gpu, ModelStructure structure, int width, int height, int worlds = 1, int? sharedMemoryLimit = null)
+    {
+        this.gpu = gpu;
+        Structure = structure;
+        Width = width;
+        Height = height;
+        Worlds = worlds;
+
+        var source = new StepShaders(structure, width, height);
+        int limit = Math.Min(sharedMemoryLimit ?? int.MaxValue, gpu.SharedMemoryBytes);
+        if (source.MinimumBytes > limit)
+            throw new GpuException($"a {width} x {height} world needs {source.MinimumBytes} bytes of shared memory, available: {limit}");
+        MergedColumns = source.MergedColumnBytes <= limit;
+        MergedRows = source.MergedRowBytes <= limit;
+
+        long cells = (long)width * height;
+        SpectrumLength = (width / 2 + 1L) * height * structure.FloatsPerFrequency;
+        state = new StorageBuffer(gpu, "the state", worlds * cells * structure.Channels);
+        work = new StorageBuffer(gpu, "the FFT work buffer", worlds * cells * source.Lanes * 2);
+        spectra = new StorageBuffer(gpu, "kernel spectra", worlds * SpectrumLength);
+        parameters = new StorageBuffer(gpu, "parameters", worlds * structure.Params);
+        stepsPerFlush = (int)Math.Max(1, CellsPerFlush / (cells * worlds * source.Lanes));
+
+        var rowsForward = new Pass(Shader("rows forward", source.SingleFft(true, false)), height, worlds, source.InputLanes);
+        prime.Add(new Pass(Shader("pack", source.Pack()), width / 64, height, worlds));
+        prime.Add(rowsForward);
+
+        if (MergedColumns)
+            step.Add(new Pass(Shader("columns", source.MergedColumns()), width / 2, worlds, 1));
+        else
+        {
+            step.Add(new Pass(Shader("columns forward", source.SingleFft(false, false)), width, worlds, source.InputLanes));
+            step.Add(new Pass(Shader("mix", source.SeparateMix()), height / 64, width / 2 + 1, worlds));
+            step.Add(new Pass(Shader("columns inverse", source.SingleFft(false, true)), width, worlds, source.OutputLanes));
+        }
+
+        if (MergedRows)
+            step.Add(new Pass(Shader("rows", source.MergedRows()), height, worlds, 1));
+        else
+        {
+            step.Add(new Pass(Shader("rows inverse", source.SingleFft(true, true)), height, worlds, source.OutputLanes));
+            step.Add(new Pass(Shader("growth", source.SeparateGrowth()), width / 64, height, worlds));
+            step.Add(rowsForward);
+        }
+    }
+
+    public ModelStructure Structure { get; }
+
+    public int Width { get; }
+
+    public int Height { get; }
+
+    public int Worlds { get; }
+
+    public bool MergedColumns { get; }
+
+    public bool MergedRows { get; }
+
+    public int DispatchesPerStep => step.Count;
+
+    private long SpectrumLength { get; }
+
+    private int StateLength => Structure.Channels * Width * Height;
+
+    /// <summary>Creates an engine for a single world and loads the model into it.</summary>
+    public static Engine Create(GpuContext gpu, SimulationModel model, float[]? initialState = null, int? sharedMemoryLimit = null)
+    {
+        var engine = new Engine(gpu, model.Structure, model.Width, model.Height, 1, sharedMemoryLimit);
+        engine.Load(0, model, initialState);
+        return engine;
+    }
+
+    public void Load(int world, SimulationModel model, float[]? initialState = null)
+    {
+        if (model.Structure.Signature != Structure.Signature || model.Width != Width || model.Height != Height)
+            throw new ArgumentException("the model does not match the structure or size of this engine");
+        spectra.Write(model.BuildSpectra(), world * SpectrumLength);
+        parameters.Write(model.Params, (long)world * Structure.Params);
+        WriteState(world, initialState ?? model.BuildInitialState());
+    }
+
+    public void WriteState(int world, float[] values)
+    {
+        if (values.Length != StateLength)
+            throw new ArgumentException($"a state has {StateLength} values, got {values.Length}");
+        state.Write(values, (long)world * StateLength);
+        primed = false;
+    }
+
+    /// <summary>State as [channel][y][x].</summary>
+    public float[] ReadState(int world = 0)
+    {
+        var values = new float[StateLength];
+        state.Read(values, (long)world * StateLength);
+        return values;
+    }
+
+    /// <summary>Advances all worlds. Returns when the GPU has finished.</summary>
+    public void Step(int steps)
+    {
+        if (steps <= 0) return;
+        state.Bind(0);
+        work.Bind(1);
+        spectra.Bind(2);
+        parameters.Bind(3);
+
+        if (!primed)
+        {
+            foreach (var pass in prime) pass.Run();
+            primed = true;
+        }
+        for (int i = 1; i <= steps; i++)
+        {
+            foreach (var pass in step) pass.Run();
+            if (i % stepsPerFlush == 0 || i == steps) gpu.Finish();
+        }
+    }
+
+    public void Dispose()
+    {
+        foreach (var shader in shaders) shader.Dispose();
+        state.Dispose();
+        work.Dispose();
+        spectra.Dispose();
+        parameters.Dispose();
+    }
+
+    private ComputeShader Shader(string name, string source)
+    {
+        var shader = new ComputeShader(name, source);
+        shaders.Add(shader);
+        return shader;
+    }
+
+    private sealed record Pass(ComputeShader Shader, int X, int Y, int Z)
+    {
+        public void Run() => Shader.Dispatch(X, Y, Z);
+    }
+}

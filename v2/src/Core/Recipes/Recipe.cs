@@ -1,0 +1,151 @@
+using System.Text.Json.Serialization;
+
+namespace KernelAutomata.Core.Recipes;
+
+/// <summary>A complete description of a simulation. All lengths are in world units, not pixels.</summary>
+public sealed class Recipe
+{
+    public const int CurrentSchema = 1;
+
+    [JsonRequired] public int Schema { get; set; }
+
+    [JsonRequired] public string Name { get; set; } = "";
+
+    public string? Notes { get; set; }
+
+    [JsonRequired] public WorldSpec World { get; set; } = new();
+
+    [JsonRequired] public string[] Channels { get; set; } = [];
+
+    [JsonRequired] public Dictionary<string, KernelSpec> Kernels { get; set; } = [];
+
+    /// <summary>Weighted sums of kernels applied to channels. These are the inputs of the growth formulas.</summary>
+    [JsonRequired] public Dictionary<string, TermSpec[]> Potentials { get; set; } = [];
+
+    public Dictionary<string, double> Params { get; set; } = [];
+
+    /// <summary>One formula per channel: its rate of change per unit of time.</summary>
+    [JsonRequired] public Dictionary<string, string> Growth { get; set; } = [];
+
+    [JsonRequired] public InitSpec Init { get; set; } = new NoiseInit();
+}
+
+public sealed class WorldSpec
+{
+    /// <summary>Width and height. The world wraps around at its edges.</summary>
+    [JsonRequired] public int[] Size { get; set; } = [];
+
+    [JsonRequired] public double Dt { get; set; }
+}
+
+/// <summary>A kernel is a sum of rings or a formula of the distance r, optionally direction-dependent.</summary>
+public sealed class KernelSpec
+{
+    public RingSpec[]? Rings { get; set; }
+
+    /// <summary>Formula of r, as an alternative to rings. Needs a cutoff.</summary>
+    public string? Profile { get; set; }
+
+    /// <summary>Radius beyond which a profile is zero.</summary>
+    public double? Cutoff { get; set; }
+
+    /// <summary>
+    /// 0: plain number. m >= 1: a vector that rotates m times around the circle; for m = 1 it points towards matter.
+    /// </summary>
+    public int Angular { get; set; }
+
+    /// <summary>Makes the kernel look further in one fixed direction. Breaks rotational symmetry of the world.</summary>
+    public SkewSpec? Skew { get; set; }
+}
+
+public sealed class RingSpec
+{
+    [JsonRequired] public double R { get; set; }
+
+    [JsonRequired] public double Width { get; set; }
+
+    /// <summary>Total weight of the ring; its shape is normalised to a sum of 1 first.</summary>
+    public double Weight { get; set; } = 1;
+
+    /// <summary>Above 1: steeper towards the centre. Below 1: flatter.</summary>
+    public double InnerSlope { get; set; } = 1;
+
+    /// <summary>Above 1: steeper towards the outside. Below 1: flatter.</summary>
+    public double OuterSlope { get; set; } = 1;
+
+    /// <summary>Radius beyond which the ring is zero. Default: where it has faded out.</summary>
+    public double? Cutoff { get; set; }
+
+    [JsonIgnore] public double EffectiveCutoff => Cutoff ?? R + 4 * Width / Math.Sqrt(OuterSlope);
+}
+
+public sealed class SkewSpec
+{
+    /// <summary>Degrees; 0 looks right, 90 looks down (image coordinates).</summary>
+    [JsonRequired] public double Angle { get; set; }
+
+    /// <summary>0: symmetric. 1: nothing is seen in the opposite direction.</summary>
+    [JsonRequired] public double Amount { get; set; }
+}
+
+public sealed class TermSpec
+{
+    [JsonRequired] public string Kernel { get; set; } = "";
+
+    [JsonRequired] public string From { get; set; } = "";
+
+    public double Weight { get; set; } = 1;
+}
+
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "type")]
+[JsonDerivedType(typeof(NoiseInit), "noise")]
+[JsonDerivedType(typeof(PatchesInit), "patches")]
+[JsonDerivedType(typeof(SpotsInit), "spots")]
+public abstract class InitSpec
+{
+    public long Seed { get; set; } = 1;
+}
+
+/// <summary>Noise over the whole world.</summary>
+public sealed class NoiseInit : InitSpec
+{
+    /// <summary>Range of the maximum value; drawn once per channel.</summary>
+    public double[] Density { get; set; } = [0.3, 1];
+
+    /// <summary>Range of the size of a noise cell; drawn once per channel and rounded to whole units.</summary>
+    public double[] Grain { get; set; } = [1, 1];
+
+    /// <summary>Channels to fill. Default: all.</summary>
+    public string[]? Channels { get; set; }
+}
+
+/// <summary>Randomly placed discs of noise.</summary>
+public sealed class PatchesInit : InitSpec
+{
+    [JsonRequired] public int Count { get; set; }
+
+    [JsonRequired] public double[] Radius { get; set; } = [];
+
+    public double[] Density { get; set; } = [0.3, 1];
+
+    public double[] Grain { get; set; } = [1, 5];
+
+    public string[]? Channels { get; set; }
+}
+
+/// <summary>Uniform discs at fixed positions.</summary>
+public sealed class SpotsInit : InitSpec
+{
+    [JsonRequired] public SpotSpec[] Spots { get; set; } = [];
+}
+
+public sealed class SpotSpec
+{
+    [JsonRequired] public double X { get; set; }
+
+    [JsonRequired] public double Y { get; set; }
+
+    [JsonRequired] public double Radius { get; set; }
+
+    [JsonRequired] public Dictionary<string, double> Values { get; set; } = [];
+}
