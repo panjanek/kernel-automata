@@ -141,7 +141,9 @@ public sealed class SurvivalTest(Batch batch, int trials = 6)
         double begin = colony.Founder.Sightings[0].Step * dt;
         if (result.Tracker.Creatures.Count(c => c.Established && c.Sightings[0].Step * dt < begin + WholeTime) > 1) return Verdict.FallsApart;
 
-        double original = Size(colony.Founder.Sightings);
+        // before it divided for the first time
+        long whole = result.Tracker.Creatures.Where(c => c.Established && c != colony.Founder).Select(c => c.Sightings[0].Step).DefaultIfEmpty(long.MaxValue).Min();
+        double original = Size(colony.Founder.Sightings.Where(s => s.Step < whole));
         if (colony.Members.Count >= 2 && colony.Until < colony.End || colony.Members.Count >= 2 && !Crowds(result))
         {
             double typical = Metrics.Median(colony.Members.Select(c => (Size(c.Sightings.Where(s => s.Step * dt <= colony.Until)), 1.0)));

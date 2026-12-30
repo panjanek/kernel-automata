@@ -4,6 +4,7 @@ using KernelAutomata.Core.Diagnostics;
 using KernelAutomata.Core.Gpu;
 using KernelAutomata.Core.Model;
 using KernelAutomata.Core.Recipes;
+using KernelAutomata.Core.Search;
 
 namespace KernelAutomata.Tests;
 
@@ -45,6 +46,48 @@ public class GpuTests
             Assert.That(both[cells + i], Is.EqualTo(Math.Min(second[i] + second[cells + i], 1) * 255).Within(0.51));
             Assert.That(onlyB[i], Is.EqualTo(first[cells + i] * 255).Within(0.51));
         }
+    }
+
+    private TestedCreature[] Isolate(string name, int trials)
+    {
+        var recipe = RecipeFile.Load(Path.Combine(TestRecipes.Folder(), name + ".json"), ["init.seed=31"]);
+        var batch = new Batch(gpu, 4);
+        var world = batch.RunFor([new SimulationModel(recipe)], 200, null, default, 0.5).Single()!;
+        var test = new SurvivalTest(batch, trials);
+        var patches = Candidates.Pick(world.Model, world.State, null, 2);
+        var settled = test.Settle([.. patches.Select(p => SurvivalTest.Alone(recipe, p)!)], null, default);
+        return test.Repeat([.. settled.Where(s => s.Patch != null).Select(s => (recipe, s.Patch!, s.Verdict))], null, default);
+    }
+
+    [Test]
+    public void GliderSurvivesAloneAndCanBeReplayedFromItsFile()
+    {
+        var hopper = Isolate("from-v1/hoppers", 3).First(t => t.Passed);
+        Assert.That(hopper.Traits!.Kind, Is.EqualTo("glider"));
+        Assert.That(hopper.Spread, Is.LessThan(0.5));
+
+        // the file repeats exactly the undisturbed repetition
+        var model = new SimulationModel(RecipeFile.Parse(RecipeFile.ToJson(hopper.Recipe)));
+        var replay = new Batch(gpu, 4).RunFor([model], SurvivalTest.TrialTime, null, default, 0).Single()!;
+        Assert.That(replay.State, Is.EqualTo(hopper.States[0].State));
+    }
+
+    [Test]
+    public void FrozenLatticeDoesNotPass() =>
+        Assert.That(Isolate("from-v1/lattice", 2).Any(t => t.Passed), Is.False);
+
+    [Test]
+    public void SearchCanBeRepeated()
+    {
+        var plan = new SearchPlan([RecipeFile.Load(Path.Combine(TestRecipes.Folder(), "from-v1", "swirls.json"))], [1], Seed: 3, Trials: 2);
+        string[] Search()
+        {
+            var search = new CreatureSearch(new Batch(gpu, 4), plan);
+            Assert.That(search.LearnGiven(0, 1, default) && search.Round(12, default));
+            Assert.That(search.Archive.Where(a => a.Known).Select(a => a.Traits.Kind), Does.Contain("spinner"));
+            return [.. search.Experiments.Select(e => e.ToString()), .. search.Archive.Select(a => RecipeFile.ToJson(a.Recipe))];
+        }
+        Assert.That(Search(), Is.EqualTo(Search()));
     }
 
     [Test]

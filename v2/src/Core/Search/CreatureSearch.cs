@@ -30,7 +30,7 @@ public sealed class CreatureSearch
     private const double ExploringTime = 100;
     private const int GivenStarts = 3; // starting states tried for every unchanged recipe
     private const int CreaturesPerWorld = 2;
-    private const double ShareFromCreatures = 0.5, NearlyKnown = 0.7;
+    private const double ShareFromCreatures = 0.5, NearlyKnown = 0.7, SameCreature = 0.2;
 
     private static readonly string[] Ranking =
         ["dead", "frozen", "filled", "no creature", "dies alone", "grows", "freezes", "unstable", "known", "new"];
@@ -52,12 +52,15 @@ public sealed class CreatureSearch
 
     public IReadOnlyList<Experiment> Experiments => experiments;
 
-    /// <summary>Finds the creatures of the given recipes, so that they are not reported as new.</summary>
+    /// <summary>
+    /// Finds the creatures of some of the given recipes, so that they are not reported as new. Living alone once is
+    /// enough here, because being too strict would make known creatures look new later.
+    /// </summary>
     /// <returns>False when cancelled; nothing of the round is kept then.</returns>
-    public bool LearnGiven(CancellationToken cancel)
+    public bool LearnGiven(int skip, int count, CancellationToken cancel)
     {
-        var trials = plan.Given.SelectMany(recipe => Enumerable.Range(1, recipe.Init is CreatureInit ? 1 : GivenStarts).Select(start =>
-            new Trial(0, "given", recipe.Name, Resized(recipe), PatchOf(recipe), start))).Select((t, i) => t with { Number = i - 1_000_000 }).ToArray();
+        var trials = plan.Given.Skip(skip).Take(count).SelectMany(recipe => Enumerable.Range(1, recipe.Init is CreatureInit ? 1 : GivenStarts).Select(start =>
+            new Trial(0, "given", recipe.Name, Resized(recipe), PatchOf(recipe), start))).Select((t, i) => t with { Number = -1 - i }).ToArray();
         return Try(trials, cancel, known: true);
     }
 
@@ -123,11 +126,18 @@ public sealed class CreatureSearch
         }
 
         // 3. one disturbed copy tells most of the weak ones
-        var once = test.Repeat([.. promising.Select(p => (p.Trial.Recipe, p.Patch, p.Settled))], null, cancel, [1]);
+        var once = test.Repeat([.. promising.Select(p => (p.Trial.Recipe, p.Patch, p.Settled))], null, cancel, [known ? 0 : 1]);
         if (cancel.IsCancellationRequested) return false;
+        if (known)
+        {
+            for (int i = 0; i < once.Length; i++)
+                if (once[i].Passed && Nearest(once[i].Traits!) > SameCreature)
+                    Keep(promising[i].Trial, once[i], known);
+            return true;
+        }
         for (int i = once.Length - 1; i >= 0; i--)
         {
-            bool near = !known && once[i].Passed && Nearest(once[i].Traits!) < NearlyKnown * plan.Distance;
+            bool near = once[i].Passed && Nearest(once[i].Traits!) < NearlyKnown * plan.Distance;
             if (near) Note(promising[i].Trial, "known");
             if (near || !once[i].Passed) promising.RemoveAt(i);
         }
@@ -142,18 +152,20 @@ public sealed class CreatureSearch
             // an erratic creature must differ by more than it differs from itself
             bool isNew = Nearest(traits) >= Math.Max(plan.Distance, tested[i].Spread);
             Note(trial, isNew ? "new" : "known");
-            if (!isNew) continue;
-            string name = known ? trial.From : $"{traits.Kind}-{trial.Number:D4}";
-            while (archive.Any(a => a.Name == name)) name += "b";
-            var recipe = tested[i].Recipe;
-            recipe.Name = name;
-            recipe.Notes = $"Found by ka search ({trial.Source}: {trial.From}). Survived {plan.Trials} of {plan.Trials} times alone, turned and with every value changed by up to {SurvivalTest.Disturbance:0%}.";
-            archive.Add(new FoundCreature(name, recipe, traits, trial.From, trial.Number, known, tested[i].Spread, tested[i].States[0]));
+            if (isNew) Keep(trial, tested[i], known);
         }
-
-        if (!known)
-            experiments.AddRange(trials.Select(t => new Experiment(t.Number, t.Source, t.From, t.Recipe.Channels.Length, results[t.Number])));
+        experiments.AddRange(trials.Select(t => new Experiment(t.Number, t.Source, t.From, t.Recipe.Channels.Length, results[t.Number])));
         return true;
+    }
+
+    private void Keep(Trial trial, TestedCreature creature, bool known)
+    {
+        string name = known ? trial.From : $"{creature.Traits!.Kind}-{trial.Number:D4}";
+        while (archive.Any(a => a.Name == name)) name += "b";
+        var recipe = creature.Recipe;
+        recipe.Name = name;
+        recipe.Notes = $"Found by ka search ({trial.Source}: {trial.From}). Survived {plan.Trials} of {plan.Trials} times alone, turned and with every value changed by up to {SurvivalTest.Disturbance:0%}.";
+        archive.Add(new FoundCreature(name, recipe, creature.Traits!, trial.From, trial.Number, known, creature.Spread, creature.States[0]));
     }
 
     private double Nearest(Traits traits) => archive.Count == 0 ? double.MaxValue : archive.Min(a => a.Traits.DistanceTo(traits));

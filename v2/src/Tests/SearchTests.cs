@@ -1,0 +1,232 @@
+using KernelAutomata.Core;
+using KernelAutomata.Core.Analysis;
+using KernelAutomata.Core.Model;
+using KernelAutomata.Core.Recipes;
+using KernelAutomata.Core.Search;
+
+namespace KernelAutomata.Tests;
+
+public class SearchTests
+{
+    private const int Size = 128;
+
+    private static Recipe Minimal(params string[] overrides) => RecipeFile.Parse(TestRecipes.Minimal, overrides);
+
+    /// <summary>A lopsided creature of two channels.</summary>
+    private static Patch Comma()
+    {
+        const int W = 12, H = 8;
+        var values = new float[2 * W * H];
+        for (int i = 0; i < values.Length; i++) values[i] = i % 7 * 36 / 255f;
+        return new Patch(2, W, H, 1, values);
+    }
+
+    private static float[] StartOf(Recipe recipe, double scale = 1) => new SimulationModel(recipe, scale).BuildInitialState();
+
+    [Test]
+    public void CreatureSurvivesBeingStoredInARecipe()
+    {
+        var comma = Comma();
+        var recipe = RecipeFile.Parse(RecipeFile.ToJson(SurvivalTest.Alone(Minimal(), comma)!));
+        int size = recipe.World.Size[0];
+        var state = StartOf(recipe);
+        for (int c = 0; c < 2; c++)
+            for (int y = 0; y < comma.Height; y++)
+                for (int x = 0; x < comma.Width; x++)
+                    Assert.That(state[(c * size + size / 2 - comma.Height / 2 + y) * size + size / 2 - comma.Width / 2 + x],
+                        Is.EqualTo(comma.Values[(c * comma.Height + y) * comma.Width + x]).Within(1e-6));
+        Assert.That(state.Sum(), Is.EqualTo(comma.Values.Sum()).Within(0.01));
+    }
+
+    [Test]
+    public void QuarterTurnIsClockwiseInThePicture()
+    {
+        // one bright pixel to the right of the middle ends up below it
+        var values = new float[2 * 9 * 9];
+        values[4 * 9 + 7] = 1;
+        var recipe = SurvivalTest.Alone(Minimal(), new Patch(2, 9, 9, 1, values), angle: 90)!;
+        ((CreatureInit)recipe.Init).Places = [new PlaceSpec { X = 100.5, Y = 50.5, Angle = 90 }];
+        var state = StartOf(recipe);
+        Assert.That(state[53 * recipe.World.Size[0] + 100], Is.EqualTo(1).Within(1e-6));
+        Assert.That(state.Sum(), Is.EqualTo(1).Within(1e-6));
+    }
+
+    [Test]
+    public void CreatureKeepsItsSizeAtOtherScalesAndWhenDisturbed()
+    {
+        var recipe = SurvivalTest.Alone(Minimal(), Comma(), angle: 30, noise: 0.3, seed: 5)!;
+        double plain = StartOf(SurvivalTest.Alone(Minimal(), Comma())!).Sum();
+        Assert.That(StartOf(recipe).Sum(), Is.EqualTo(plain).Within(0.1 * plain));
+        Assert.That(StartOf(recipe, 2).Sum() / 4, Is.EqualTo(plain).Within(0.1 * plain));
+        Assert.That(StartOf(recipe), Is.Not.EqualTo(StartOf(SurvivalTest.Alone(Minimal(), Comma(), 30)!)));
+    }
+
+    [TestCase("init.patch.data=nonsense")]
+    [TestCase("init.patch.size=[12,9]")]
+    [TestCase("init.patch.size=[12,7]")]
+    [TestCase("init.places=[]")]
+    public void RejectsDamagedCreatures(string change)
+    {
+        string json = RecipeFile.ToJson(SurvivalTest.Alone(Minimal(), Comma())!);
+        Assert.That(() => RecipeFile.Parse(json, [change]), Throws.TypeOf<RecipeException>().With.Message.Contains("init."));
+    }
+
+    [Test]
+    public void CutoutTakesOneCreatureAndItsFaintSurroundings()
+    {
+        // across the edge of the world, with a faint halo, and a neighbour that must stay behind
+        var state = Draw([(2, 60, 6), (22, 60, 5)]);
+        state[60 * Size + Size - 8] = 0.05f;
+        var map = BlobFinder.Find(Metrics.Matter(state, 1, Size * Size), 0, Size, Size, 1);
+        int left = Enumerable.Range(0, 2).MinBy(i => Math.Abs(Math.IEEERemainder(map.Blobs[i].X - 2, Size)));
+        var patch = Cutout.Take(state, 1, Size, Size, 1, map, left)!;
+        Assert.That(patch.Values.Sum(), Is.EqualTo(map.Blobs[left].Area + 0.05).Within(1e-3));
+        Assert.That((patch.Width % 2, patch.Height % 2), Is.EqualTo((0, 0)));
+    }
+
+    [Test]
+    public void CutoutRefusesWhatCannotBeAlone()
+    {
+        var band = new float[Size * Size];
+        Array.Fill(band, 1, 40 * Size, 5 * Size);
+        var map = BlobFinder.Find(Metrics.Matter(band, 1, Size * Size), 0, Size, Size, 1);
+        Assert.That(Cutout.Take(band, 1, Size, Size, 1, map, 0), Is.Null);
+    }
+
+    private static float[] Draw(IEnumerable<(double X, double Y, double Radius)> discs)
+    {
+        var state = new float[Size * Size];
+        foreach (var (cx, cy, r) in discs)
+            for (int i = 0; i < state.Length; i++)
+            {
+                double dx = Math.IEEERemainder(i % Size - cx, Size), dy = Math.IEEERemainder(i / Size - cy, Size);
+                if (dx * dx + dy * dy < r * r) state[i] = 1;
+            }
+        return state;
+    }
+
+    /// <summary>A world drawn by hand, looked at once per unit of time for 100 units.</summary>
+    private static BatchResult Watch(Func<int, IEnumerable<(double X, double Y, double Radius)>> discsAt, double activity = 1)
+    {
+        var model = new SimulationModel(Minimal("world.dt=1", "world.size=[128,128]"));
+        var tracker = new CreatureTracker(Size, Size, 1, 1);
+        float[] state = [];
+        for (int t = 1; t <= 100; t++)
+        {
+            state = Draw(discsAt(t));
+            tracker.Add(t, BlobFinder.Find(Metrics.Matter(state, 1, Size * Size), 0, Size, Size, 1));
+        }
+        float[] both = [.. state, .. new float[state.Length]];
+        var metrics = Metrics.Measure(100, both, both, 2, Size, Size, 1, 1) with { Activity = activity };
+        return new BatchResult(model, both, metrics, Population.Of(tracker, 1), tracker);
+    }
+
+    private static Verdict Judge(Func<int, IEnumerable<(double X, double Y, double Radius)>> discsAt, double activity = 1) =>
+        SurvivalTest.Judge(Watch(discsAt, activity), 25);
+
+    [Test]
+    public void JudgesWhatHappensToALoneCreature()
+    {
+        Assert.Multiple(() =>
+        {
+            Assert.That(Judge(t => [(64 + 2 * t, 64, 7)]), Is.EqualTo(Verdict.Survives));
+            Assert.That(Judge(_ => [(64, 64, 7)]), Is.EqualTo(Verdict.Survives), "pulsing in place");
+            Assert.That(Judge(_ => [(64, 64, 7)], activity: 0), Is.EqualTo(Verdict.Freezes));
+            Assert.That(Judge(t => t < 60 ? [(64, 64, 7)] : []), Is.EqualTo(Verdict.Dies));
+            Assert.That(Judge(t => [(64, 64, 5 + t / 5.0)]), Is.EqualTo(Verdict.Grows));
+            Assert.That(Judge(t => [(64, 64, 25 - t / 5.0)]), Is.EqualTo(Verdict.Shrinks));
+            Assert.That(Judge(_ => [(40, 64, 7), (80, 64, 7)]), Is.EqualTo(Verdict.FallsApart), "two from the start");
+        });
+    }
+
+    /// <summary>One disc becomes two of the given size, later four; they move apart from where they were born.</summary>
+    private static IEnumerable<(double, double, double)> Split(int t, double radius)
+    {
+        double first = Math.Clamp(t - 20, 0, 24), second = Math.Clamp(t - 60, 0, 24);
+        double r = t < 20 ? 8 : radius;
+        return [(64 - first, 64 - second, r), (64 - first, 64 + second, r), (64 + first, 64 - second, r), (64 + first, 64 + second, r)];
+    }
+
+    [Test]
+    public void TellsDivisionFromFallingApart()
+    {
+        Assert.That(Judge(t => Split(t, 8)), Is.EqualTo(Verdict.Divides));
+        Assert.That(Judge(t => Split(t, 8), activity: 0), Is.EqualTo(Verdict.Freezes), "a growing crystal of spots");
+        Assert.That(Judge(t => Split(t, 3)), Is.EqualTo(Verdict.FallsApart), "the pieces are much smaller");
+    }
+
+    [Test]
+    public void DescribesAGlider()
+    {
+        var traits = Traits.Of(Watch(t => [(64 + 2 * t, 64, 7)]), 25);
+        Assert.Multiple(() =>
+        {
+            Assert.That(traits.Speed, Is.EqualTo(2 / Math.Sqrt(Math.PI * 49)).Within(0.01));
+            Assert.That(traits.Straightness, Is.EqualTo(1).Within(0.01));
+            Assert.That(traits.Doublings, Is.Zero);
+            Assert.That(traits.Mix, Is.EqualTo(new[] { 1.0, 0 }));
+            Assert.That(traits.Kind, Is.EqualTo("glider"));
+        });
+    }
+
+    [Test]
+    public void DescribesADivider()
+    {
+        var traits = Traits.Of(Watch(t => Split(t, 8)), 25);
+        Assert.That(traits.Kind, Is.EqualTo("divider"));
+        Assert.That(traits.Doublings, Is.EqualTo(100 * 2 / 69.0).Within(0.2)); // four at about t = 69
+    }
+
+    private static readonly Traits Glider = new(0.15, 1, 0, 1, 1, 1.2, 1, [0.8, 0.2], 0);
+
+    [Test]
+    public void DistanceSeparatesDifferentCreatures()
+    {
+        Assert.Multiple(() =>
+        {
+            Assert.That(Glider.DistanceTo(Glider), Is.Zero);
+            Assert.That(Glider.DistanceTo(Glider with { Speed = 0.16, Size = 1.3 }), Is.LessThan(0.3));
+            Assert.That(Glider.DistanceTo(Glider with { Mix = [0.2, 0, 0.8] }), Is.Zero.Within(1e-9), "the order of channels means nothing");
+            Assert.That(Glider.DistanceTo(Glider with { Turning = 40, Straightness = 0.1 }), Is.GreaterThan(1.5));
+            Assert.That(Glider.DistanceTo(Glider with { Doublings = 3 }), Is.GreaterThan(1));
+            var other = Glider with { Speed = 0.4, Holes = 0 };
+            Assert.That(Glider.DistanceTo(other), Is.EqualTo(other.DistanceTo(Glider)));
+        });
+    }
+
+    [Test]
+    public void RandomRecipesAreValidAndShareTheirStructure([Values(1, 2, 3)] int channels)
+    {
+        var models = Enumerable.Range(0, 40).Select(i =>
+        {
+            var recipe = Variation.Random(channels, new Dice(1, i), "x");
+            recipe.Init = Variation.Start(i + 1);
+            return new SimulationModel(RecipeFile.Parse(RecipeFile.ToJson(recipe)));
+        }).ToArray();
+        Assert.That(models.Select(m => m.Structure.Signature).Distinct().Count(), Is.EqualTo(1));
+        Assert.That(models.Select(m => m.Params[1]), Is.Unique);
+    }
+
+    [Test]
+    public void ChangedRecipesStayValidAndKeepTheirStructure()
+    {
+        foreach (string file in Directory.GetFiles(TestRecipes.Folder(), "*hoppers*.json", SearchOption.AllDirectories))
+        {
+            var parent = RecipeFile.Load(file);
+            string structure = new SimulationModel(parent).Structure.Signature;
+            for (int i = 0; i < 20; i++)
+            {
+                var child = Variation.Mutate(parent, new Dice(3, i), 1, 0.8, "child");
+                Assert.That(new SimulationModel(RecipeFile.Parse(RecipeFile.ToJson(child))).Structure.Signature, Is.EqualTo(structure), file);
+            }
+        }
+    }
+
+    [Test]
+    public void ChangesDependOnTheDiceOnly()
+    {
+        string Child(int experiment, double share) => RecipeFile.ToJson(Variation.Mutate(Minimal(), new Dice(1, experiment), share, 0.25, "child"));
+        Assert.That(Child(1, 1), Is.EqualTo(Child(1, 1)));
+        Assert.That(Child(1, 1), Is.Not.EqualTo(Child(2, 1)));
+    }
+}

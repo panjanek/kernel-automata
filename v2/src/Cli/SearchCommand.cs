@@ -33,7 +33,7 @@ public static class SearchCommand
           --force             replace an existing search in the output folder
         """;
 
-    private const int RoundSize = 96, TileSize = 192;
+    private const int RoundSize = 96, LearnSize = 16, TileSize = 192;
 
     public static object Run(Arguments args, CancellationToken cancel)
     {
@@ -63,8 +63,13 @@ public static class SearchCommand
         Console.Error.WriteLine($"searching among {count} recipes, {given.Length} given, on {gpu.Name}");
         folder.WriteSummary(Summary("running"));
 
-        bool finished = given.Length == 0 || search.LearnGiven(cancel);
-        if (finished && given.Length > 0) Report();
+        bool finished = true;
+        for (int learned = 0; finished && learned < given.Length; learned += LearnSize)
+        {
+            finished = search.LearnGiven(learned, LearnSize, cancel);
+            if (finished) Console.Error.WriteLine($"{Math.Min(given.Length, learned + LearnSize)} of {given.Length} given recipes, {search.Archive.Count} known creatures, {total.Elapsed.TotalSeconds:0} s");
+        }
+        if (finished) Report();
         while (finished && search.Experiments.Count < count && !(total.Elapsed.TotalMinutes >= minutes))
         {
             finished = search.Round(Math.Min(RoundSize, count - search.Experiments.Count), cancel);
@@ -106,7 +111,7 @@ public static class SearchCommand
             File.WriteAllLines(folder.PathOf("experiments.csv"),
                 ["number,source,from,channels,result", .. search.Experiments.Select(e => $"{e.Number},{e.Source},{Csv.Quote(e.From)},{e.Channels},{e.Result}")]);
             folder.WriteSummary(Summary("running"));
-            Console.Error.WriteLine($"{search.Experiments.Count} of {count} recipes, {found.Length} creatures found, {total.Elapsed.TotalSeconds:0} s");
+            Console.Error.WriteLine($"{search.Experiments.Count} of {count} recipes, {found.Length} new creatures, {total.Elapsed.TotalSeconds:0} s");
         }
     }
 
