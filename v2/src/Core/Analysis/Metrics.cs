@@ -21,14 +21,12 @@ public sealed record Metrics(
     {
         int cells = width * height;
         var channelMass = new double[channels];
-        var total = new float[cells];
         double change = 0;
         for (int c = 0; c < channels; c++)
             for (int i = 0; i < cells; i++)
             {
                 float v = state[c * cells + i];
                 channelMass[c] += v;
-                if (watched?.Contains(c) != false) total[i] += v;
                 if (previous != null) change += Math.Abs(v - previous[c * cells + i]);
             }
 
@@ -37,7 +35,7 @@ public sealed record Metrics(
         if (!double.IsFinite(sum))
             return new Metrics(step, double.NaN, channelMass, double.NaN, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
-        var matter = Array.ConvertAll(total, v => (byte)(Math.Min(v, 1) * 255 + 0.5f));
+        var matter = Matter(state, channels, cells, watched);
         var blobs = BlobFinder.Find(matter, 0, width, height, scale).Blobs;
         var shape = Shape.Typical(blobs, scale);
         return new Metrics(
@@ -48,6 +46,16 @@ public sealed record Metrics(
             shape.Area, shape.Elongation, shape.Stretch, shape.Holes, shape.Meshes,
             blobs.Count == 0 ? 0 : blobs.Max(b => b.Area) / (double)cells,
             CompressedSize(state, channels, width, height, scale));
+    }
+
+    /// <summary>Sum of the watched channels, 0 to 1 as 0 to 255; what creatures are made of.</summary>
+    public static byte[] Matter(float[] state, int channels, int cells, IReadOnlyList<int>? watched = null)
+    {
+        var total = new float[cells];
+        for (int c = 0; c < channels; c++)
+            if (watched?.Contains(c) != false)
+                for (int i = 0; i < cells; i++) total[i] += state[c * cells + i];
+        return Array.ConvertAll(total, v => (byte)(Math.Min(v, 1) * 255 + 0.5f));
     }
 
     public static string CsvHeader(IEnumerable<string> channels) =>

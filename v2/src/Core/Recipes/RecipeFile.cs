@@ -66,6 +66,8 @@ public static class RecipeFile
         }
     }
 
+    public static Recipe Copy(Recipe recipe) => JsonSerializer.Deserialize<Recipe>(ToJson(recipe), Options)!;
+
     public static string ToJson(Recipe recipe) => JsonSerializer.Serialize(recipe, Options);
 
     private static void Override(JsonNode root, string assignment)

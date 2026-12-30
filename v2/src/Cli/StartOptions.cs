@@ -19,6 +19,8 @@ internal sealed record StartOptions(string RecipePath, double Scale, string[] Ov
         : throw new UsageException($"recipe '{RecipePath}' does not exist");
 
     /// <summary>The channels that make up the creatures, or null for all.</summary>
-    public int[]? Watched(Recipe recipe) => Watch?.Select(name => Array.IndexOf(recipe.Channels, name) is var c and >= 0 ? c
+    public int[]? Watched(Recipe recipe) => Channels(Watch, recipe);
+
+    public static int[]? Channels(string[]? names, Recipe recipe) => names?.Select(name => Array.IndexOf(recipe.Channels, name) is var c and >= 0 ? c
         : throw new UsageException(Suggestions.Unknown("channel", name, recipe.Channels))).ToArray();
 }

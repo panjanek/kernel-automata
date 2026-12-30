@@ -15,7 +15,8 @@ public static class InitialState
         var state = new float[recipe.Channels.Length * width * height];
         for (int c = 0; c < recipe.Channels.Length; c++)
         {
-            var value = Sampler(recipe, c);
+            var value = recipe.Init is CreatureInit ? null : Sampler(recipe, c);
+            var creatures = recipe.Init is CreatureInit creature ? Creatures(recipe, creature, c) : null;
             int offset = c * width * height;
             Parallel.For(0, height, y =>
             {
@@ -23,7 +24,8 @@ public static class InitialState
                 for (int x = 0; x < width; x++)
                 {
                     int unitX = Math.Min((int)((x + 0.5) / scale), worldWidth - 1);
-                    state[offset + y * width + x] = (float)value(unitX, unitY);
+                    state[offset + y * width + x] = (float)(value?.Invoke(unitX, unitY)
+                        ?? Math.Min(1, creatures!((x + 0.5) / scale, (y + 0.5) / scale) * Shake(recipe.Init, c, unitX, unitY)));
                 }
             });
         }
@@ -85,6 +87,30 @@ public static class InitialState
                 return (_, _) => 0;
         }
     }
+
+    /// <summary>The value at any point of the world, because a rotated or enlarged creature does not fit its old grid.</summary>
+    private static Func<double, double, double> Creatures(Recipe recipe, CreatureInit init, int channel)
+    {
+        int width = recipe.World.Size[0], height = recipe.World.Size[1];
+        var patch = Patch.FromSpec(init.Patch, recipe.Channels.Length);
+        var places = (init.Places ?? [new PlaceSpec { X = width / 2, Y = height / 2 }])
+            .Select(p => (p.X, p.Y, Turn: Math.SinCos(p.Angle * Math.PI / 180))).ToArray();
+        return (x, y) =>
+        {
+            double value = 0;
+            foreach (var (placeX, placeY, (sin, cos)) in places)
+            {
+                double dx = Wrap(x - placeX, width), dy = Wrap(y - placeY, height);
+                double px = (dx * cos + dy * sin) * patch.Scale + patch.Width / 2.0 - 0.5;
+                double py = (dy * cos - dx * sin) * patch.Scale + patch.Height / 2.0 - 0.5;
+                value = Math.Max(value, patch.At(channel, px, py));
+            }
+            return value;
+        };
+    }
+
+    private static double Shake(InitSpec init, int channel, int unitX, int unitY) =>
+        init is CreatureInit { Noise: > 0 } c ? 1 + c.Noise * (2 * Noise.Uniform(c.Seed, channel, 7, unitX, unitY) - 1) : 1;
 
     private static int Grain(double[] range, double uniform) =>
         Math.Max(1, (int)Math.Round(Noise.Range(range, uniform)));

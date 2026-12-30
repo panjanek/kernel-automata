@@ -1,0 +1,130 @@
+using System.Diagnostics;
+using System.Globalization;
+using KernelAutomata.Core;
+using KernelAutomata.Core.Analysis;
+using KernelAutomata.Core.Gpu;
+using KernelAutomata.Core.Output;
+using KernelAutomata.Core.Recipes;
+using KernelAutomata.Core.Search;
+
+namespace KernelAutomata.Cli;
+
+/// <summary>ka search: collects different creatures without supervision.</summary>
+public static class SearchCommand
+{
+    public const string Help = $"""
+        ka search [<recipe.json or folder> ...] [options]
+
+          Tries many recipes and keeps creatures that survive alone (see ka isolate) and differ from all others. New
+          recipes are changed copies of the given ones and of creatures found so far, or random. Writes
+          creatures/*.json, sheet.png, archive.csv and experiments.csv after every round; Ctrl+C keeps all of them.
+          Give a creatures folder of an earlier search to continue from there.
+
+          --random A,B        also recipes from nothing with this many channels (default 1,2,3 if no recipe is given)
+          --count N           recipes to try (default 1000)
+          --minutes M         start no new round after this time
+          --change C          largest change of a number (default 0.25, which is about a quarter)
+          --distance D        how different creatures must be; larger keeps fewer (default 1)
+          --trials N          repetitions of the survival test (default 6)
+          --seed N            another seed tries other recipes (default 1)
+          --out DIR           output folder (default runs/search-<time>)
+          {Portrait.Help}
+        {PaletteOption.Help}
+          --force             replace an existing search in the output folder
+        """;
+
+    private const int RoundSize = 96, TileSize = 192;
+
+    public static object Run(Arguments args, CancellationToken cancel)
+    {
+        string[] paths = args.OptionalPositionals();
+        int[]? random = args.Text("random")?.Split(',').Select(t => int.TryParse(t, out int n) && n is >= 1 and <= 8 ? n
+            : throw new UsageException($"--random must be numbers of channels from 1 to 8, got '{t}'")).ToArray();
+        int count = (int)(args.Integer("count", 1) ?? 1000);
+        double? minutes = args.Number("minutes");
+        double change = args.Number("change") ?? 0.25, distance = args.Number("distance") ?? 1, zoom = args.Number("zoom") ?? 128;
+        int trials = (int)(args.Integer("trials", 1) ?? 6);
+        long seed = args.Integer("seed", 0) ?? 1;
+        string? outPath = args.Text("out");
+        var palette = PaletteOption.Read(args);
+        bool force = args.Flag("force");
+        args.RejectUnknown(paths.Length);
+
+        var total = Stopwatch.StartNew();
+        string[] files = [.. paths.SelectMany(RecipesIn)];
+        if (paths.Length > 0 && files.Length == 0) throw new UsageException("there are no recipes in the given folders");
+        var given = files.Select(f => RecipeFile.Load(f)).ToArray();
+        var plan = new SearchPlan(given, random ?? (given.Length == 0 ? [1, 2, 3] : []), seed, change, distance, trials);
+
+        using var gpu = new GpuContext();
+        var folder = RunFolder.Create(outPath, "search", force);
+        var search = new CreatureSearch(new Batch(gpu, OutputFile.Workers), plan);
+        var portraits = new Dictionary<string, Image>();
+        Console.Error.WriteLine($"searching among {count} recipes, {given.Length} given, on {gpu.Name}");
+        folder.WriteSummary(Summary("running"));
+
+        bool finished = given.Length == 0 || search.LearnGiven(cancel);
+        if (finished && given.Length > 0) Report();
+        while (finished && search.Experiments.Count < count && !(total.Elapsed.TotalMinutes >= minutes))
+        {
+            finished = search.Round(Math.Min(RoundSize, count - search.Experiments.Count), cancel);
+            if (finished) Report();
+        }
+        var summary = Summary(finished ? "done" : "interrupted");
+        folder.WriteSummary(summary);
+        return summary;
+
+        object Summary(string outcome) => new
+        {
+            command = "search",
+            ok = true,
+            @out = folder.Root,
+            outcome,
+            experiments = search.Experiments.Count,
+            found = search.Archive.Count(a => !a.Known),
+            known = search.Archive.Count(a => a.Known),
+            kinds = search.Archive.Where(a => !a.Known).GroupBy(a => a.Traits.Kind).OrderBy(g => g.Key).ToDictionary(g => g.Key, g => g.Count()),
+            results = search.Experiments.GroupBy(e => e.Result).OrderByDescending(g => g.Count()).ToDictionary(g => g.Key, g => g.Count()),
+            plan = new { given = paths, random = plan.RandomChannels, seed, change, distance, trials },
+            seconds = Math.Round(total.Elapsed.TotalSeconds, 1),
+            gpu = gpu.Name,
+            driver = gpu.DriverVersion,
+        };
+
+        void Report()
+        {
+            foreach (var creature in search.Archive.Where(a => !portraits.ContainsKey(a.Name)))
+            {
+                portraits[creature.Name] = Portrait.Of(creature.Example, zoom, TileSize, palette);
+                if (creature.Known) continue;
+                Directory.CreateDirectory(folder.PathOf("creatures"));
+                File.WriteAllText(folder.PathOf($"creatures/{creature.Name}.json"), RecipeFile.ToJson(creature.Recipe));
+            }
+            var found = search.Archive.Where(a => !a.Known).OrderBy(a => a.Traits.Kind).ThenBy(a => a.Experiment).ToArray();
+            if (found.Length > 0) Sheet.Compose([.. found.Select(a => (a.Name, portraits[a.Name]))]).Save(folder.PathOf("sheet.png"));
+            WriteArchive(folder.PathOf("archive.csv"), search.Archive);
+            File.WriteAllLines(folder.PathOf("experiments.csv"),
+                ["number,source,from,channels,result", .. search.Experiments.Select(e => $"{e.Number},{e.Source},{Csv.Quote(e.From)},{e.Channels},{e.Result}")]);
+            folder.WriteSummary(Summary("running"));
+            Console.Error.WriteLine($"{search.Experiments.Count} of {count} recipes, {found.Length} creatures found, {total.Elapsed.TotalSeconds:0} s");
+        }
+    }
+
+    private static IEnumerable<string> RecipesIn(string path) =>
+        Directory.Exists(path) ? Directory.GetFiles(path, "*.json", SearchOption.AllDirectories).Order()
+        : File.Exists(path) ? [path] : throw new UsageException($"'{path}' does not exist");
+
+    private static void WriteArchive(string path, IReadOnlyList<FoundCreature> archive)
+    {
+        string N(double v) => v.ToString("G4", CultureInfo.InvariantCulture);
+        File.WriteAllLines(path, ["name,kind,given,from,experiment,channels,speed,straightness,turning,stretch,holes,size,activity,doublings,mix,spread,nearest,nearest_distance",
+            .. archive.Select(a =>
+            {
+                var t = a.Traits;
+                var nearest = archive.Where(b => b != a).OrderBy(b => b.Traits.DistanceTo(t)).FirstOrDefault();
+                return string.Join(',', Csv.Quote(a.Name), t.Kind, a.Known, Csv.Quote(a.From), a.Known ? "" : a.Experiment, a.Recipe.Channels.Length, N(t.Speed), N(t.Straightness), N(t.Turning),
+                    N(t.Stretch), N(t.Holes), N(t.Size), N(t.Activity), N(t.Doublings), string.Join('/', t.Mix.Select(m => m.ToString("0.00", CultureInfo.InvariantCulture))), N(a.Spread),
+                    Csv.Quote(nearest?.Name ?? ""), nearest == null ? "" : N(nearest.Traits.DistanceTo(t)));
+            })]);
+    }
+}

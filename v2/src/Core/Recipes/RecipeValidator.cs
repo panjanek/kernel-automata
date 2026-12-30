@@ -26,6 +26,11 @@ public static partial class RecipeValidator
     public static ValueKind KindOf(Recipe recipe, TermSpec[] terms) =>
         recipe.Kernels[terms[0].Kernel].Angular == 0 ? ValueKind.Scalar : ValueKind.Vector;
 
+    /// <summary>The distance beyond which no kernel sees anything.</summary>
+    public static double ReachOf(Recipe recipe) => recipe.Kernels.Values.Max(ReachOf);
+
+    public static double ReachOf(KernelSpec kernel) => kernel.Rings?.Max(r => r.EffectiveCutoff) ?? kernel.Cutoff!.Value;
+
     private static void ValidateNames(Recipe recipe)
     {
         Require(recipe.Channels.Length is >= 1 and <= 8, "channels", "there must be 1 to 8 channels");
@@ -53,7 +58,6 @@ public static partial class RecipeValidator
     {
         Require(kernel.Rings != null ^ kernel.Profile != null, path, "needs either 'rings' or 'profile'");
         Require(kernel.Angular is >= 0 and <= 8, $"{path}.angular", "must be 0 to 8");
-        double reach;
 
         if (kernel.Rings != null)
         {
@@ -69,16 +73,14 @@ public static partial class RecipeValidator
                 Require(ring.OuterSlope > 0, $"{at}.outerSlope", "must be above 0");
                 Require(ring.Cutoff is null or > 0, $"{at}.cutoff", "must be above 0");
             }
-            reach = kernel.Rings.Max(r => r.EffectiveCutoff);
         }
         else
         {
             Require(kernel.Cutoff is > 0, $"{path}.cutoff", "is required with 'profile' and must be above 0");
             Parse($"{path}.profile", kernel.Profile!, [KernelRadius]);
-            reach = kernel.Cutoff!.Value;
         }
 
-        double limit = world.Size.Min() / 2.0;
+        double reach = ReachOf(kernel), limit = world.Size.Min() / 2.0;
         Require(reach < limit, path, $"reaches {reach:0.#} units, but must stay below half the world ({limit:0.#})");
 
         if (kernel.Skew != null)
@@ -146,6 +148,14 @@ public static partial class RecipeValidator
                 Range("init.density", patches.Density, 0, 1);
                 Range("init.grain", patches.Grain, 1, double.MaxValue);
                 Channels(patches.Channels);
+                break;
+            case CreatureInit creature:
+                var size = creature.Patch.Size;
+                Require(size.Length == 2 && size.All(s => s is > 0 and <= 4096), "init.patch.size", "must be [width, height] in pixels");
+                Require(creature.Patch.Scale > 0, "init.patch.scale", "must be above 0");
+                Require(creature.Noise is >= 0 and <= 1, "init.noise", "must be 0 to 1");
+                Require(creature.Places is not { Length: 0 }, "init.places", "at least one is needed");
+                Patch.FromSpec(creature.Patch, recipe.Channels.Length);
                 break;
             case SpotsInit spots:
                 Require(spots.Spots.Length > 0, "init.spots", "at least one is needed");

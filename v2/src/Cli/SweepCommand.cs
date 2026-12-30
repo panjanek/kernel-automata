@@ -100,12 +100,10 @@ public static class SweepCommand
     private static void WriteTable(string path, Recipe recipe, SweepAxis x, SweepAxis? y, BatchResult?[] results)
     {
         using var csv = new StreamWriter(path);
-        csv.WriteLine($"{Quote(x.Path)},{(y == null ? "" : Quote(y.Path) + ",")}outcome,behaviour,{Metrics.CsvHeader(recipe.Channels)},{Population.CsvHeader}");
+        csv.WriteLine($"{Csv.Quote(x.Path)},{(y == null ? "" : Csv.Quote(y.Path) + ",")}outcome,behaviour,{Metrics.CsvHeader(recipe.Channels)},{Population.CsvHeader}");
         for (int i = 0; i < results.Length; i++)
             if (results[i] is BatchResult r)
-                csv.WriteLine($"{Quote(x.Values[i % x.Values.Length])},{(y == null ? "" : Quote(y.Values[i / x.Values.Length]) + ",")}"
+                csv.WriteLine($"{Csv.Quote(x.Values[i % x.Values.Length])},{(y == null ? "" : Csv.Quote(y.Values[i / x.Values.Length]) + ",")}"
                     + $"{Outcome.Classify(r.Metrics)},{Behaviour.Of(r)},{r.Metrics.ToCsv()},{r.Population.ToCsv()}");
     }
-
-    private static string Quote(string text) => text.IndexOfAny([',', '"']) < 0 ? text : $"\"{text.Replace("\"", "\"\"")}\"";
 }

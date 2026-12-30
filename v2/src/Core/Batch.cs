@@ -4,9 +4,10 @@ using KernelAutomata.Core.Model;
 
 namespace KernelAutomata.Core;
 
-/// <param name="Metrics">At the end, except for the shape of a typical creature, which is taken over the second half of the run.</param>
-/// <param name="Population">What the creatures did during the second half of the run.</param>
-public sealed record BatchResult(SimulationModel Model, float[] State, Metrics Metrics, Population Population);
+/// <param name="Metrics">At the end, except for the shape of a typical creature, which is taken over the time observed.</param>
+/// <param name="Population">What the creatures did during the time observed.</param>
+/// <param name="Tracker">Every creature seen while the world was observed.</param>
+public sealed record BatchResult(SimulationModel Model, float[] State, Metrics Metrics, Population Population, CreatureTracker Tracker);
 
 /// <summary>Runs many different worlds side by side, as many at once as fit on the GPU.</summary>
 public sealed class Batch(GpuContext gpu, int threads)
@@ -22,8 +23,9 @@ public sealed class Batch(GpuContext gpu, int threads)
     /// when it runs alone. Stops early, without the unfinished worlds, when cancelled.
     /// </summary>
     /// <param name="watched">Channels that make up the creatures. Default: all.</param>
+    /// <param name="skip">Share of the run that passes before creatures are observed.</param>
     public IEnumerable<(int Index, BatchResult Result)> Run(
-        IReadOnlyList<SimulationModel> models, long steps, IReadOnlyList<int>? watched = null, CancellationToken cancel = default)
+        IReadOnlyList<SimulationModel> models, long steps, IReadOnlyList<int>? watched = null, CancellationToken cancel = default, double skip = 0.5)
     {
         // worlds can share an engine when their shaders are the same
         var groups = models.Select((Model, Index) => (Model, Index))
@@ -36,14 +38,28 @@ public sealed class Batch(GpuContext gpu, int threads)
             foreach (var chunk in group.Chunk(worlds))
             {
                 if (cancel.IsCancellationRequested) yield break;
-                var results = RunTogether([.. chunk.Select(c => c.Model)], steps, watched, cancel);
+                var results = RunTogether([.. chunk.Select(c => c.Model)], steps, (long)(steps * skip), watched, cancel);
                 for (int i = 0; i < results.Length; i++)
                     yield return (chunk[i].Index, results[i]);
             }
         }
     }
 
-    private BatchResult[] RunTogether(SimulationModel[] models, long steps, IReadOnlyList<int>? watched, CancellationToken cancel)
+    /// <summary>The same for a length of simulated time, which takes a different number of steps when time steps differ. In order.</summary>
+    /// <returns>Null for worlds that were not finished before the cancellation.</returns>
+    public BatchResult?[] RunFor(IReadOnlyList<SimulationModel> models, double time, IReadOnlyList<int>? watched, CancellationToken cancel, double skip)
+    {
+        var results = new BatchResult?[models.Count];
+        foreach (var group in Enumerable.Range(0, models.Count).GroupBy(i => (long)Math.Round(time / models[i].Recipe.World.Dt)))
+        {
+            int[] indices = [.. group];
+            foreach (var (index, result) in Run([.. indices.Select(i => models[i])], group.Key, watched, cancel, skip))
+                results[indices[index]] = result;
+        }
+        return results;
+    }
+
+    private BatchResult[] RunTogether(SimulationModel[] models, long steps, long unobserved, IReadOnlyList<int>? watched, CancellationToken cancel)
     {
         var first = models[0];
         int width = first.Width, height = first.Height, channels = first.Structure.Channels;
@@ -57,8 +73,8 @@ public sealed class Batch(GpuContext gpu, int threads)
         var limit = new ParallelOptions { MaxDegreeOfParallelism = threads };
         var samples = new Queue<Task>();
         var latest = Task.CompletedTask;
-        while (step < steps / 2 && !cancel.IsCancellationRequested)
-            Advance(Math.Min(Math.Max(every, StepsPerLook), steps / 2 - step));
+        while (step < unobserved && !cancel.IsCancellationRequested)
+            Advance(Math.Min(Math.Max(every, StepsPerLook), unobserved - step));
         while (step < steps - 1)
         {
             if (cancel.IsCancellationRequested) return [];
@@ -81,7 +97,7 @@ public sealed class Batch(GpuContext gpu, int threads)
                 var shape = Shape.OverTime(shapes[w]);
                 last = last with { Area = shape.Area, Elongation = shape.Elongation, Stretch = shape.Stretch, Holes = shape.Holes, Meshes = shape.Meshes };
             }
-            results[w] = new BatchResult(models[w], after[w], last, Population.Of(trackers[w], dt));
+            results[w] = new BatchResult(models[w], after[w], last, Population.Of(trackers[w], dt), trackers[w]);
         });
         return results;
 

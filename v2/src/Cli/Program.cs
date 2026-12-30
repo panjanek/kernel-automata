@@ -15,6 +15,10 @@ const string Help = $"""
 
     {SweepCommand.Help}
 
+    {IsolateCommand.Help}
+
+    {SearchCommand.Help}
+
     {RenderCommand.Help}
 
     {SheetCommand.Help}
@@ -51,11 +55,13 @@ try
     {
         "run" => RunCommand.Run(new Arguments(args[1..], "force"), cancel.Token),
         "sweep" => SweepCommand.Run(new Arguments(args[1..], "force"), cancel.Token),
+        "isolate" => IsolateCommand.Run(new Arguments(args[1..], "force"), cancel.Token),
+        "search" => SearchCommand.Run(new Arguments(args[1..], "force"), cancel.Token),
         "render" => RenderCommand.Run(new Arguments(args[1..], "force"), cancel.Token),
         "sheet" => SheetCommand.Run(new Arguments(args[1..], "force")),
         "bench" => BenchCommand.Run(new Arguments(args[1..])),
         "selftest" => SelfTestCommand.Run(new Arguments(args[1..])),
-        _ => throw new UsageException($"unknown command '{args[0]}'; use run, sweep, render, sheet, bench, selftest or help"),
+        _ => throw new UsageException($"unknown command '{args[0]}'; use run, sweep, isolate, search, render, sheet, bench, selftest or help"),
     };
     Print(summary);
     return Success;
@@ -64,6 +70,11 @@ catch (RunFailedException e)
 {
     Console.Error.WriteLine($"error: {e.Message}");
     Print(e.Summary);
+    return Failure;
+}
+catch (OperationCanceledException)
+{
+    Print(new { command = args[0], ok = false, error = "interrupted" });
     return Failure;
 }
 catch (Exception e) when (e is UsageException or RecipeException or GpuException or IOException or UnauthorizedAccessException)

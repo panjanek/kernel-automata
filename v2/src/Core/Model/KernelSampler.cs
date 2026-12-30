@@ -17,7 +17,7 @@ public static class KernelSampler
     /// </summary>
     public static SampledKernel Sample(KernelSpec kernel, double scale)
     {
-        double reach = kernel.Rings?.Max(r => r.EffectiveCutoff) ?? kernel.Cutoff!.Value;
+        double reach = RecipeValidator.ReachOf(kernel);
         int radius = (int)Math.Ceiling(reach * scale);
         int side = 2 * radius + 1;
         var radial = kernel.Rings != null ? SampleRings(kernel.Rings, scale, radius) : SampleProfile(kernel, scale, radius);

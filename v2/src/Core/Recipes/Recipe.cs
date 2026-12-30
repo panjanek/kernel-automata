@@ -101,6 +101,7 @@ public sealed class TermSpec
 [JsonDerivedType(typeof(NoiseInit), "noise")]
 [JsonDerivedType(typeof(PatchesInit), "patches")]
 [JsonDerivedType(typeof(SpotsInit), "spots")]
+[JsonDerivedType(typeof(CreatureInit), "creature")]
 public abstract class InitSpec
 {
     public long Seed { get; set; } = 1;
@@ -137,6 +138,41 @@ public sealed class PatchesInit : InitSpec
 public sealed class SpotsInit : InitSpec
 {
     [JsonRequired] public SpotSpec[] Spots { get; set; } = [];
+}
+
+/// <summary>Copies of one creature that was cut out of an earlier run, in an otherwise empty world.</summary>
+public sealed class CreatureInit : InitSpec
+{
+    [JsonRequired] public PatchSpec Patch { get; set; } = new();
+
+    /// <summary>Default: one copy in the middle.</summary>
+    public PlaceSpec[]? Places { get; set; }
+
+    /// <summary>Every value is changed by a random share of up to this much, to test how robust a creature is.</summary>
+    public double Noise { get; set; }
+}
+
+/// <summary>A saved piece of a state, see <see cref="Recipes.Patch"/>.</summary>
+public sealed class PatchSpec
+{
+    /// <summary>Width and height in pixels.</summary>
+    [JsonRequired] public int[] Size { get; set; } = [];
+
+    /// <summary>Pixels per world unit.</summary>
+    public double Scale { get; set; } = 1;
+
+    /// <summary>Base64 of deflated bytes, one per value, in the order channel, y, x.</summary>
+    [JsonRequired] public string Data { get; set; } = "";
+}
+
+public sealed class PlaceSpec
+{
+    [JsonRequired] public double X { get; set; }
+
+    [JsonRequired] public double Y { get; set; }
+
+    /// <summary>Degrees, clockwise in the picture.</summary>
+    public double Angle { get; set; }
 }
 
 public sealed class SpotSpec

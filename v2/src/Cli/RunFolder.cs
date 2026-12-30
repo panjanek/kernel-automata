@@ -52,9 +52,9 @@ public sealed class RunFolder
     // only what a run creates; anything else in the folder belongs to the user
     private void RemovePreviousRun()
     {
-        foreach (string name in new[] { Marker, "recipe.json", "metrics.csv", "creatures.csv", "tracks.csv", "sweep.csv", "sheet.png" })
+        foreach (string name in new[] { Marker, "recipe.json", "metrics.csv", "creatures.csv", "tracks.csv", "sweep.csv", "creature.json", "archive.csv", "experiments.csv", "sheet.png" })
             File.Delete(PathOf(name));
-        foreach (var (folder, extension) in new[] { ("frames", "png"), ("states", "npz") })
+        foreach (var (folder, extension) in new[] { ("frames", "png"), ("states", "npz"), ("creatures", "json") })
         {
             if (!Directory.Exists(PathOf(folder))) continue;
             foreach (string file in Directory.GetFiles(PathOf(folder), "*." + extension))

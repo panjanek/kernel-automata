@@ -41,13 +41,24 @@ public sealed class Creature(int id, Birth bornBy, int? parent)
     /// <summary>Motion over the last sightings, or over the whole life.</summary>
     public Motion MotionOf(double dt, bool wholeLife = false)
     {
-        int first = wholeLife ? 0 : Math.Max(0, Sightings.Count - MotionSightings);
         if (Last.Spans) return default;
+        return MotionBetween(wholeLife ? 0 : Math.Max(0, Sightings.Count - MotionSightings), Sightings.Count, dt);
+    }
+
+    /// <summary>Motion in every stretch of the usual length, from the given sighting on.</summary>
+    public IEnumerable<Motion> Motions(double dt, int from)
+    {
+        for (int end = from + MotionSightings; end <= Sightings.Count; end += MotionSightings - 1)
+            yield return MotionBetween(end - MotionSightings, end, dt);
+    }
+
+    private Motion MotionBetween(int first, int end, double dt)
+    {
 
         double time = 0, path = 0, driftX = 0, driftY = 0, cos = 0, sin = 0, turningTime = 0;
         int turns = 0;
         (double X, double Y, double Middle)? before = null;
-        for (int i = first + 1; i < Sightings.Count; i++)
+        for (int i = first + 1; i < end; i++)
         {
             Sighting a = Sightings[i - 1], b = Sightings[i];
             if (a.Spans || b.Spans || b.Jumped)

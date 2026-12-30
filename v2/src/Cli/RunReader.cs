@@ -30,6 +30,10 @@ public sealed class RunReader
 
     public string Outcome => (string?)summary["outcome"] ?? "unknown";
 
+    public string RecipePath => Path.Combine(Folder, "recipe.json");
+
+    public string[]? Watch => summary["watch"] is JsonArray names ? [.. names.Select(n => (string)n!)] : null;
+
     /// <summary>Pixels per world unit.</summary>
     public double Scale => (double?)summary["scale"] ?? 1;
 
