@@ -92,16 +92,17 @@ public static class InitialState
     private static Func<double, double, double> Creatures(Recipe recipe, CreatureInit init, int channel)
     {
         int width = recipe.World.Size[0], height = recipe.World.Size[1];
-        var patch = Patch.FromSpec(init.Patch, recipe.Channels.Length);
+        var patches = (init.Patches ?? []).ToDictionary(p => p.Key, p => Patch.FromSpec(p.Value, recipe.Channels.Length));
+        var first = Patch.FromSpec(init.Patch, recipe.Channels.Length);
         var places = (init.Places ?? [new PlaceSpec { X = width / 2, Y = height / 2 }])
-            .Select(p => (p.X, p.Y, Turn: Math.SinCos(p.Angle * Math.PI / 180))).ToArray();
+            .Select(p => (p.X, p.Y, Turn: Math.SinCos(p.Angle * Math.PI / 180), Side: p.Mirror ? -1 : 1, Patch: p.Creature == null ? first : patches[p.Creature])).ToArray();
         return (x, y) =>
         {
             double value = 0;
-            foreach (var (placeX, placeY, (sin, cos)) in places)
+            foreach (var (placeX, placeY, (sin, cos), side, patch) in places)
             {
                 double dx = Wrap(x - placeX, width), dy = Wrap(y - placeY, height);
-                double px = (dx * cos + dy * sin) * patch.Scale + patch.Width / 2.0 - 0.5;
+                double px = side * (dx * cos + dy * sin) * patch.Scale + patch.Width / 2.0 - 0.5;
                 double py = (dy * cos - dx * sin) * patch.Scale + patch.Height / 2.0 - 0.5;
                 value = Math.Max(value, patch.At(channel, px, py));
             }

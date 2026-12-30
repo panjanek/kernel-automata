@@ -140,10 +140,13 @@ public sealed class SpotsInit : InitSpec
     [JsonRequired] public SpotSpec[] Spots { get; set; } = [];
 }
 
-/// <summary>Copies of one creature that was cut out of an earlier run, in an otherwise empty world.</summary>
+/// <summary>Copies of creatures that were cut out of earlier runs, in an otherwise empty world.</summary>
 public sealed class CreatureInit : InitSpec
 {
     [JsonRequired] public PatchSpec Patch { get; set; } = new();
+
+    /// <summary>Further creatures that live by the same recipe, by name; places refer to them.</summary>
+    public Dictionary<string, PatchSpec>? Patches { get; set; }
 
     /// <summary>Default: one copy in the middle.</summary>
     public PlaceSpec[]? Places { get; set; }
@@ -173,6 +176,12 @@ public sealed class PlaceSpec
 
     /// <summary>Degrees, clockwise in the picture.</summary>
     public double Angle { get; set; }
+
+    /// <summary>Left and right are exchanged before it is turned.</summary>
+    public bool Mirror { get; set; }
+
+    /// <summary>Which of <see cref="CreatureInit.Patches"/>; default is <see cref="CreatureInit.Patch"/>.</summary>
+    public string? Creature { get; set; }
 }
 
 public sealed class SpotSpec

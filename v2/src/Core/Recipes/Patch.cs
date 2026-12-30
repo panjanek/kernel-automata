@@ -15,7 +15,7 @@ public sealed record Patch(int Channels, int Width, int Height, double Scale, fl
         return new PatchSpec { Size = [Width, Height], Scale = Scale, Data = Convert.ToBase64String(packed.ToArray()) };
     }
 
-    public static Patch FromSpec(PatchSpec spec, int channels)
+    public static Patch FromSpec(PatchSpec spec, int channels, string path = "init.patch")
     {
         int length = channels * spec.Size[0] * spec.Size[1];
         var bytes = new byte[length];
@@ -27,7 +27,7 @@ public sealed record Patch(int Channels, int Width, int Height, double Scale, fl
         }
         catch (Exception e) when (e is FormatException or InvalidDataException or EndOfStreamException)
         {
-            throw new RecipeException("init.patch.data", $"does not hold {channels} channels of {spec.Size[0]} x {spec.Size[1]} values");
+            throw new RecipeException(path + ".data", $"does not hold {channels} channels of {spec.Size[0]} x {spec.Size[1]} values");
         }
         return new Patch(channels, spec.Size[0], spec.Size[1], spec.Scale, Array.ConvertAll(bytes, b => b / 255f));
     }

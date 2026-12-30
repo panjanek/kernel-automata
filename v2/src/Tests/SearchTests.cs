@@ -52,6 +52,39 @@ public class SearchTests
     }
 
     [Test]
+    public void MirroredCopyIsTheMirrorImage()
+    {
+        var recipe = SurvivalTest.Alone(Minimal(), Comma())!;
+        int size = recipe.World.Size[0], rows = 2 * size;
+        var plain = StartOf(recipe);
+        ((CreatureInit)recipe.Init).Places = [new PlaceSpec { X = size / 2, Y = size / 2, Mirror = true }];
+        var mirrored = StartOf(RecipeFile.Parse(RecipeFile.ToJson(recipe)));
+        Assert.That(mirrored, Is.Not.EqualTo(plain));
+        for (int y = 0; y < rows; y++)
+            for (int x = 0; x < size; x++)
+                Assert.That(mirrored[y * size + x], Is.EqualTo(plain[y * size + size - 1 - x]).Within(1e-6));
+    }
+
+    [Test]
+    public void DifferentCreaturesShareAWorld()
+    {
+        var recipe = SurvivalTest.Alone(Minimal(), Comma())!;
+        var init = (CreatureInit)recipe.Init;
+        init.Patches = new() { ["dot"] = new Patch(2, 2, 2, 1, [1, 1, 1, 1, 0, 0, 0, 0]).ToSpec() };
+        init.Places = [new PlaceSpec { X = 20, Y = 20, Creature = "dot" }, new PlaceSpec { X = 90, Y = 60 }];
+        var state = StartOf(RecipeFile.Parse(RecipeFile.ToJson(recipe)));
+        int size = recipe.World.Size[0];
+        Assert.That(new[] { state[19 * size + 19], state[20 * size + 20], state[20 * size + 21] }, Is.EqualTo(new[] { 1f, 1f, 0f }));
+        Assert.That(state.Sum(), Is.EqualTo(4 + Comma().Values.Sum()).Within(0.01));
+
+        init.Places[0].Creature = "cat";
+        Assert.That(() => RecipeFile.Parse(RecipeFile.ToJson(recipe)), Throws.TypeOf<RecipeException>().With.Message.Contains("cat"));
+        init.Places[0].Creature = "dot";
+        init.Patches["dot"].Data = "nonsense";
+        Assert.That(() => RecipeFile.Parse(RecipeFile.ToJson(recipe)), Throws.TypeOf<RecipeException>().With.Message.Contains("init.patches.dot"));
+    }
+
+    [Test]
     public void CreatureKeepsItsSizeAtOtherScalesAndWhenDisturbed()
     {
         var recipe = SurvivalTest.Alone(Minimal(), Comma(), angle: 30, noise: 0.3, seed: 5)!;

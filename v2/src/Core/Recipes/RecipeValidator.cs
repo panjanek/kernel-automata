@@ -150,12 +150,16 @@ public static partial class RecipeValidator
                 Channels(patches.Channels);
                 break;
             case CreatureInit creature:
-                var size = creature.Patch.Size;
-                Require(size.Length == 2 && size.All(s => s is > 0 and <= 4096), "init.patch.size", "must be [width, height] in pixels");
-                Require(creature.Patch.Scale > 0, "init.patch.scale", "must be above 0");
+                foreach (var (path, patch) in (creature.Patches ?? []).Select(p => ($"init.patches.{p.Key}", p.Value)).Prepend(("init.patch", creature.Patch)))
+                {
+                    Require(patch.Size.Length == 2 && patch.Size.All(s => s is > 0 and <= 4096), path + ".size", "must be [width, height] in pixels");
+                    Require(patch.Scale > 0, path + ".scale", "must be above 0");
+                    Patch.FromSpec(patch, recipe.Channels.Length, path);
+                }
                 Require(creature.Noise is >= 0 and <= 1, "init.noise", "must be 0 to 1");
                 Require(creature.Places is not { Length: 0 }, "init.places", "at least one is needed");
-                Patch.FromSpec(creature.Patch, recipe.Channels.Length);
+                foreach (var (place, i) in (creature.Places ?? []).Select((p, i) => (p, i)))
+                    Require(place.Creature == null || creature.Patches?.ContainsKey(place.Creature) == true, $"init.places.{i}.creature", $"'{place.Creature}' is not one of init.patches");
                 break;
             case SpotsInit spots:
                 Require(spots.Spots.Length > 0, "init.spots", "at least one is needed");
