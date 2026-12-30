@@ -2,10 +2,13 @@ using System.IO.Compression;
 
 namespace KernelAutomata.Core.Recipes;
 
-/// <summary>A small piece of a state, usually holding one creature. Values as [channel][y][x].</summary>
+/// <summary>A small piece of a state, usually holding one creature. Values as [channel][z][y][x].</summary>
 /// <param name="Scale">Pixels per world unit.</param>
 public sealed record Patch(int Channels, int Width, int Height, double Scale, float[] Values)
 {
+    /// <summary>In pixels; 1 for flat worlds.</summary>
+    public int Depth { get; init; } = 1;
+
     /// <summary>The species it consists of, the most frequent one first; null without species.</summary>
     public string[]? Species { get; init; }
 
@@ -20,7 +23,7 @@ public sealed record Patch(int Channels, int Width, int Height, double Scale, fl
         float full = (float)(peak ?? 1);
         return new PatchSpec
         {
-            Size = [Width, Height], Scale = Scale, Peak = peak, Data = Pack(Array.ConvertAll(Values, v => (byte)(Math.Clamp(v / full, 0, 1) * 255 + 0.5f))),
+            Size = Depth == 1 ? [Width, Height] : [Width, Height, Depth], Scale = Scale, Peak = peak, Data = Pack(Array.ConvertAll(Values, v => (byte)(Math.Clamp(v / full, 0, 1) * 255 + 0.5f))),
             Species = Species, Kinds = Kinds == null ? null : Pack(Kinds),
         };
     }
@@ -56,24 +59,35 @@ public sealed record Patch(int Channels, int Width, int Height, double Scale, fl
 
     public static Patch FromSpec(PatchSpec spec, int channels, string path = "init.patch")
     {
-        int cells = spec.Size[0] * spec.Size[1];
+        int cells = spec.Size.Aggregate((a, b) => a * b);
+        string size = string.Join(" x ", spec.Size);
         var bytes = Unpack(spec.Data, channels * cells)
-            ?? throw new RecipeException(path + ".data", $"does not hold {channels} channels of {spec.Size[0]} x {spec.Size[1]} values");
+            ?? throw new RecipeException(path + ".data", $"does not hold {channels} channels of {size} values");
         byte[]? kinds = spec.Kinds == null ? null : Unpack(spec.Kinds, cells) is { } k && k.Max() < spec.Species?.Length ? k
-            : throw new RecipeException(path + ".kinds", $"does not hold {spec.Size[0]} x {spec.Size[1]} positions in 'species'");
+            : throw new RecipeException(path + ".kinds", $"does not hold {size} positions in 'species'");
         float full = (float)(spec.Peak ?? 1);
-        return new Patch(channels, spec.Size[0], spec.Size[1], spec.Scale, Array.ConvertAll(bytes, b => b / 255f * full)) { Species = spec.Species, Kinds = kinds };
+        return new Patch(channels, spec.Size[0], spec.Size[1], spec.Scale, Array.ConvertAll(bytes, b => b / 255f * full))
+        {
+            Depth = spec.Size.Length == 3 ? spec.Size[2] : 1, Species = spec.Species, Kinds = kinds,
+        };
     }
 
     /// <summary>The value at a place in pixels, between pixel centres by linear interpolation; 0 outside.</summary>
-    public double At(int channel, double x, double y)
+    /// <param name="z">Ignored in a flat patch.</param>
+    public double At(int channel, double x, double y, double z = 0)
     {
         int left = (int)Math.Floor(x), top = (int)Math.Floor(y);
         double fx = x - left, fy = y - top;
-        return (1 - fy) * ((1 - fx) * Pixel(left, top) + fx * Pixel(left + 1, top))
-            + fy * ((1 - fx) * Pixel(left, top + 1) + fx * Pixel(left + 1, top + 1));
+        if (Depth == 1) return Layer(0);
+        int front = (int)Math.Floor(z);
+        double fz = z - front;
+        return (1 - fz) * Layer(front) + fz * Layer(front + 1);
 
-        double Pixel(int px, int py) =>
-            px < 0 || py < 0 || px >= Width || py >= Height ? 0 : Values[(channel * Height + py) * Width + px];
+        double Layer(int pz) => pz < 0 || pz >= Depth ? 0
+            : (1 - fy) * ((1 - fx) * Pixel(left, top, pz) + fx * Pixel(left + 1, top, pz))
+            + fy * ((1 - fx) * Pixel(left, top + 1, pz) + fx * Pixel(left + 1, top + 1, pz));
+
+        double Pixel(int px, int py, int pz) =>
+            px < 0 || py < 0 || px >= Width || py >= Height ? 0 : Values[((channel * Depth + pz) * Height + py) * Width + px];
     }
 }

@@ -72,25 +72,35 @@ public sealed class SurvivalTest(Batch batch, int trials = 6)
     /// <summary>Share by which every value is changed at the start of a repetition, except the first.</summary>
     public const double Disturbance = 0.3;
 
-    private const int SmallestWorld = 256, LargestWorld = 1024;
+    private const int SmallestWorld = 256, LargestWorld = 1024, SmallestVolume = 64, LargestVolume = 256;
     private const double AngleStep = 67; // no multiple of a right angle, so the pixel grid is met differently every time
 
     /// <summary>A recipe that starts with one copy of the creature in the middle of an empty world.</summary>
     /// <returns>Null when the creature or its kernels need too large a world.</returns>
     public static Recipe? Alone(Recipe recipe, Patch patch, double angle = 0, double noise = 0, long seed = 1)
     {
-        double extent = Math.Max(patch.Width, patch.Height) / patch.Scale, reach = RecipeValidator.ReachOf(recipe);
-        int size = SmallestWorld;
-        while (size < 2 * extent || size <= 2 * reach) size *= 2;
-        if (size > LargestWorld) return null;
+        double extent = Math.Max(Math.Max(patch.Width, patch.Height), patch.Depth) / patch.Scale, reach = RecipeValidator.ReachOf(recipe);
+        bool volume = recipe.World.IsVolume;
+        int size = volume ? SmallestVolume : SmallestWorld;
+        // it must not see itself around the world; volumes keep less distance, because twice the size takes ten times as long
+        while (size <= 2 * reach || (volume ? size < 1.25 * extent || size < extent - 2 * Cutout.Margin + reach : size < 2 * extent)) size *= 2;
+        if (size > (volume ? LargestVolume : LargestWorld)) return null;
         var copy = RecipeFile.Copy(recipe);
-        copy.World.Size = [size, size];
+        copy.World.Size = volume ? [size, size, size] : [size, size];
         copy.Init = new CreatureInit
         {
             Seed = seed, Noise = noise, Patch = patch.ToSpec(),
-            Places = [new PlaceSpec { X = size / 2, Y = size / 2, Angle = angle }],
+            Places = [new PlaceSpec { X = size / 2, Y = size / 2, Z = volume ? size / 2 : 0, Angle = angle, Axis = volume && angle != 0 ? AxisFor(seed) : null }],
         };
         return copy;
+    }
+
+    /// <summary>Directions spread evenly over the sphere.</summary>
+    private static double[] AxisFor(long number)
+    {
+        double z = 1 - 2 * (0.618034 * number % 1), radius = Math.Sqrt(1 - z * z);
+        var (sin, cos) = Math.SinCos(2.399963 * number);
+        return [.. new[] { radius * cos, radius * sin, z }.Select(v => Math.Round(v, 4))];
     }
 
     /// <summary>First step: alone for a while. What comes out is cut out again, so remains of the old surroundings are gone.</summary>

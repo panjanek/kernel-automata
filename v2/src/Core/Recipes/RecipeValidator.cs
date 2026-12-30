@@ -196,10 +196,12 @@ public static partial class RecipeValidator
                 Channels(patches.Channels);
                 break;
             case CreatureInit creature:
-                Require(!recipe.World.IsVolume, "init.type", "'creature' works only in flat worlds so far");
                 foreach (var (path, patch) in (creature.Patches ?? []).Select(p => ($"init.patches.{p.Key}", p.Value)).Prepend(("init.patch", creature.Patch)))
                 {
-                    Require(patch.Size.Length == 2 && patch.Size.All(s => s is > 0 and <= 4096), path + ".size", "must be [width, height] in pixels");
+                    if (recipe.World.IsVolume)
+                        Require(patch.Size.Length == 3 && patch.Size.All(s => s is > 1 and <= 512), path + ".size", "must be [width, height, depth] in pixels in a world with three dimensions");
+                    else
+                        Require(patch.Size.Length == 2 && patch.Size.All(s => s is > 0 and <= 4096), path + ".size", "must be [width, height] in pixels");
                     Require(patch.Scale > 0, path + ".scale", "must be above 0");
                     Require(patch.Peak is null or > 0, path + ".peak", "must be above 0");
                     Require(patch.Species is not { Length: 0 }, path + ".species", "at least one is needed");
@@ -212,6 +214,8 @@ public static partial class RecipeValidator
                 {
                     Require(place.Creature == null || creature.Patches?.ContainsKey(place.Creature) == true, $"init.places.{i}.creature", $"'{place.Creature}' is not one of init.patches");
                     if (place.Species != null) Species($"init.places.{i}.species", place.Species);
+                    Require(place.Axis == null && place.Z == 0 || recipe.World.IsVolume, $"init.places.{i}", "'z' and 'axis' need a world with three dimensions");
+                    Require(place.Axis == null || place.Axis.Length == 3 && place.Axis.All(double.IsFinite) && place.Axis.Any(a => a != 0), $"init.places.{i}.axis", "must be a direction [x, y, z]");
                 }
                 break;
             case SpotsInit spots:

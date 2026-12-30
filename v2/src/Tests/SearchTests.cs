@@ -122,7 +122,7 @@ public class SearchTests
         state[60 * Size + Size - 8] = 0.05f;
         var map = BlobFinder.Find(Metrics.Matter(state, 1, Size * Size), 0, new Grid(Size, Size), 1);
         int left = Enumerable.Range(0, 2).MinBy(i => Math.Abs(Math.IEEERemainder(map.Blobs[i].X - 2, Size)));
-        var patch = Cutout.Take(state, 1, Size, Size, 1, map, left)!;
+        var patch = Cutout.Take(state, 1, new Grid(Size, Size), 1, map, left)!;
         Assert.That(patch.Values.Sum(), Is.EqualTo(map.Blobs[left].Area + 0.05).Within(1e-3));
         Assert.That((patch.Width % 2, patch.Height % 2), Is.EqualTo((0, 0)));
     }
@@ -133,7 +133,7 @@ public class SearchTests
         var band = new float[Size * Size];
         Array.Fill(band, 1, 40 * Size, 5 * Size);
         var map = BlobFinder.Find(Metrics.Matter(band, 1, Size * Size), 0, new Grid(Size, Size), 1);
-        Assert.That(Cutout.Take(band, 1, Size, Size, 1, map, 0), Is.Null);
+        Assert.That(Cutout.Take(band, 1, new Grid(Size, Size), 1, map, 0), Is.Null);
     }
 
     private static float[] Draw(IEnumerable<(double X, double Y, double Radius)> discs)

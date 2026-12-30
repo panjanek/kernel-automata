@@ -7,7 +7,7 @@ namespace KernelAutomata.Core.Search;
 /// What a creature looks like and does. Nothing here changes when a recipe is merely enlarged, so a bigger copy of a
 /// known creature is not a new one.
 /// </summary>
-/// <param name="Speed">Body lengths (the root of the area) per unit of time.</param>
+/// <param name="Speed">Body lengths (the root of the area, in a volume the cube root of the volume) per unit of time.</param>
 /// <param name="Straightness">Distance covered / length of the path, over 20 units of time.</param>
 /// <param name="Turning">Degrees per unit of time without the direction, because the mirror image is not a new creature.</param>
 /// <param name="Stretch">See <see cref="Blob"/>.</param>
@@ -31,7 +31,7 @@ public sealed record Traits(
         var creatures = result.Tracker.Creatures.Where(c => c.Established && c.Sightings[0].Step * dt <= colony.Until).ToArray();
         var moments = creatures.SelectMany(c => c.Sightings).Where(s => s.Step * dt <= colony.Until && (early || s.Step * dt >= skip)).ToArray();
         var motions = creatures.SelectMany(c => c.Motions(dt, early ? 0 : c.Sightings.TakeWhile(s => s.Step * dt < skip).Count())).ToArray();
-        double length = Math.Sqrt(Median(moments.Select(s => s.Area)));
+        double size = Median(moments.Select(s => s.Area)), length = recipe.World.IsVolume ? Math.Cbrt(size) : Math.Sqrt(size);
         double speed = Median(motions.Select(m => m.Speed)), mass = result.Metrics.ChannelMass.Sum();
         return new Traits(
             speed / length,

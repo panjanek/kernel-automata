@@ -43,7 +43,7 @@ public static class Candidates
     }
 
     /// <summary>The creature nearest to a place in world units.</summary>
-    public static Patch? At(SimulationModel model, float[] state, IReadOnlyList<int>? watched, double x, double y)
+    public static Patch? At(SimulationModel model, float[] state, IReadOnlyList<int>? watched, double x, double y, double z = 0)
     {
         int channels = model.Structure.Channels;
         var map = BlobFinder.Find(Metrics.Matter(state, channels, model.Grid.Cells, watched), 0, model.Grid, model.Scale);
@@ -51,7 +51,8 @@ public static class Candidates
         int nearest = Enumerable.Range(0, map.Blobs.Count).MinBy(i =>
         {
             double dx = Math.IEEERemainder(map.Blobs[i].X - x * model.Scale, model.Width), dy = Math.IEEERemainder(map.Blobs[i].Y - y * model.Scale, model.Height);
-            return dx * dx + dy * dy;
+            double dz = Math.IEEERemainder(map.Blobs[i].Z - z * model.Scale, model.Grid.Depth);
+            return dx * dx + dy * dy + dz * dz;
         });
         return Cutout.Take(model, state, map, nearest);
     }

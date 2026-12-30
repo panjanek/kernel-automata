@@ -197,7 +197,7 @@ public sealed class CreatureInit : InitSpec
 /// <summary>A saved piece of a state, see <see cref="Recipes.Patch"/>.</summary>
 public sealed class PatchSpec
 {
-    /// <summary>Width and height in pixels.</summary>
+    /// <summary>Width and height in pixels, and depth in a volume.</summary>
     [JsonRequired] public int[] Size { get; set; } = [];
 
     /// <summary>Pixels per world unit.</summary>
@@ -206,7 +206,7 @@ public sealed class PatchSpec
     /// <summary>The value that is stored as 255. Default: 1.</summary>
     public double? Peak { get; set; }
 
-    /// <summary>Base64 of deflated bytes, one per value, in the order channel, y, x.</summary>
+    /// <summary>Base64 of deflated bytes, one per value, in the order channel, z, y, x.</summary>
     [JsonRequired] public string Data { get; set; } = "";
 
     /// <summary>The species it consists of, the most frequent one first.</summary>
@@ -222,8 +222,14 @@ public sealed class PlaceSpec
 
     [JsonRequired] public double Y { get; set; }
 
-    /// <summary>Degrees, clockwise in the picture.</summary>
+    /// <summary>Only for worlds with three dimensions.</summary>
+    public double Z { get; set; }
+
+    /// <summary>Degrees, clockwise in the picture. In a volume clockwise for someone who looks along the axis.</summary>
     public double Angle { get; set; }
+
+    /// <summary>Direction [x, y, z] of the axis it is turned around, of any length. Only in volumes; default: [0, 0, 1].</summary>
+    public double[]? Axis { get; set; }
 
     /// <summary>Left and right are exchanged before it is turned.</summary>
     public bool Mirror { get; set; }

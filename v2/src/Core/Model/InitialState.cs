@@ -27,7 +27,7 @@ public static class InitialState
                 {
                     int unitX = Unit(x, worldWidth);
                     state[offset + row * width + x] = (float)Math.Min(most, value?.Invoke(unitX, unitY, unitZ)
-                        ?? creatures!((x + 0.5) / scale, (y + 0.5) / scale) * Shake(recipe.Init, c, unitX, unitY));
+                        ?? creatures!((x + 0.5) / scale, (y + 0.5) / scale, (row / height + 0.5) / scale) * Shake(recipe, c, unitX, unitY, unitZ));
                 }
             });
         }
@@ -76,7 +76,7 @@ public static class InitialState
                     (nearest, species) = (outside, place.Species);
                     if (recipe.Init is CreatureInit creature && creature.Places?[p].Species == null && creatures![p] is { Kinds: { } kinds } patch)
                     {
-                        var (x1, y1) = InPatch(creature.Places?[p] ?? new PlaceSpec(), patch, dx, dy);
+                        var (x1, y1, _) = InPatch(creature.Places?[p] ?? new PlaceSpec(), patch, dx, dy, 0);
                         int column = (int)Math.Clamp(Math.Round(x1), 0, patch.Width - 1), row = (int)Math.Clamp(Math.Round(y1), 0, patch.Height - 1);
                         species = Of(patch.Species![kinds[row * patch.Width + column]], 0);
                     }
@@ -101,7 +101,7 @@ public static class InitialState
     }
 
     private static PlaceSpec[] PlacesOf(Recipe recipe, CreatureInit init) =>
-        init.Places ?? [new PlaceSpec { X = recipe.World.Size[0] / 2, Y = recipe.World.Size[1] / 2 }];
+        init.Places ?? [new PlaceSpec { X = recipe.World.Size[0] / 2, Y = recipe.World.Size[1] / 2, Z = DepthOf(recipe) / 2 }];
 
     private static Func<int, int, int, double> Sampler(Recipe recipe, int channel)
     {
@@ -154,17 +154,17 @@ public static class InitialState
     }
 
     /// <summary>The value at any point of the world, because a rotated or enlarged creature does not fit its old grid.</summary>
-    private static Func<double, double, double> Creatures(Recipe recipe, CreatureInit init, int channel)
+    private static Func<double, double, double, double> Creatures(Recipe recipe, CreatureInit init, int channel)
     {
-        int width = recipe.World.Size[0], height = recipe.World.Size[1];
+        int width = recipe.World.Size[0], height = recipe.World.Size[1], depth = DepthOf(recipe);
         var places = PlacesOf(recipe, init).Zip(PatchesOf(recipe, init)).ToArray();
-        return (x, y) =>
+        return (x, y, z) =>
         {
             double value = 0;
             foreach (var (place, patch) in places)
             {
-                var (px, py) = InPatch(place, patch, Wrap(x - place.X, width), Wrap(y - place.Y, height));
-                value = Math.Max(value, patch.At(channel, px, py));
+                var (px, py, pz) = InPatch(place, patch, Wrap(x - place.X, width), Wrap(y - place.Y, height), Wrap(z - place.Z, depth));
+                value = Math.Max(value, patch.At(channel, px, py, pz));
             }
             return value;
         };
@@ -179,14 +179,25 @@ public static class InitialState
     }
 
     /// <summary>Where a point near a place lies in the picture of the creature, in pixels.</summary>
-    private static (double X, double Y) InPatch(PlaceSpec place, Patch patch, double dx, double dy)
+    private static (double X, double Y, double Z) InPatch(PlaceSpec place, Patch patch, double dx, double dy, double dz)
     {
         var (sin, cos) = Math.SinCos(place.Angle * Math.PI / 180);
-        return ((place.Mirror ? -1 : 1) * (dx * cos + dy * sin) * patch.Scale + patch.Width / 2.0 - 0.5, (dy * cos - dx * sin) * patch.Scale + patch.Height / 2.0 - 0.5);
+        var (x, y, z) = (dx * cos + dy * sin, dy * cos - dx * sin, dz);
+        if (place.Axis is { } axis)
+        {
+            // Rodrigues' formula, backwards from the world into the picture
+            double length = Math.Sqrt(axis.Sum(a => a * a)), ax = axis[0] / length, ay = axis[1] / length, az = axis[2] / length;
+            double along = (ax * dx + ay * dy + az * dz) * (1 - cos);
+            x = dx * cos - (ay * dz - az * dy) * sin + ax * along;
+            y = dy * cos - (az * dx - ax * dz) * sin + ay * along;
+            z = dz * cos - (ax * dy - ay * dx) * sin + az * along;
+        }
+        double Pixel(double unit, int size) => unit * patch.Scale + size / 2.0 - 0.5;
+        return (Pixel(place.Mirror ? -x : x, patch.Width), Pixel(y, patch.Height), patch.Depth == 1 ? 0 : Pixel(z, patch.Depth));
     }
 
-    private static double Shake(InitSpec init, int channel, int unitX, int unitY) =>
-        init is CreatureInit { Noise: > 0 } c ? 1 + c.Noise * (2 * Noise.Uniform(c.Seed, channel, 7, unitX, unitY) - 1) : 1;
+    private static double Shake(Recipe recipe, int channel, int unitX, int unitY, int unitZ) => recipe.Init is not CreatureInit { Noise: > 0 } c ? 1
+        : 1 + c.Noise * (2 * (recipe.World.IsVolume ? Noise.Uniform(c.Seed, channel, 7, unitX, unitY, unitZ) : Noise.Uniform(c.Seed, channel, 7, unitX, unitY)) - 1);
 
     private static int Grain(double[] range, double uniform) =>
         Math.Max(1, (int)Math.Round(Noise.Range(range, uniform)));

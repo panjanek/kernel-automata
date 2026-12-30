@@ -3,6 +3,7 @@ using KernelAutomata.Core.Expressions;
 using KernelAutomata.Core.Model;
 using KernelAutomata.Core.Output;
 using KernelAutomata.Core.Recipes;
+using KernelAutomata.Core.Search;
 
 namespace KernelAutomata.Tests;
 
@@ -215,5 +216,69 @@ public class VolumeTests
             Assert.That(read, Is.EqualTo(state));
         }
         finally { File.Delete(path); }
+    }
+
+    // ---------- creatures ----------
+
+    private static Recipe Empty() => RecipeFile.Parse(TestRecipes.Minimal, ["world.size=[64,64,64]"]);
+
+    private static float[] StartOf(Recipe recipe) => new SimulationModel(RecipeFile.Parse(RecipeFile.ToJson(recipe))).BuildInitialState();
+
+    /// <summary>One bright cell, given by its distance from the middle, in a patch of 9³ cells and two channels.</summary>
+    private static Patch Dot(int dx, int dy, int dz)
+    {
+        var values = new float[2 * 9 * 9 * 9];
+        values[((4 + dz) * 9 + 4 + dy) * 9 + 4 + dx] = 1;
+        return new Patch(2, 9, 9, 1, values) { Depth = 9 };
+    }
+
+    [TestCase(0, 0, 1, 0, 3, 0)] // x goes to y: clockwise for the viewer, who looks along z
+    [TestCase(0, 1, 0, 0, 0, -3)]
+    [TestCase(1, 0, 0, 3, 0, 0)]
+    [TestCase(1, 1, 0, 1.5, 1.5, -2.12132)] // turned out of the grid
+    public void TurnsACreatureAroundAnyAxis(double ax, double ay, double az, double x, double y, double z)
+    {
+        var recipe = SurvivalTest.Alone(Empty(), Dot(3, 0, 0))!;
+        ((CreatureInit)recipe.Init).Places = [new PlaceSpec { X = 20.5, Y = 30.5, Z = 63.5, Angle = 90, Axis = [2 * ax, 2 * ay, 2 * az] }];
+        var state = StartOf(recipe);
+        double sum = state.Sum();
+        double Middle(Func<int, double> place) => Enumerable.Range(0, 64 * 64 * 64).Where(i => state[i] > 0).Sum(i => state[i] * place(i)) / sum;
+        Assert.That(sum, Is.EqualTo(1).Within(0.25));
+        Assert.That((Middle(i => i % 64 - 20), Middle(i => i / 64 % 64 - 30), Middle(i => Math.IEEERemainder(i / 4096 - 63, 64))), Is.EqualTo((x, y, z)).Within(0.15));
+    }
+
+    [Test]
+    public void ACutOutCreatureIsTheSameInItsRecipe()
+    {
+        // two balls of different size stuck together, across the edges of the world, and a stranger that must stay behind
+        var state = new float[2 * World.Cells];
+        for (int i = 0; i < World.Cells; i++)
+        {
+            double Far(double x, double y, double z) => Radius(Math.IEEERemainder(i % 64 - x, 64), Math.IEEERemainder(i / 64 % 48 - y, 48), Math.IEEERemainder(i / 3072 - z, 40));
+            if (Far(1, 2, 39) < 5 || Far(6, 4, 2) < 3) state[World.Cells + i] = 0.8f;
+            if (Far(33, 24, 20) < 4) state[i] = 1;
+        }
+        var map = BlobFinder.Find(Metrics.Matter(state, 2, World.Cells), 0, World, 1);
+        var patch = Cutout.Take(state, 2, World, 1, map, Enumerable.Range(0, 2).MaxBy(b => map.Blobs[b].Area))!;
+        Assert.That((patch.Width % 2, patch.Height % 2, patch.Depth % 2), Is.EqualTo((0, 0, 0)));
+        Assert.That(patch.Values.Sum(), Is.EqualTo(state[World.Cells..].Sum()).Within(1e-3));
+
+        var start = StartOf(SurvivalTest.Alone(Empty(), patch)!);
+        Assert.That(start.Sum(), Is.EqualTo(patch.Values.Sum()).Within(0.01));
+        for (int z = 0; z < patch.Depth; z++)
+            for (int y = 0; y < patch.Height; y++)
+                for (int x = 0; x < patch.Width; x++)
+                    Assert.That(start[((64 + 32 - patch.Depth / 2 + z) * 64 + 32 - patch.Height / 2 + y) * 64 + 32 - patch.Width / 2 + x],
+                        Is.EqualTo(patch.Values[((patch.Depth + z) * patch.Height + y) * patch.Width + x]).Within(1e-6));
+        Assert.That(StartOf(SurvivalTest.Alone(Empty(), patch, angle: 50, noise: 0.3, seed: 3)!).Sum(), Is.EqualTo(patch.Values.Sum()).Within(5).Percent);
+    }
+
+    [TestCase("init.patch.size=[9,9]", "depth")]
+    [TestCase("init.places.0.axis=[0,0,0]", "axis")]
+    [TestCase("world.size=[256,256]", "init.patch.size")]
+    public void RejectsCreaturesOfAnotherWorld(string change, string complaint)
+    {
+        string json = RecipeFile.ToJson(SurvivalTest.Alone(Empty(), Dot(1, 0, 0))!);
+        Assert.That(() => RecipeFile.Parse(json, [change]), Throws.TypeOf<RecipeException>().With.Message.Contains(complaint));
     }
 }

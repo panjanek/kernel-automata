@@ -19,7 +19,7 @@ public static class IsolateCommand
           turned and disturbed copies. If it survives every time, creature.json holds the recipe and the creature.
           With a creature.json, only the repetitions are done, for example on another computer.
 
-          --at X,Y            the creature nearest to this place (default: up to 4 different ones, the first survivor wins)
+          --at X,Y            the creature nearest to this place, in a volume X,Y,Z (default: up to 4 different ones, the first survivor wins)
           --watch A,B         channels that make up the creatures (default: as in the run)
           --trials N          repetitions (default 6)
           --out DIR           output folder (default runs/<name>-alone-<time>)
@@ -35,8 +35,7 @@ public static class IsolateCommand
     {
         string source = args.Positional(0, "run folder or creature.json");
         double[]? at = args.Text("at")?.Split(',').Select(t => double.TryParse(t, System.Globalization.CultureInfo.InvariantCulture, out double v) ? v
-            : throw new UsageException($"--at must be X,Y in world units, got '{t}'")).ToArray();
-        if (at is { Length: not 2 }) throw new UsageException("--at must be X,Y in world units");
+            : throw new UsageException($"--at must be X,Y or X,Y,Z in world units, got '{t}'")).ToArray();
         string[]? watch = args.Text("watch")?.Split(',');
         int trials = (int)(args.Integer("trials", 1) ?? 6);
         string? outPath = args.Text("out");
@@ -54,6 +53,7 @@ public static class IsolateCommand
         var saved = recipe.Init as CreatureInit;
         if (!isRun && saved == null) throw new UsageException($"'{source}' does not start with a saved creature; use 'ka run' first and isolate one from the run");
         if (saved != null && !isRun && at != null) throw new UsageException("--at works with a run folder only");
+        if (at != null && at.Length != recipe.World.Size.Length) throw new UsageException($"--at must be {(recipe.World.IsVolume ? "X,Y,Z" : "X,Y")} in world units here");
         watch ??= run?.Watch;
         int[]? watched = StartOptions.Channels(watch, recipe);
 
@@ -68,8 +68,8 @@ public static class IsolateCommand
         {
             if (run.States.Count == 0) throw new UsageException($"{source} has no saved states");
             var model = new SimulationModel(recipe, run.Scale);
-            float[] state = Npz.Read(run.States[^1].Path).State;
-            var found = at != null ? [KernelAutomata.Core.Search.Candidates.At(model, state, watched, at[0], at[1])]
+            float[] state = run.Read(run.States[^1].Path);
+            var found = at != null ? [KernelAutomata.Core.Search.Candidates.At(model, state, watched, at[0], at[1], at.ElementAtOrDefault(2))]
                 : KernelAutomata.Core.Search.Candidates.Pick(model, state, watched, Candidates).Cast<Patch?>().ToList();
             var patches = found.OfType<Patch>().ToArray();
             if (patches.Length == 0) failures.Add("there is no creature that fits into half of the world");
