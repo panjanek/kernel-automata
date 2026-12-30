@@ -14,6 +14,9 @@ public sealed class Batch(GpuContext gpu, int threads)
     private const long MaximumWorkBytes = 256L << 20;
     private const int MaximumWorlds = 64, WaitingSamples = 3;
 
+    /// <summary>Steps between checks for cancellation.</summary>
+    private const long StepsPerLook = 50;
+
     /// <summary>
     /// Returns results in no particular order, with the index of their model. Every world gives the same result as
     /// when it runs alone. Stops early, without the unfinished worlds, when cancelled.
@@ -54,7 +57,8 @@ public sealed class Batch(GpuContext gpu, int threads)
         var limit = new ParallelOptions { MaxDegreeOfParallelism = threads };
         var samples = new Queue<Task>();
         var latest = Task.CompletedTask;
-        Advance(steps / 2);
+        while (step < steps / 2 && !cancel.IsCancellationRequested)
+            Advance(Math.Min(Math.Max(every, StepsPerLook), steps / 2 - step));
         while (step < steps - 1)
         {
             if (cancel.IsCancellationRequested) return [];

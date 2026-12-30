@@ -67,6 +67,26 @@ public class AnalysisTests
         Assert.That(band.Stretch, Is.GreaterThan(1));
     }
 
+    [TestCase(40, 30)]
+    [TestCase(2, 62)] // across the edges of the world
+    public void NucleusBelongsToItsCell(int centerX, int centerY)
+    {
+        double Distance(int x, int y) => Math.Sqrt(Math.Pow((x - centerX + 192) % 128 - 64, 2) + Math.Pow((y - centerY + 96) % 64 - 32, 2));
+        bool Inside(int x, int y) => Distance(x, y) is < 4 or (> 9 and < 12);
+        var cell = Find(Inside, 128, 64).Single();
+        Assert.That(cell.Area, Is.EqualTo(Enumerable.Range(0, 128 * 64).Count(i => Inside(i % 128, i / 128))));
+        Assert.That((cell.X + 0.5) % 128, Is.EqualTo(centerX + 0.5).Within(0.1));
+        Assert.That((cell.Y + 0.5) % 64, Is.EqualTo(centerY + 0.5).Within(0.1));
+        Assert.That((cell.Holes, cell.Stretch), Is.EqualTo((1, 1.0)).Using<(int, double)>((a, b) => a.Item1 == b.Item1 && Math.Abs(a.Item2 - b.Item2) < 0.1));
+    }
+
+    [Test]
+    public void CreatureInAWideLoopIsOnItsOwn()
+    {
+        var blobs = Find((x, y) => Math.Sqrt(Math.Pow(x - 64, 2) + Math.Pow(y - 64, 2)) is < 4 or (> 40 and < 44), 128, 128);
+        Assert.That(blobs, Has.Count.EqualTo(2));
+    }
+
     [Test]
     public void NetAroundTheWorldHasHoles()
     {

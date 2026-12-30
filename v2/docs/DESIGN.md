@@ -1,6 +1,6 @@
 # Kernel Automata v2: review, design and roadmap
 
-Status: M1 is built (see [the README](../README.md) for how it works today); the rest is planned. Written 2026-12-30.
+Status: M1 and M2 are built (see [the README](../README.md) for how they work today); the rest is planned. Written 2026-12-30.
 Numbers marked *measured* come from the prototype in `v2/prototype`, run on this
 machine (Intel Arc 140T integrated GPU, Core Ultra 7 265H, 64 GB). Compatibility with v1 is not a goal.
 
@@ -186,7 +186,8 @@ million gives an unrelated picture within 500 steps. Another GPU's rounding will
 
 ## 7. The command-line application
 
-Working name `ka`. Available today: `run`, `bench` and `selftest`.
+Working name `ka`. Available today: everything below except `search` and `isolate`. The README and `ka help` have the
+exact options; this section is the original sketch.
 
 | Command | Purpose |
 |---|---|
@@ -245,7 +246,8 @@ runs/x/
 ```
 
 Metrics: mass per channel, activity, occupied area, blob count and size, speed, turning rate, elongation, division and
-death events, channel overlap, and compressed size as a rough complexity measure.
+death events, and compressed size as a rough complexity measure. Channel overlap was planned here too but is not built;
+it belongs with the colour study in M4.
 
 ### Search pipeline
 
@@ -262,7 +264,7 @@ death events, channel overlap, and compressed size as a rough complexity measure
 | Milestone | Content | Done when |
 |---|---|---|
 | **M1 Engine and `run`** (done) | Engine, recipe format, metrics, frames | Self-test passes; 1024² with 2 channels is at least 25× faster than v1 (reached: 32×) |
-| **M2 Observation** | Blob tracking, contact sheets, `render`, `sweep` | A metrics file alone tells hoppers, dividing cells and worms apart |
+| **M2 Observation** (done) | Creature tracking, contact sheets, `render`, `sweep`, behaviour labels | A metrics file alone tells hoppers, dividing cells and worms apart (reached) |
 | **M3 Search** | Batching, isolation test, archive, `isolate` | An unattended run yields 20 or more distinct verified specimens |
 | **M4 Research** | The studies below | Each has a short written result, including negative ones |
 | **M5 New physics** | Mass conservation, rules carried by matter | A stable world with two or more competing species |

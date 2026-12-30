@@ -93,6 +93,28 @@ public class TrackerTests
     }
 
     [Test]
+    public void SpeckIsNotTheCreatureThatWasAbsorbed()
+    {
+        // the right one joins the left one; a speck breaks off soon after and dissolves
+        var tracker = Watch(50, t => t switch
+        {
+            < 20 => [(40, 64, 10), (66, 64, 10)],
+            < 23 => [(44, 64, 10), (60, 64, 10), (60, 76, 3)],
+            < 25 => [(44, 64, 10), (60, 64, 10), (60, 79, 3)],
+            _ => [(44, 64, 10), (60, 64, 10)],
+        });
+        Assert.That(Events(tracker), Is.EqualTo(new[] { 0, 1, 0 }));
+    }
+
+    [Test]
+    public void HalfThatJoinsANeighbourIsNoDeath()
+    {
+        var tracker = Watch(40, t => t < 20 ? [(40, 64, 14), (64, 64, 10), (88, 64, 5)] : [(40, 64, 14), (68, 64, 10), (82, 64, 6)]);
+        Assert.That(Events(tracker), Is.EqualTo(new[] { 0, 0, 0 }));
+        Assert.That(tracker.Creatures, Has.Count.EqualTo(2));
+    }
+
+    [Test]
     public void CountsAMergerAndADeath()
     {
         var tracker = Watch(80, t =>

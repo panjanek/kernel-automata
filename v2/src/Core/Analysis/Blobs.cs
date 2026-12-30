@@ -1,6 +1,6 @@
 namespace KernelAutomata.Core.Analysis;
 
-/// <summary>A connected region of matter. Positions and lengths in pixels.</summary>
+/// <summary>A connected region of matter with everything it encloses, such as a cell and its nucleus. Positions and lengths in pixels.</summary>
 /// <param name="Elongation">Long axis / short axis of the ellipse with the same spread. Misses curled shapes.</param>
 /// <param name="Stretch">
 /// Outline² / (4π area): 1 for a disc, growing with length / width, also for curled worms. Holes are filled first.
@@ -27,6 +27,12 @@ public static class BlobFinder
 
     private const double MinimumHole = 4;
 
+    /// <summary>
+    /// Matter inside a hole belongs to the creature around it, unless the hole is this many times larger: then it is
+    /// another creature that happens to be inside a loop.
+    /// </summary>
+    private const double RoomyHole = 20;
+
     /// <summary>A hole this many times wider than the strands around it is a mesh.</summary>
     private const double MeshWidth = 3;
 
@@ -38,27 +44,44 @@ public static class BlobFinder
     {
         int minimumArea = (int)Math.Ceiling(MinimumArea * scale * scale), minimumHole = (int)Math.Ceiling(MinimumHole * scale * scale);
         var region = Widen(matter, offset, width, height, (int)Math.Round(JoinDistance * scale / 2));
-        var labels = new int[width * height];
-        var blobs = new List<Blob>();
-        var cells = new List<Cell>();
+        var pieceAt = new int[width * height]; // index of the piece plus 1
+        var pieces = new List<Piece>();
         var open = new Stack<Cell>();
-
         for (int start = 0; start < region.Length; start++)
         {
             if (!region[start]) continue;
-            cells.Clear();
+            var cells = new List<Cell>();
+            int area = 0;
             Visit(start % width, start / width, 0, 0);
             while (open.TryPop(out var c))
             {
                 cells.Add(c);
+                pieceAt[c.Y * width + c.X] = pieces.Count + 1;
+                if (matter[offset + c.Y * width + c.X] > Threshold) area++;
                 if (c.X + 1 < width) Visit(c.X + 1, c.Y, c.ShiftX, c.ShiftY); else Visit(0, c.Y, c.ShiftX + width, c.ShiftY);
                 if (c.X > 0) Visit(c.X - 1, c.Y, c.ShiftX, c.ShiftY); else Visit(width - 1, c.Y, c.ShiftX - width, c.ShiftY);
                 if (c.Y + 1 < height) Visit(c.X, c.Y + 1, c.ShiftX, c.ShiftY); else Visit(c.X, 0, c.ShiftX, c.ShiftY + height);
                 if (c.Y > 0) Visit(c.X, c.Y - 1, c.ShiftX, c.ShiftY); else Visit(c.X, height - 1, c.ShiftX, c.ShiftY - height);
             }
-            if (Describe(cells, blobs.Count + 1) is Blob blob)
-                blobs.Add(blob);
+            pieces.Add(new Piece(cells, area));
         }
+
+        // the largest first, so that a piece inside a piece inside a piece ends up in the outermost one
+        foreach (var piece in pieces.Where(p => p.Area >= minimumArea).OrderByDescending(p => p.Cells.Count))
+        {
+            var (minX, maxX) = (piece.Cells.Min(c => c.X + c.ShiftX), piece.Cells.Max(c => c.X + c.ShiftX));
+            var (minY, maxY) = (piece.Cells.Min(c => c.Y + c.ShiftY), piece.Cells.Max(c => c.Y + c.ShiftY));
+            piece.Spans = maxX - minX >= width - 1 || maxY - minY >= height - 1;
+            (piece.Stretch, piece.Holes, piece.Meshes) = piece.Spans
+                ? OpenOutline(piece) : Outline(piece, minX, minY, maxX - minX + 1, maxY - minY + 1);
+        }
+
+        var labels = new int[width * height];
+        var blobs = new List<Blob>();
+        var members = pieces.ToLookup(p => p.Outermost);
+        foreach (var piece in pieces)
+            if (piece.Host == null && piece.Area >= minimumArea)
+                blobs.Add(Describe(piece, [.. members[piece]], blobs.Count + 1));
         return new BlobMap(labels, blobs);
 
         void Visit(int x, int y, int shiftX, int shiftY)
@@ -69,39 +92,56 @@ public static class BlobFinder
             open.Push(new Cell(x, y, shiftX, shiftY));
         }
 
-        Blob? Describe(List<Cell> cells, int label)
+        Blob Describe(Piece outer, Piece[] all, int label)
         {
-            int area = 0, minX = int.MaxValue, minY = int.MaxValue, maxX = int.MinValue, maxY = int.MinValue;
+            int area = 0;
             double mass = 0, mx = 0, my = 0, mxx = 0, myy = 0, mxy = 0;
-            foreach (var c in cells)
+            foreach (var piece in all)
             {
-                int x = c.X + c.ShiftX, y = c.Y + c.ShiftY;
-                (minX, maxX, minY, maxY) = (Math.Min(minX, x), Math.Max(maxX, x), Math.Min(minY, y), Math.Max(maxY, y));
-                double m = matter[offset + c.Y * width + c.X];
-                if (m <= Threshold) continue;
-                area++;
-                mass += m;
-                mx += m * x;
-                my += m * y;
-                mxx += m * x * x;
-                myy += m * y * y;
-                mxy += m * x * y;
+                var (moveX, moveY) = piece.MoveToOutermost();
+                foreach (var c in piece.Cells)
+                {
+                    int i = c.Y * width + c.X;
+                    double m = matter[offset + i];
+                    if (m <= Threshold) continue;
+                    labels[i] = label;
+                    int x = c.X + c.ShiftX + moveX, y = c.Y + c.ShiftY + moveY;
+                    area++;
+                    mass += m;
+                    mx += m * x;
+                    my += m * y;
+                    mxx += m * x * x;
+                    myy += m * y * y;
+                    mxy += m * x * y;
+                }
             }
-            if (area < minimumArea) return null;
-            foreach (var c in cells)
-                if (matter[offset + c.Y * width + c.X] > Threshold)
-                    labels[c.Y * width + c.X] = label;
-
             double cx = mx / mass, cy = my / mass;
-            bool spans = maxX - minX >= width - 1 || maxY - minY >= height - 1;
-            var (stretch, holes, meshes) = spans ? OpenOutline(cells) : Outline(cells, minX, minY, maxX - minX + 1, maxY - minY + 1);
             return new Blob(Wrap(cx, width), Wrap(cy, height), area,
-                Elongation(mxx / mass - cx * cx, myy / mass - cy * cy, mxy / mass - cx * cy), stretch, holes, meshes, spans);
+                Elongation(mxx / mass - cx * cx, myy / mass - cy * cy, mxy / mass - cx * cy), outer.Stretch, outer.Holes, outer.Meshes, outer.Spans);
+        }
+
+        // takes over what lies in a hole; the hole's cells are given in the coordinates of the host
+        void Enclose(Piece host, List<(int X, int Y)> hole)
+        {
+            var found = new Dictionary<int, (int X, int Y)>();
+            foreach (var (x, y) in hole)
+                if (pieceAt[Wrap(y, height) * width + Wrap(x, width)] is var p and > 0)
+                    found.TryAdd(p - 1, (x, y));
+            if (found.Count == 0 || hole.Count > RoomyHole * found.Keys.Sum(p => pieces[p].Area)) return;
+            foreach (var (index, (x, y)) in found)
+            {
+                var inner = pieces[index];
+                if (inner.Host != null || host.Outermost == inner) continue;
+                var same = inner.Cells.First(c => c.X == Wrap(x, width) && c.Y == Wrap(y, height));
+                inner.Host = host;
+                inner.Move = (x - same.X - same.ShiftX, y - same.Y - same.ShiftY);
+            }
         }
 
         // a blob around the whole world has no outside: the largest empty area next to it counts as such, the others are holes
-        (double Stretch, int Holes, int Meshes) OpenOutline(List<Cell> cells)
+        (double Stretch, int Holes, int Meshes) OpenOutline(Piece piece)
         {
+            var cells = piece.Cells;
             var taken = new bool[width * height];
             foreach (var c in cells) taken[c.Y * width + c.X] = true;
             int edges = 0;
@@ -112,26 +152,27 @@ public static class BlobFinder
                     + (taken[above + c.X] ? 0 : 1) + (taken[below + c.X] ? 0 : 1);
             }
 
-            var empty = new List<int>();
+            var empty = new List<List<(int X, int Y)>>();
             var stack = new Stack<int>();
             for (int start = 0; start < taken.Length; start++)
             {
                 if (taken[start]) continue;
-                int size = 0;
+                var area = new List<(int X, int Y)>();
                 Mark(start);
                 while (stack.TryPop(out int i))
                 {
-                    size++;
                     int x = i % width, row = i - x;
+                    area.Add((x, i / width));
                     Mark(row + (x + 1) % width);
                     Mark(row + (x + width - 1) % width);
                     Mark((i + width) % taken.Length);
                     Mark((i + taken.Length - width) % taken.Length);
                 }
-                empty.Add(size);
+                empty.Add(area);
             }
-            if (empty.Count > 0) empty.Remove(empty.Max());
-            return Summary(edges, edges, cells.Count, cells.Count, empty);
+            if (empty.MaxBy(e => e.Count) is { } outside) empty.Remove(outside);
+            foreach (var hole in empty) Enclose(piece, hole);
+            return Summary(edges, edges, cells.Count, cells.Count, [.. empty.Select(e => e.Count)]);
 
             void Mark(int i)
             {
@@ -147,11 +188,12 @@ public static class BlobFinder
             return (StretchOf(outerEdges, filledArea), holes.Count(h => h >= minimumHole), holes.Count(h => h >= minimumHole && h > mesh * mesh));
         }
 
-        (double Stretch, int Holes, int Meshes) Outline(List<Cell> cells, int left, int top, int w, int h)
+        (double Stretch, int Holes, int Meshes) Outline(Piece piece, int left, int top, int w, int h)
         {
             const byte Empty = 0, Inside = 1, Outside = 2, Hole = 3;
             int stride = w + 2, size = stride * (h + 2); // with an empty frame, so the outside is connected
             var grid = new byte[size];
+            var cells = piece.Cells;
             foreach (var c in cells)
                 grid[(c.Y + c.ShiftY - top + 1) * stride + c.X + c.ShiftX - left + 1] = Inside;
 
@@ -160,7 +202,12 @@ public static class BlobFinder
             var holes = new List<int>();
             for (int i = 0; i < size; i++)
             {
-                if (grid[i] == Empty) holes.Add(Flood(i, Hole));
+                if (grid[i] == Empty)
+                {
+                    var hole = new List<(int X, int Y)>();
+                    holes.Add(Flood(i, Hole, hole));
+                    Enclose(piece, hole);
+                }
                 if (grid[i] == Outside) continue;
                 edges += (grid[i - 1] == Outside ? 1 : 0) + (grid[i + 1] == Outside ? 1 : 0)
                     + (grid[i - stride] == Outside ? 1 : 0) + (grid[i + stride] == Outside ? 1 : 0);
@@ -170,7 +217,7 @@ public static class BlobFinder
                     + (grid[i - stride] == Inside ? 1 : 0) + (grid[i + stride] == Inside ? 1 : 0);
             return Summary(edges, edges + inner, size - outside, cells.Count, holes);
 
-            int Flood(int from, byte mark)
+            int Flood(int from, byte mark, List<(int X, int Y)>? visited = null)
             {
                 int count = 0;
                 Mark(from);
@@ -178,6 +225,7 @@ public static class BlobFinder
                 {
                     count++;
                     int x = i % stride;
+                    visited?.Add((x - 1 + left, i / stride - 1 + top));
                     if (x > 0) Mark(i - 1);
                     if (x < stride - 1) Mark(i + 1);
                     if (i >= stride) Mark(i - stride);
@@ -226,7 +274,35 @@ public static class BlobFinder
         return Math.Sqrt((xx + yy + spread) / Math.Max(xx + yy - spread, 1e-6));
     }
 
+    private static int Wrap(int v, int size) => ((v % size) + size) % size;
+
     private static double Wrap(double v, int size) => ((v % size) + size) % size;
+
+    /// <summary>Connected cells, before it is known what lies inside what.</summary>
+    private sealed class Piece(List<Cell> cells, int area)
+    {
+        public List<Cell> Cells => cells;
+
+        /// <summary>Without the cells that were only added to close gaps.</summary>
+        public int Area => area;
+
+        public double Stretch;
+        public int Holes, Meshes;
+        public bool Spans;
+
+        /// <summary>The piece around this one, and the way from the coordinates of this one to those of the host.</summary>
+        public Piece? Host;
+        public (int X, int Y) Move;
+
+        public Piece Outermost => Host?.Outermost ?? this;
+
+        public (int X, int Y) MoveToOutermost()
+        {
+            if (Host == null) return (0, 0);
+            var (x, y) = Host.MoveToOutermost();
+            return (x + Move.X, y + Move.Y);
+        }
+    }
 
     /// <summary>A pixel, and how many pixels its blob has moved past the edges of the world to reach it.</summary>
     private readonly record struct Cell(int X, int Y, int ShiftX, int ShiftY);

@@ -21,11 +21,30 @@ dotnet build src/Cli -c Release
 | Command | Purpose |
 |---|---|
 | `ka run <recipe>` | Simulate one recipe. `ka help` lists all options |
+| `ka sweep <recipe>` | Try many values of one or two parameters and draw the map |
+| `ka render <run>` | Turn the saved states of a run into a video or pictures |
+| `ka sheet <run>...` | Put many moments of one run, or the last states of many runs, on one page |
 | `ka bench` | Measure speed for common sizes, or for one recipe with `--recipe` |
 | `ka selftest` | Compare the GPU with a slow CPU reference; run it first on a new machine or driver |
 
 Any recipe value can be replaced: `--set params.kappa=-3 --set kernels.direction.rings.0.r=14`. Each command prints one
 line of JSON to stdout and messages for people to stderr. Exit codes: 0 success, 1 failure, 2 wrong usage or recipe.
+
+Two examples, a video and a parameter map:
+
+```powershell
+./src/Cli/bin/Release/net10.0/ka.exe run recipes/from-v1/mitosis.json --steps 2400 --states-every 20 --out runs/mitosis
+```
+```powershell
+./src/Cli/bin/Release/net10.0/ka.exe render runs/mitosis --out runs/mitosis.mp4 --palette ember --width 720
+```
+```powershell
+./src/Cli/bin/Release/net10.0/ka.exe sweep recipes/chiral-hoppers.json --x params.kappa=-6:6:9 --y params.mu=0.17:0.23:5 --out runs/map
+```
+
+Videos need [ffmpeg](https://ffmpeg.org): on the search path, in the variable `KA_FFMPEG`, or given with `--ffmpeg`.
+`--crop` cuts out a part of the world, and `--palette` (`neon`, `ember`, `ocean`, `paper`, `mono`) or `--colors` sets the
+colours. Rendering never simulates, so the same run can be drawn again in other ways.
 
 ## Output of a run
 
@@ -33,9 +52,41 @@ line of JSON to stdout and messages for people to stderr. Exit codes: 0 success,
 |---|---|
 | `recipe.json` | The recipe with all overrides and defaults filled in; running it again repeats the run |
 | `run.json` | Seed, scale, timing, GPU, warnings and outcome: `active`, `frozen`, `filled`, `dead`, `invalid` or `interrupted` |
-| `metrics.csv` | Mass, activity (share of the mass changing per unit of time), occupied area, blob count, size and shape, complexity |
+| `metrics.csv` | The world over time: mass, activity (share of the mass changing per unit of time), occupied area, complexity, and shape, motion and events of its creatures |
+| `creatures.csv` | One row per creature: parent, how it was born and ended, shape, speed, drift, turning |
+| `tracks.csv` | Where every creature was, and its shape, at each look |
+| `sheet.png` | Eight moments of the run on one page |
 | `frames/*.png` | One colour per channel, added up |
 | `states/*.npz` | Half-precision array (channel, y, x): `numpy.load(path)["state"]` |
+
+`ka sweep` writes `sheet.png` (the map), `sweep.csv` (one row per world), `recipe.json` and `run.json`.
+
+## Creatures
+
+A creature is a connected piece of matter with what it encloses, such as a cell and its nucleus. It is followed from one
+look to the next (`--track-every`, by default once per unit of time). When one channel fills the world like a tissue, `--watch body` counts only the channels that matter. All lengths
+are in world units, times in units of `dt * steps`, angles in degrees; positive turning is clockwise on the picture.
+
+| Column | Meaning |
+|---|---|
+| `speed`, `drift` | Length of the path per unit of time, and the straight distance per unit of time. Circling and wobbling creatures have speed but little drift |
+| `turning` | Steady change of direction per unit of time |
+| `stretch` | 1 for a disc, more for longer shapes, also when they curl: about a third of length / width |
+| `holes`, `meshes` | Enclosed empty areas, and those much wider than the strands around them |
+| `divisions`, `mergers`, `deaths` | Events since the start. They count once they have lasted 10 units of time |
+
+`run.json` and `sweep.csv` sum this up in one word, `behaviour`, judged over the second half of a run:
+
+| Behaviour | Rule |
+|---|---|
+| `net` | `stretch` above 5 and at least 3 `meshes` |
+| `worms` | `stretch` above 5, or above 2 without many divisions |
+| `dividing` | More than one division per two creatures |
+| `gliders` | Move, and either get somewhere or turn steadily |
+| `restless`, `resting`, `none` | Move without getting anywhere, stay in place, nothing left |
+
+The word is a rough guide for sorting many worlds, so look at the sheet before believing it. In mixed worlds the larger
+creatures decide.
 
 ## How a world works
 
@@ -116,7 +167,7 @@ individual creatures end up in different places, so expect the same kinds of pat
 | Milestone | Content | Done when |
 |---|---|---|
 | **M1 Engine and `run`** (done) | FFT engine on the GPU, recipe format, `ka run`, `ka bench`, `ka selftest`, metrics, states and frames | The self-test passes and 1024² with 2 channels is at least 25 times faster than v1 (reached: about 30 times) |
-| **M2 Observation** (in progress) | Tracking single creatures: speed, turning, division, death. Contact sheets, `ka render` for pictures and videos, `ka sweep` for two-parameter maps | The metrics file alone tells hoppers, dividing cells and worms apart |
+| **M2 Observation** (done) | Tracking single creatures: speed, turning, division, death. Contact sheets, `ka render` for pictures and videos, `ka sweep` for two-parameter maps | The metrics file alone tells hoppers, dividing cells and worms apart (reached: on seeds not used for tuning, every living test world got the label that fits its picture) |
 | **M3 Search** | Many small worlds per batch, random and mutated recipes, an isolation test that checks whether a creature survives alone, an archive that collects variety, `ka search` and `ka isolate` | An unattended run yields 20 or more distinct verified creatures |
 | **M4 Research** | The studies below, each with a short written result, including negative ones | All five studies are written up |
 

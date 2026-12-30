@@ -70,11 +70,9 @@ public sealed class CreatureTracker(int width, int height, double scale, double 
         {
             mainNew[o] ??= n;
             mainOld[n] ??= o;
+            // among the creatures that mainly became this blob, the one with the largest overlap goes on
+            if (mainNew[o] == n) next[n] ??= alive[o];
         }
-
-        for (int o = 0; o < alive.Count; o++)
-            if (mainNew[o] is int n && mainOld[n] == o)
-                next[n] = alive[o];
 
         MatchFastMovers(map, next, mainNew, mainOld);
 
@@ -102,7 +100,7 @@ public sealed class CreatureTracker(int width, int height, double scale, double 
             var parent = mainOld[n] is int o ? alive[o] : null;
             double area = map.Blobs[n].Area / (scale * scale);
             int parted = parent == null ? -1 : recentMergers
-                .Select((m, i) => (m, i)).Where(x => x.m.Host == parent && x.m.Step < step)
+                .Select((m, i) => (m, i)).Where(x => x.m.Host == parent && x.m.Step < step && Similar(area, x.m.Creature.Last.Area))
                 .OrderBy(x => Math.Abs(x.m.Creature.Last.Area - area)).Select(x => x.i).FirstOrDefault(-1);
             if (parted >= 0)
             {
@@ -130,15 +128,17 @@ public sealed class CreatureTracker(int width, int height, double scale, double 
             {
                 if (next[n] != null || mainOld[n] != null) continue;
                 var blob = map.Blobs[n];
-                double size = blob.Area / (scale * scale) / c.Last.Area;
                 double dx = Nearest(blob.X / scale - x, width / scale), dy = Nearest(blob.Y / scale - y, height / scale);
                 double distance = Math.Sqrt(dx * dx + dy * dy);
-                if (size is < 0.5 or > 2 || distance >= reach) continue;
+                if (!Similar(blob.Area / (scale * scale), c.Last.Area) || distance >= reach) continue;
                 (best, reach) = (n, distance);
             }
             if (best >= 0) next[best] = c;
         }
     }
+
+    /// <summary>Otherwise it is a speck that broke off, not the same creature.</summary>
+    private static bool Similar(double area, double other) => area > other / 2 && area < other * 2;
 
     private Creature Create(Birth birth, int? parent)
     {
