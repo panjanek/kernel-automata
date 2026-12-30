@@ -1,0 +1,144 @@
+{
+  "schema": 1,
+  "name": "glider-0054",
+  "notes": "Found by ka search (creature: chase). Survived 6 of 6 times alone, turned and with every value changed by up to 30%.",
+  "world": {
+    "size": [
+      256,
+      256
+    ],
+    "dt": 0.1
+  },
+  "channels": [
+    "hunter",
+    "prey"
+  ],
+  "kernels": {
+    "body": {
+      "rings": [
+        {
+          "r": 0,
+          "width": 2.6415,
+          "weight": 1,
+          "innerSlope": 1,
+          "outerSlope": 1
+        }
+      ],
+      "angular": 0
+    },
+    "far": {
+      "rings": [
+        {
+          "r": 0,
+          "width": 6.6896,
+          "weight": 1,
+          "innerSlope": 0.99145,
+          "outerSlope": 1
+        }
+      ],
+      "angular": 0
+    },
+    "near": {
+      "rings": [
+        {
+          "r": 0,
+          "width": 3.9507,
+          "weight": 1,
+          "innerSlope": 1,
+          "outerSlope": 1.3468
+        }
+      ],
+      "angular": 0
+    },
+    "here": {
+      "rings": [
+        {
+          "r": 0,
+          "width": 1.5,
+          "weight": 0.86136,
+          "innerSlope": 0.60838,
+          "outerSlope": 1
+        }
+      ],
+      "angular": 0
+    }
+  },
+  "potentials": {
+    "dense": [
+      {
+        "kernel": "here",
+        "from": "hunter",
+        "weight": 1
+      },
+      {
+        "kernel": "here",
+        "from": "prey",
+        "weight": 1
+      }
+    ],
+    "h": [
+      {
+        "kernel": "body",
+        "from": "hunter",
+        "weight": 1.124
+      }
+    ],
+    "p": [
+      {
+        "kernel": "body",
+        "from": "prey",
+        "weight": 1
+      }
+    ],
+    "smell": [
+      {
+        "kernel": "far",
+        "from": "prey",
+        "weight": 1
+      }
+    ],
+    "fear": [
+      {
+        "kernel": "near",
+        "from": "hunter",
+        "weight": 0.85942
+      }
+    ]
+  },
+  "params": {
+    "pull": 18.913,
+    "chase": 120,
+    "flee": 60,
+    "crowd": 2
+  },
+  "growth": {},
+  "flow": {
+    "spread": 0.21915,
+    "attraction": {
+      "hunter": "pull*h + chase*smell - crowd*dense^2",
+      "prey": "pull*p - flee*fear - crowd*dense^2"
+    }
+  },
+  "init": {
+    "type": "creature",
+    "patch": {
+      "size": [
+        24,
+        24
+      ],
+      "scale": 1,
+      "peak": 5.3,
+      "data": "Y2AYBRiAkQmrMLOSJCMWYRbTZl1sGlj1bPgYsZrDwjgaxoMN8OW1G2CJRY7zbw+9MsGML5P/nl7rHDHFdb6U1UZwYUkMbfMdObDZyynMPJLDHQA="
+    },
+    "places": [
+      {
+        "x": 128,
+        "y": 128,
+        "angle": 0,
+        "mirror": false
+      }
+    ],
+    "noise": 0,
+    "seed": 1
+  }
+}

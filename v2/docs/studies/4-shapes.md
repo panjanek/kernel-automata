@@ -127,8 +127,10 @@ from section 2 and cannot explain.
   shape is hostile to life.
 - One set of six repetitions for each combination. With about 10% lost by chance, differences of a few creatures mean
   nothing.
-- A [systematic search across function families](https://direct.mit.edu/isal/proceedings/isal2026/38/108/138171)
-  appeared in 2026. I could not read it, so I do not claim that anything here is new.
+- *Not all of it is new.* A [systematic search across function families](https://direct.mit.edu/isal/proceedings/isal2026/38/108/138171)
+  (Hong and Song, ALIFE 2026) also makes creatures move with kernels that weigh one side more. One of its creatures keeps
+  the direction of the kernel to within about 2° in 9 of 9 trials. What I did not find there: creatures that already fly
+  being turned around, creatures that fly away from the side they look to, and any result about division.
 
 ## Repeat it
 

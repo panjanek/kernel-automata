@@ -223,7 +223,7 @@ Usually matter grows and vanishes. With `flow` it moves instead, and its amount 
 Matter can also carry its rule with it. Then several kinds live in one world and compete for the same matter:
 
 ```json
-"species": { "red": { "mu": 0.2, "tag": 1 }, "blue": { "mu": 0.3, "tag": -1 } },
+"species": { "green": { "mu": 0.2, "tag": 1 }, "red": { "mu": 0.3, "tag": -1 } },
 "signals": { "scent": "body*tag" }
 ```
 
@@ -231,9 +231,16 @@ Matter can also carry its rule with it. Then several kinds live in one world and
 - `signals` are formulas of channels and params that kernels can look at like channels. This is how matter tells its own
   kind from others.
 - When different kinds meet in a cell, chance decides which of them takes all the matter there. A kind with more matter wins
-  more often, and `"strength"`, an optional formula in `flow`, multiplies its chance by `exp(strength)`.
-- `init` hands out species in turn, or as listed in `"species": ["red", "blue"]`. Spots and places can name their own.
-- Pictures and metrics show every species as a channel of its own. Saved states hold the channels, then the carried params.
+  more often, and so does one with more `"strength"`, an optional formula in `flow`. Strength is a growth rate: where two kinds
+  are mixed, the share p of one changes by about (difference in strength) · p · (1 - p) per unit of time. At `--scale 1` strong
+  kinds spread faster than at `--scale 4`: 1.4 times as fast for a difference of 1, twice as fast for 4.
+- `init` hands out species in turn, or as listed in `"species": ["green", "red"]`. Spots and places can name their own.
+- Pictures and metrics show every species as a channel of its own, so the first one is green in the default palette. Saved
+  states hold the channels, then the carried params.
+- A creature saved by `ka isolate` can consist of several species. It passes only if it keeps all of them.
+
+`ka search --flow` makes random recipes with moving matter. Most rules with one kind of matter come to rest. What moves needs
+one-sided attraction: A is drawn to B, and B does not care or flees.
 
 ## Repeating results
 
@@ -249,6 +256,8 @@ creature is the safest thing to share: it starts alone, and it has already survi
 - `recipes/trails/`: creatures that sense where they have been, from [study 3](docs/studies/3-trails.md).
 - `recipes/shapes/`: creatures that live by other forms of growth and rings, from [study 4](docs/studies/4-shapes.md).
 - `recipes/collisions/`: pairs that multiply, stop, fuse or vanish, and a flock, from [study 5](docs/studies/5-collisions.md).
+- `recipes/species/`: species that compete for the same matter, and `recipes/flow/`: creatures of matter that is never made or
+  lost, from [study 6](docs/studies/6-species.md).
 - `recipes/smoothlife.json`: SmoothLife gliders that turn into a net.
 - `recipes/from-v1/`: 63 patterns converted from v1 by `tools/convert_v1.py`, as starting points for search.
 - `recipes/found/`: 35 creatures found by `ka search`, with [an overview](recipes/found/README.md). Each file holds the
@@ -262,6 +271,7 @@ creature is the safest thing to share: it starts alone, and it has already survi
 | **M2 Observation** (done) | Tracking single creatures: speed, turning, division, death. Contact sheets, `ka render` for pictures and videos, `ka sweep` for two-parameter maps | The metrics file alone tells hoppers, dividing cells and worms apart (reached: on seeds not used for tuning, every living test world got the label that fits its picture) |
 | **M3 Search** (done) | Many small worlds per batch, random and mutated recipes, an isolation test that checks whether a creature survives alone, an archive that collects variety, `ka search` and `ka isolate` | An unattended run yields 20 or more distinct verified creatures (reached: 36 in 15 minutes, 35 of them confirmed by further tests) |
 | **M4 Research** (done) | The studies below, each with a short written result, including negative ones | All five studies are written up (reached) |
+| **M5 New physics** (done) | Matter that moves and keeps its amount, rules carried by matter, several species in one world | A stable world with two or more competing species (reached: [study 6](docs/studies/6-species.md)) |
 
 Studies in M4, each with its results:
 
@@ -271,8 +281,7 @@ Studies in M4, each with its results:
 4. **[Growth and ring shapes](docs/studies/4-shapes.md):** what switches division on and off, and a compass.
 5. **[Collisions](docs/studies/5-collisions.md):** what creatures do when they meet. Some multiply.
 
-Later milestones are in [docs/DESIGN.md](docs/DESIGN.md#8-roadmap): M5 new physics, M6 smooth life in 3D, M7 gallery and
-videos.
+Later milestones are in [docs/DESIGN.md](docs/DESIGN.md#8-roadmap): M6 smooth life in 3D, M7 gallery and videos.
 
 ## Development
 

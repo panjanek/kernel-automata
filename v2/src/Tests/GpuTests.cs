@@ -30,6 +30,35 @@ public class GpuTests
         Assert.That(result.Passed, $"error {result.Error}, allowed {result.Tolerance} ({result.Detail})");
     }
 
+    /// <summary>
+    /// A stronger species spreads through a weaker one like a wave, in theory 2 sqrt(spread * advantage) units per unit of
+    /// time. Chance slows it down to about half of that, and coarse pixels are faster: 0.87, 0.64, 0.61 at scale 1, 2, 4.
+    /// </summary>
+    [Test]
+    public void SpeedOfAStrongerSpeciesHardlyDependsOnTheScale()
+    {
+        var recipe = RecipeFile.Parse("""
+            {
+              "schema": 1, "name": "wave", "world": { "size": [128, 128], "dt": 0.1 }, "channels": ["a"],
+              "kernels": { "here": { "rings": [ { "r": 0, "width": 1.5 } ] } }, "potentials": { "u": [ { "kernel": "here", "from": "a" } ] },
+              "species": { "weak": { "rate": 0 }, "strong": { "rate": 1 } },
+              "flow": { "spread": 0.5, "attraction": { "a": "-0.1*u" }, "strength": "rate" },
+              "init": { "type": "spots", "spots": [ { "x": 64, "y": 64, "radius": 100, "values": { "a": 1 } }, { "x": 64, "y": 64, "radius": 12, "values": { "a": 1 } } ] }
+            }
+            """);
+        double Radius(double scale, int steps)
+        {
+            var model = new SimulationModel(recipe, scale);
+            using var engine = Engine.Create(gpu, model);
+            engine.Step(steps);
+            return Math.Sqrt(model.SpeciesOf(engine.ReadState()).Count(s => s == 1) / Math.PI) / scale;
+        }
+        double coarse = (Radius(1, 250) - Radius(1, 100)) / 15, fine = (Radius(2, 250) - Radius(2, 100)) / 15;
+        TestContext.Out.WriteLine($"speed {coarse:0.000} at scale 1, {fine:0.000} at scale 2, theory {2 * Math.Sqrt(0.5):0.000}");
+        Assert.That(coarse, Is.InRange(0.7, 1.0));
+        Assert.That(fine, Is.InRange(0.5, 0.8));
+    }
+
     [Test]
     public void MatterMapAddsUpTheChosenChannels()
     {

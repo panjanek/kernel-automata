@@ -1,0 +1,144 @@
+{
+  "schema": 1,
+  "name": "pulser-0106",
+  "notes": "Found by ka search (recipe: chase). Survived 6 of 6 times alone, turned and with every value changed by up to 30%.",
+  "world": {
+    "size": [
+      256,
+      256
+    ],
+    "dt": 0.1
+  },
+  "channels": [
+    "hunter",
+    "prey"
+  ],
+  "kernels": {
+    "body": {
+      "rings": [
+        {
+          "r": 0,
+          "width": 3.1722,
+          "weight": 1.1047,
+          "innerSlope": 1.0795,
+          "outerSlope": 1.4601
+        }
+      ],
+      "angular": 0
+    },
+    "far": {
+      "rings": [
+        {
+          "r": 0,
+          "width": 6.3042,
+          "weight": 0.82589,
+          "innerSlope": 0.84392,
+          "outerSlope": 0.67647
+        }
+      ],
+      "angular": 0
+    },
+    "near": {
+      "rings": [
+        {
+          "r": 0,
+          "width": 6.5796,
+          "weight": -0.73578,
+          "innerSlope": 0.88814,
+          "outerSlope": 0.75228
+        }
+      ],
+      "angular": 0
+    },
+    "here": {
+      "rings": [
+        {
+          "r": 0,
+          "width": 1.384,
+          "weight": -1.2037,
+          "innerSlope": 0.91359,
+          "outerSlope": 0.78203
+        }
+      ],
+      "angular": 0
+    }
+  },
+  "potentials": {
+    "dense": [
+      {
+        "kernel": "here",
+        "from": "hunter",
+        "weight": 0.78289
+      },
+      {
+        "kernel": "here",
+        "from": "prey",
+        "weight": 0.80836
+      }
+    ],
+    "h": [
+      {
+        "kernel": "body",
+        "from": "hunter",
+        "weight": 1.5105
+      }
+    ],
+    "p": [
+      {
+        "kernel": "body",
+        "from": "prey",
+        "weight": 1.3986
+      }
+    ],
+    "smell": [
+      {
+        "kernel": "far",
+        "from": "prey",
+        "weight": 1.4744
+      }
+    ],
+    "fear": [
+      {
+        "kernel": "near",
+        "from": "hunter",
+        "weight": 1.1042
+      }
+    ]
+  },
+  "params": {
+    "pull": 10.877,
+    "chase": 83.234,
+    "flee": 75.284,
+    "crowd": 2.5462
+  },
+  "growth": {},
+  "flow": {
+    "spread": 0.37117,
+    "attraction": {
+      "hunter": "pull*h + chase*smell - crowd*dense^2",
+      "prey": "pull*p - flee*fear - crowd*dense^2"
+    }
+  },
+  "init": {
+    "type": "creature",
+    "patch": {
+      "size": [
+        28,
+        32
+      ],
+      "scale": 1,
+      "peak": 8.24,
+      "data": "Y2AYBbQBjPpGbLjkYo6vv7ZQAqsU22YDrdRFe9sYschxvIl0CLMxOSWPTaP49P8HPbTmYTeVUapj9+m1TLjcwyTAMhpho4DWgFlAmBWHFH9ccnyEEPbEadaW6Rfsjz2FMjILWGVNFsZpJXeoIG73MDHRxduCKrjl7LYEijDikDPI9Zo+U5cfaynCV2th6By33hWrRpNZOeFZWZzYTRXwiNQZze0wAAA="
+    },
+    "places": [
+      {
+        "x": 128,
+        "y": 128,
+        "angle": 0,
+        "mirror": false
+      }
+    ],
+    "noise": 0,
+    "seed": 1
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "name": "five-in-a-circle",
+  "notes": "Five species with one rule and different tags. Each one is drawn to the next two in the circle and wins against them, and flees from the other two. Matter is never made or lost.",
+  "world": { "size": [512, 512], "dt": 0.1 },
+  "channels": ["body"],
+  "kernels": {
+    "ring": { "rings": [ { "r": 6, "width": 2.5 } ] },
+    "here": { "rings": [ { "r": 0, "width": 1.5 } ] },
+    "far": { "rings": [ { "r": 0, "width": 9 } ] }
+  },
+  "signals": { "east": "body*cos(tag)", "south": "body*sin(tag)" },
+  "potentials": {
+    "u": [ { "kernel": "ring", "from": "body" } ],
+    "dense": [ { "kernel": "here", "from": "body" } ],
+    "near_east": [ { "kernel": "here", "from": "east" } ],
+    "near_south": [ { "kernel": "here", "from": "south" } ],
+    "far_east": [ { "kernel": "far", "from": "east" } ],
+    "far_south": [ { "kernel": "far", "from": "south" } ]
+  },
+  "params": { "pull": 10, "mu": 0.25, "sigma": 0.12, "crowd": 2, "chase": 150, "win": 6 },
+  "species": {
+    "green": { "tag": 0 }, "red": { "tag": 1.25664 }, "blue": { "tag": 2.51327 }, "yellow": { "tag": 3.76991 }, "violet": { "tag": 5.02655 }
+  },
+  "flow": {
+    "spread": 0.3,
+    "attraction": { "body": "pull*gauss(u, mu, sigma) + chase*(cos(tag)*far_south - sin(tag)*far_east) - crowd*dense^2" },
+    "strength": "win*(cos(tag)*near_south - sin(tag)*near_east)"
+  },
+  "init": { "type": "patches", "count": 240, "radius": [6, 14], "grain": [2, 5] }
+}

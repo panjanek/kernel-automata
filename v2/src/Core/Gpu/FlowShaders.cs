@@ -119,7 +119,7 @@ internal sealed class FlowShaders(ModelStructure model, FlowStructure flow, Func
                     }
                 """);
         code.AppendLine($$"""
-                V[at + {{Strength}}] = exp(bounded({{flow.StrengthGlsl}}, -30.0, 30.0));
+                V[at + {{Strength}}] = exp(bounded(PAR({{model.Params - 2}}) * ({{flow.StrengthGlsl}}), -30.0, 30.0));
                 for (int p = 0; p < CARRIED; p++) V[at + {{Strength + 1}} + p] = g[p];
             """);
 
@@ -206,8 +206,8 @@ internal sealed class FlowShaders(ModelStructure model, FlowStructure flow, Func
         layout(std430, binding = 5) buffer FlowBuffer { float V[]; };
         #define FROM(world, x, y) ((((world) * H + (y)) * W + (x)) * {{FloatsPerCell}})
         const int DX[8] = int[8](1, 1, 0, -1, -1, -1, 0, 1), DY[8] = int[8](0, 1, 1, 1, 0, -1, -1, -1);
-        #define HOPS PAR({{model.Params - 3}})
-        #define STEEPNESS PAR({{model.Params - 2}})
+        #define HOPS PAR({{model.Params - 4}})
+        #define STEEPNESS PAR({{model.Params - 3}})
 
         """;
 }

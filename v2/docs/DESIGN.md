@@ -68,10 +68,12 @@ With 3 channels at 512² this adds up to 18 FFTs and 360 FFT dispatches per step
 | [Leniabreeder](https://arxiv.org/abs/2406.04235) (2024) | Quality-diversity search with mass, velocity and angular-velocity descriptors |
 | [Sensorimotor agency](https://arxiv.org/abs/2402.10236) (2024) | Tests whether something is a robust individual. Reports about 16× more movers from guided than from random search at equal budget |
 | [ASAL](https://arxiv.org/abs/2412.17799) (2024) | Scores simulations with a vision-language model |
+| [Search across function families](https://direct.mit.edu/isal/proceedings/isal2026/38/108/138171) (Hong and Song, ALIFE 2026) | 28 kernels × 16 growth functions × 4 geometries, plus formulas written by a language model. 50 moving creatures, found mostly with kernels that weigh one side more |
 
-One relevant ALIFE 2026 paper, a
-[systematic search across function families](https://direct.mit.edu/isal/proceedings/isal2026/38/108/138171), blocked
-automated access. It overlaps your "different ring functions" goal, so read it by hand before claiming novelty there.
+The last paper overlaps [study 4](studies/4-shapes.md): other ring and growth functions, and kernels with a preferred side
+that set the heading. It reports nothing on the subjects of studies 1, 2, 3, 5 and 6: turning, further colours, trails,
+collisions and competing species. Its formulas may use two fields and operations called `curl` and `compete`, and one of
+its kernels is a spiral, so the program its authors published may contain more. I have not read that program.
 
 **Consequence for "new" patterns.** Crawlers, snakes and dividing cells exist in the literature, so finding them again
 is not new by itself. Better targets are mechanisms (chirality, memory trails, predator–prey between species) and
@@ -117,6 +119,27 @@ and the chiral rule below. **Cost depends on C and P, not on the number, radius 
 
 The convolution agrees with a direct sum to about 1e-5. At 2048² with 3 or more channels the columns no longer fit
 OpenGL's 32 KB of shared memory, so a slower split path is used; that is the first optimisation target if needed.
+
+### Matter that moves (M5)
+
+In worlds with `flow`, matter is moved and never made or lost. Each pixel gives matter to its 8 neighbours, by formulas a
+recipe can choose:
+
+- *Attraction* is a formula of the potentials. The rate of hopping to a neighbour is `spread · share · h(d)`, where d is the
+  difference in attraction divided by `spread`, `h(d) = d / (1 - exp(-d))`, and the share is 2/3 for direct and 1/6 for
+  diagonal neighbours. This is a standard scheme for drift with diffusion. A slope of 1 gives a speed of 1, and matter at
+  rest settles into the exact equilibrium.
+- *Several moves per step* keep the number of hops per move below 0.12, so `--scale` and `dt` do not change the physics. The
+  attraction is calculated once per step.
+- *Formulas see moving matter only through kernels.* When the crowding term read the pixel itself, neighbouring pixels
+  took turns being full and empty.
+- *Species* are values that matter carries along in extra planes of the state. Each pixel sends its matter off by its own
+  rule. When several kinds arrive in one pixel, one takes all of it, drawn with a chance proportional to
+  mass · exp(strength). The dice depend only on the seed, the step and the pixel, so runs repeat exactly.
+
+Differences from Flow-Lenia: hopping instead of moving squares, a crowding term that looks through a kernel, formulas for
+attraction and strength, and signals, by which matter recognises its own kind. A world of 256² with two channels takes about 0.3 ms per
+step in a batch of 16 without species. With species every pixel must judge all its neighbours, which takes several times as long.
 
 ### Platform
 
@@ -284,7 +307,7 @@ differ from the 22 known ones: 12 dividers, 10 spinners, 8 gliders, 4 wobblers a
 | **M2 Observation** (done) | Creature tracking, contact sheets, `render`, `sweep`, behaviour labels | A metrics file alone tells hoppers, dividing cells and worms apart (reached) |
 | **M3 Search** (done) | Batching, isolation test, archive, `isolate` | An unattended run yields 20 or more distinct verified specimens (reached: 36 in 15 minutes, 35 confirmed by further tests) |
 | **M4 Research** (done) | The studies below | Each has a short written result, including negative ones (reached) |
-| **M5 New physics** | Mass conservation, rules carried by matter | A stable world with two or more competing species |
+| **M5 New physics** (done) | Mass conservation, rules carried by matter: [study 6](studies/6-species.md) | A stable world with two or more competing species (reached: three species, 8 of 8 worlds, 2000 units of time) |
 | **M6 Smooth life in 3D** | Building and exploring it, in the steps below | Each step has its own goal |
 | **M7 Gallery and video** | Palettes, high-resolution masters, published recipes and specimens | Someone else replays a specimen from the repository |
 
@@ -301,6 +324,18 @@ differ from the 22 known ones: 12 dividers, 10 spinners, 8 gliders, 4 wobblers a
    decides about division, and kernels that look a little to one side give creatures a common heading.
 5. **[Collisions](studies/5-collisions.md).** Every species has its own way of meeting. Two gliders that never divide
    alone multiply when they meet.
+
+**Ideas for later searches**, partly from the paper by Hong and Song (section 3). The first map is one start in each of 20
+worlds of 256² with a ring of radius 6, made to see that the engine can do it, not to judge the idea:
+
+| Idea | What it takes | First map |
+|---|---|---|
+| *Vary the formula, not only its numbers.* In the paper, 1000 random formulas filled 136 niches, against 291 for 125 000 trials with fixed forms | A generator of formulas in `ka search` | |
+| *Tired matter.* A second, slow channel holds growth back, as in nerve cells. This kind of growth function was the most frequent one in the paper's archive | Only a recipe: `"a": "bump(u, mu, sigma) - drag*tired"`, `"tired": "slow*(a - tired)"` | 11 active, 2 at rest, 7 dead |
+| *Curvature.* The growth centre shifts with how sharply the density bends. This is the paper's main find; it gives concentric rings | Only a recipe: a kernel of a narrow minus a wide blob, `"bump(u, mu + shift*cos(fold*curve), sigma)"` | 1 active, 13 at rest, 6 dead |
+| *Growth towards a target* instead of adding and cutting off at 0 and 1 (Asymptotic Lenia, 2021) | Only a recipe: `"gauss(u, mu, sigma) - a"` | 17 at rest, 3 dead |
+| *A preferred side as scaffolding.* Lopsided kernels make movers easy to find. Take the preference away step by step and see who still moves | A search that follows a creature while `skew` goes to 0 | |
+| *Species that mutate.* Does a circle of species arise by itself? | Tags that change a little when matter changes hands | |
 
 **Steps for M6**, a large milestone. Each step is useful alone, and the first two decide whether the rest is worth it:
 

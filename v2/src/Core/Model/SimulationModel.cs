@@ -21,7 +21,7 @@ public sealed record FlowStructure(IReadOnlyList<string?> AttractionGlsl, string
 
 /// <summary>Everything that determines the shader source. Worlds with equal structure can share one engine.</summary>
 /// <param name="Carried">Number of params that travel with matter; they follow the channels in the state.</param>
-/// <param name="Params">Without flow: the time step and the params of the recipe. With flow three more numbers, see <see cref="SimulationModel.Params"/>.</param>
+/// <param name="Params">Without flow: the time step and the params of the recipe. With flow four more numbers, see <see cref="SimulationModel.Params"/>.</param>
 public sealed record ModelStructure(
     int Channels, int Carried, int Potentials, int Params, IReadOnlyList<SpectrumSlot> Slots, int FloatsPerFrequency,
     IReadOnlyList<string> GrowthGlsl, IReadOnlyList<string> SignalGlsl, FlowStructure? Flow)
@@ -61,7 +61,7 @@ public sealed class SimulationModel
             .Select(s => Carried.Select(p => (float)(s.TryGetValue(p, out double v) ? v : recipe.Params[p])).ToArray())];
         Structure = BuildStructure();
         Params = [(float)recipe.World.Dt, .. recipe.Params.Values.Select(v => (float)v), .. recipe.Flow == null ? Array.Empty<float>() :
-            [(float)(HopsPerStep / Structure.Flow!.Substeps), (float)(1 / recipe.Flow.Spread), BitConverter.UInt32BitsToSingle((uint)recipe.Init.Seed & 0xffffff)]];
+            [(float)(HopsPerStep / Structure.Flow!.Substeps), (float)(1 / recipe.Flow.Spread), (float)StrengthPerMove, BitConverter.UInt32BitsToSingle((uint)recipe.Init.Seed & 0xffffff)]];
         Warnings = FindWarnings().ToArray();
     }
 
@@ -78,7 +78,7 @@ public sealed class SimulationModel
 
     /// <summary>
     /// The time step followed by the recipe parameters in order. With flow also: hops to a neighbouring cell per move
-    /// without attraction, how much a difference in attraction counts, and a number for the dice.
+    /// without attraction, how much a difference in attraction counts, how much strength counts, and a number for the dice.
     /// </summary>
     public float[] Params { get; }
 
@@ -87,6 +87,12 @@ public sealed class SimulationModel
 
     /// <summary>What each species carries.</summary>
     public float[][] SpeciesValues { get; }
+
+    /// <summary>
+    /// What a unit of strength counts when matter meets once. A cell gets the share h = 10/3 hops of its matter from its 8
+    /// neighbours, so in a mixture an advantage b in one move shifts the shares by 2 h b p (1 - p). Finer pixels meet more often.
+    /// </summary>
+    private double StrengthPerMove => 1 / (20.0 / 3 * Recipe.Flow!.Spread * Scale * Scale);
 
     private double HopsPerStep => Recipe.Flow!.Spread * Recipe.World.Dt * Scale * Scale;
 
@@ -240,7 +246,7 @@ public sealed class SimulationModel
             [.. Recipe.Channels.Select(c => Recipe.Flow.Attraction.TryGetValue(c, out string? f) ? Glsl(f) : null)],
             Glsl(Recipe.Flow.Strength ?? "0"), (int)Math.Max(1, Math.Ceiling(HopsPerStep / MostHops - 1e-9)));
         return new ModelStructure(
-            Recipe.Channels.Length, Carried.Length, potentials, Recipe.Params.Count + 1 + (flow == null ? 0 : 3), slots, floats, growth, signals, flow);
+            Recipe.Channels.Length, Carried.Length, potentials, Recipe.Params.Count + 1 + (flow == null ? 0 : 4), slots, floats, growth, signals, flow);
     }
 
     /// <summary>2D transform of a small centred kernel. Returns columns first: [kx][ky], kx up to W/2.</summary>

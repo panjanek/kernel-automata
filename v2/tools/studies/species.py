@@ -1,13 +1,13 @@
 """Study 6: do competing species live side by side? Three species that beat each other in a circle, and controls.
 
-    python species.py [time] [seeds] [part of a name]     Results: KA_OUT/species/worlds.csv
+    python species.py [time] [seeds] [name of one world]     Results: KA_OUT/species/worlds.csv
 """
 import copy, math, sys
 from lab import OUT, load, save, sweep, write_table, ROOT
 
 RECIPE = ROOT / "recipes/species/rock-paper-scissors.json"
 CIRCLE = 2 * math.pi
-GONE = 0.002  # share of all matter below which a species counts as extinct
+GONE = 0  # a species is extinct when none of its matter is left: matter cannot come back
 
 
 def with_tags(recipe, tags, name):
@@ -34,9 +34,10 @@ def variants(base):
     r["params"]["chase"] = 0
     yield r
     yield with_tags(base, [CIRCLE * i / 5 for i in range(5)], "five in a circle")
-    for win in (base["params"]["win"], 0):  # does the balance come back?
-        r = with_tags(base, three, "unequal start" + (", no winner" if win == 0 else ""))
-        r["params"]["win"] = win
+    for change, off in (("", None), (", no winner", "win"), (", no chase", "chase")):  # does the balance come back?
+        r = with_tags(base, three, "unequal start" + change)
+        if off:
+            r["params"][off] = 0
         r["init"]["species"] = [names[0]] * 8 + names[1:]
         yield r
 
@@ -47,10 +48,10 @@ def main(time=600, seeds=8, only=None):
     base["init"]["count"] = 60
     rows = []
     for r in variants(base):
-        if only and only not in r["name"]:
+        if only and only != r["name"]:
             continue
         r["init"].pop("seed", None)
-        folder = OUT / "species" / f"{time}" / r["name"].replace(" ", "-")
+        folder = OUT / "species" / f"{time}" / r["name"].replace(" ", "-").replace(",", "")
         worlds = sweep(save(r, folder / "recipe-given.json"), folder / "sweep", ("init.seed", range(1, seeds + 1)), None, round(time / r["world"]["dt"]))
         for w in worlds:
             shares = {s: w[f"mass_{s}"] / w["mass"] for s in dict.fromkeys(r["init"].get("species", r["species"]))}
@@ -60,7 +61,7 @@ def main(time=600, seeds=8, only=None):
         mine = [x for x in rows if x["world"] == r["name"]]
         print(f"{r['name']:24} alive {[x['alive'] for x in mine]}  smallest share {[x['smallest'] for x in mine]}  leader {sorted({x['first'] for x in mine})}"
               f"  activity {sum(x['activity'] for x in mine) / len(mine):.2f}", flush=True)
-    write_table(OUT / "species" / f"worlds-{time}{'-' + only.replace(' ', '-') if only else ''}.csv", rows)
+    write_table(OUT / "species" / f"worlds-{time}{'-' + only.replace(' ', '-').replace(',', '') if only else ''}.csv", rows)
 
 
 if __name__ == "__main__":

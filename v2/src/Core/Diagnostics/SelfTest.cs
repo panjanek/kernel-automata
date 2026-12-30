@@ -49,7 +49,7 @@ public static class SelfTest
         Flow("matter that carries its rule", Moving("""
             "species": { "red": { "mu": 0.2, "tag": 1 }, "blue": { "mu": 0.4, "tag": -1 }, "green": { "tag": 0.3 } },
             "signals": { "scent": "a*tag" },
-            "flow": { "spread": 0.3, "attraction": { "a": "6*bump(u, mu, 0.1) + 2*s*tag - 2*c^2", "b": "tag*u" }, "strength": "tag*s*3" }
+            "flow": { "spread": 0.3, "attraction": { "a": "6*bump(u, mu, 0.1) + 2*s*tag - 2*c^2", "b": "tag*u" }, "strength": "tag*s*6" }
             """, """, "s": [ { "kernel": "near", "from": "scent" } ]""")),
         ("matter stays the same amount", gpu => Conservation(gpu, "matter stays the same amount", new SimulationModel(Species(256, sameRule: true)))),
         ("species keep the same amount", gpu => Conservation(gpu, "species keep the same amount", new SimulationModel(Species(256)))),
@@ -370,7 +370,7 @@ public static class SelfTest
           "params": { "mu": 0.3, "tag": 1 },
           "signals": { "scent": "a*tag" },
           {{(sameRule ? "" : """ "species": { "red": { "tag": 1 }, "blue": { "tag": -1, "mu": 0.2 } }, """)}}
-          "flow": { "spread": 0.3, "attraction": { "a": "4*bump(u, mu, 0.1) - 2*c^2" }{{(sameRule ? "" : """, "strength": "tag*s" """)}} },
+          "flow": { "spread": 0.3, "attraction": { "a": "4*bump(u, mu, 0.1) - 2*c^2" }{{(sameRule ? "" : """, "strength": "2*tag*s" """)}} },
           "init": { "type": "patches", "count": {{size * size / 400}}, "radius": [8, 16], "grain": [2, 5] }
         }
         """);

@@ -1,0 +1,146 @@
+{
+  "schema": 1,
+  "name": "glider-0059",
+  "notes": "Found by ka search (recipe: chase-ring). Survived 6 of 6 times alone, turned and with every value changed by up to 30%.",
+  "world": {
+    "size": [
+      256,
+      256
+    ],
+    "dt": 0.1
+  },
+  "channels": [
+    "hunter",
+    "prey"
+  ],
+  "kernels": {
+    "body": {
+      "rings": [
+        {
+          "r": 6.0875,
+          "width": 3.4228,
+          "weight": 0.90874,
+          "innerSlope": 1.604,
+          "outerSlope": 1.3918
+        }
+      ],
+      "angular": 0
+    },
+    "far": {
+      "rings": [
+        {
+          "r": 0,
+          "width": 12.909,
+          "weight": 0.81302,
+          "innerSlope": 1.3662,
+          "outerSlope": 0.62814
+        }
+      ],
+      "angular": 0
+    },
+    "near": {
+      "rings": [
+        {
+          "r": 0,
+          "width": 6.0746,
+          "weight": 0.9266,
+          "innerSlope": 0.6844,
+          "outerSlope": 0.69273
+        }
+      ],
+      "angular": 0
+    },
+    "here": {
+      "rings": [
+        {
+          "r": 0,
+          "width": 1.4694,
+          "weight": 1.0737,
+          "innerSlope": 0.61101,
+          "outerSlope": 0.64152
+        }
+      ],
+      "angular": 0
+    }
+  },
+  "potentials": {
+    "dense": [
+      {
+        "kernel": "here",
+        "from": "hunter",
+        "weight": 0.87072
+      },
+      {
+        "kernel": "here",
+        "from": "prey",
+        "weight": 0.86607
+      }
+    ],
+    "h": [
+      {
+        "kernel": "body",
+        "from": "hunter",
+        "weight": 1.2255
+      }
+    ],
+    "p": [
+      {
+        "kernel": "body",
+        "from": "prey",
+        "weight": 0.81436
+      }
+    ],
+    "smell": [
+      {
+        "kernel": "far",
+        "from": "prey",
+        "weight": 0.92903
+      }
+    ],
+    "fear": [
+      {
+        "kernel": "near",
+        "from": "hunter",
+        "weight": 1.4035
+      }
+    ]
+  },
+  "params": {
+    "pull": 16.238,
+    "chase": 187.23,
+    "flee": 84.972,
+    "crowd": 2.0108,
+    "mu": 0.25883,
+    "sigma": 0.06074
+  },
+  "growth": {},
+  "flow": {
+    "spread": 0.36613,
+    "attraction": {
+      "hunter": "pull*gauss(h, mu, sigma) + chase*smell - crowd*dense^2",
+      "prey": "pull*gauss(p, mu, sigma) - flee*fear - crowd*dense^2"
+    }
+  },
+  "init": {
+    "type": "creature",
+    "patch": {
+      "size": [
+        34,
+        42
+      ],
+      "scale": 1,
+      "peak": 1.7,
+      "data": "7ZTPa9NgHMaX5H3zq/nRJqlJ07VNSZq0jXcvnhTx6sE/wJMoiKBMZDgZbIgylcw5mIiy6dhZkR50ZYhXb4KITMGTB4WBP2hF3NRvOkFc3lS8Sp7r++nz/eZ5n74jI5ky/ZsoivrLOU0PQ+AcISYNAXeawRzPs4iExOZwLMqqKoscCYl/zufyhmmZuiqSXGA+L2lWxXGqdlERMLOToCgGC6pZdX3fc2xdTs4BghULdt1vtZsNx8qLCZOYyGlltxmG7aY7akgJk9/E7rDt10yFJxBY1OxtIqhb+cSuEAcW8lY9aIdhy3cGxE4T+Fq5WPGCVivwqqYqsEkCFimUam6j4TllQyF4wCK8rJcgstqoqUn8gKD+XAQSUXSzZJd26WqOS3jEYxAnKgXd0DVVEmKCTlxufLeSoiqyJEIDGDp5uzSCdoi5nCjwLEYMoUEwB7PQIJ4DABFLFiOYBWGMyC2FmiFgcIrDLwQYlA5sI6Bhf5cBkr0qgygwi4a9LUz50PmZU3vVVIY90P3w6fPmxrxLpzjsf7Wxdnep8+b7SpnsYj3s3b80OXV5eb1/jCV252D/2dz0zGw01+k9KJIIdPLHWjR7a+nGtZV3L1wicXrr8fz1mwtXLy6+f00k6MP957evXJgYG1/++sQg7uE9/bIanT1+9Fx3awyT4zjysdeNxicW1+9VUhJTTrz99nK18ygKUkPl90zeWTizrzDsSWdlmaOyAmf6T/UT"
+    },
+    "places": [
+      {
+        "x": 128,
+        "y": 128,
+        "angle": 0,
+        "mirror": false
+      }
+    ],
+    "noise": 0,
+    "seed": 1
+  }
+}

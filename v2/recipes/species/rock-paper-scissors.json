@@ -1,120 +1,29 @@
 {
- "schema": 1,
- "name": "rock-paper-scissors",
- "world": {
-  "size": [
-   512,
-   512
-  ],
-  "dt": 0.1
- },
- "channels": [
-  "body"
- ],
- "kernels": {
-  "ring": {
-   "rings": [
-    {
-     "r": 6,
-     "width": 2.5
-    }
-   ]
+  "schema": 1,
+  "name": "rock-paper-scissors",
+  "notes": "Three species with one rule and different tags. Each one is drawn to the next in the circle and wins against it, so none can win for good. Matter is never made or lost.",
+  "world": { "size": [512, 512], "dt": 0.1 },
+  "channels": ["body"],
+  "kernels": {
+    "ring": { "rings": [ { "r": 6, "width": 2.5 } ] },
+    "here": { "rings": [ { "r": 0, "width": 1.5 } ] },
+    "far": { "rings": [ { "r": 0, "width": 9 } ] }
   },
-  "here": {
-   "rings": [
-    {
-     "r": 0,
-     "width": 1.5
-    }
-   ]
+  "signals": { "east": "body*cos(tag)", "south": "body*sin(tag)" },
+  "potentials": {
+    "u": [ { "kernel": "ring", "from": "body" } ],
+    "dense": [ { "kernel": "here", "from": "body" } ],
+    "near_east": [ { "kernel": "here", "from": "east" } ],
+    "near_south": [ { "kernel": "here", "from": "south" } ],
+    "far_east": [ { "kernel": "far", "from": "east" } ],
+    "far_south": [ { "kernel": "far", "from": "south" } ]
   },
-  "far": {
-   "rings": [
-    {
-     "r": 0,
-     "width": 9
-    }
-   ]
-  }
- },
- "signals": {
-  "east": "body*cos(tag)",
-  "south": "body*sin(tag)"
- },
- "potentials": {
-  "u": [
-   {
-    "kernel": "ring",
-    "from": "body"
-   }
-  ],
-  "dense": [
-   {
-    "kernel": "here",
-    "from": "body"
-   }
-  ],
-  "near_east": [
-   {
-    "kernel": "here",
-    "from": "east"
-   }
-  ],
-  "near_south": [
-   {
-    "kernel": "here",
-    "from": "south"
-   }
-  ],
-  "far_east": [
-   {
-    "kernel": "far",
-    "from": "east"
-   }
-  ],
-  "far_south": [
-   {
-    "kernel": "far",
-    "from": "south"
-   }
-  ]
- },
- "params": {
-  "pull": 10,
-  "mu": 0.25,
-  "sigma": 0.12,
-  "crowd": 2,
-  "chase": 150,
-  "win": 3
- },
- "species": {
-  "red": {
-   "tag": 0
+  "params": { "pull": 10, "mu": 0.25, "sigma": 0.12, "crowd": 2, "chase": 150, "win": 6 },
+  "species": { "green": { "tag": 0 }, "red": { "tag": 2.0944 }, "blue": { "tag": 4.1888 } },
+  "flow": {
+    "spread": 0.3,
+    "attraction": { "body": "pull*gauss(u, mu, sigma) + chase*(cos(tag)*far_south - sin(tag)*far_east) - crowd*dense^2" },
+    "strength": "win*(cos(tag)*near_south - sin(tag)*near_east)"
   },
-  "green": {
-   "tag": 2.0944
-  },
-  "blue": {
-   "tag": 4.1888
-  }
- },
- "flow": {
-  "spread": 0.3,
-  "attraction": {
-   "body": "pull*gauss(u, mu, sigma) + chase*(cos(tag)*far_south - sin(tag)*far_east) - crowd*dense^2"
-  },
-  "strength": "win*(cos(tag)*near_south - sin(tag)*near_east)"
- },
- "init": {
-  "type": "patches",
-  "count": 240,
-  "radius": [
-   6,
-   14
-  ],
-  "grain": [
-   2,
-   5
-  ]
- }
+  "init": { "type": "patches", "count": 240, "radius": [6, 14], "grain": [2, 5] }
 }

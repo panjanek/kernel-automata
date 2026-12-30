@@ -59,7 +59,7 @@ internal sealed class FlowReference
             var force = new double[cells];
             for (int i = 0; i < cells; i++)
             {
-                force[i] = strength == null ? 1 : Math.Exp(strength.Evaluate(Reader(judged, carried, potentials, i, i)).X);
+                force[i] = strength == null ? 1 : Math.Exp(strength.Evaluate(Reader(judged, carried, potentials, i, i)).X * 0.15 / recipe.Flow.Spread / model.Scale / model.Scale);
                 for (int c = 0; c < channels; c++)
                 {
                     if (attraction[c] is not { } formula) continue;

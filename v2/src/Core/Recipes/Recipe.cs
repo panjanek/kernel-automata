@@ -65,7 +65,8 @@ public sealed class FlowSpec
 
     /// <summary>
     /// When matter of different species meets in a cell, one of them takes all of it, by chance. The chance grows with its
-    /// mass and with exp(strength). Default: 0.
+    /// mass and its strength. Strength is a growth rate: where two species are mixed, the share p of one changes by about
+    /// (difference in strength) * p * (1 - p) per unit of time. Default: 0.
     /// </summary>
     public string? Strength { get; set; }
 }

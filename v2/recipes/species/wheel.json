@@ -1,0 +1,155 @@
+{
+  "schema": 1,
+  "name": "wheel",
+  "notes": "A ring of three species that chase each other around inside. Cut out of rock-paper-scissors with a stronger chase. Alone it keeps all three species for hundreds of units of time, but not for ever.",
+  "world": {
+    "size": [
+      256,
+      256
+    ],
+    "dt": 0.1
+  },
+  "channels": [
+    "body"
+  ],
+  "kernels": {
+    "ring": {
+      "rings": [
+        {
+          "r": 6,
+          "width": 2.5,
+          "weight": 1,
+          "innerSlope": 1,
+          "outerSlope": 1
+        }
+      ],
+      "angular": 0
+    },
+    "here": {
+      "rings": [
+        {
+          "r": 0,
+          "width": 1.5,
+          "weight": 1,
+          "innerSlope": 1,
+          "outerSlope": 1
+        }
+      ],
+      "angular": 0
+    },
+    "far": {
+      "rings": [
+        {
+          "r": 0,
+          "width": 9,
+          "weight": 1,
+          "innerSlope": 1,
+          "outerSlope": 1
+        }
+      ],
+      "angular": 0
+    }
+  },
+  "potentials": {
+    "u": [
+      {
+        "kernel": "ring",
+        "from": "body",
+        "weight": 1
+      }
+    ],
+    "dense": [
+      {
+        "kernel": "here",
+        "from": "body",
+        "weight": 1
+      }
+    ],
+    "near_east": [
+      {
+        "kernel": "here",
+        "from": "east",
+        "weight": 1
+      }
+    ],
+    "near_south": [
+      {
+        "kernel": "here",
+        "from": "south",
+        "weight": 1
+      }
+    ],
+    "far_east": [
+      {
+        "kernel": "far",
+        "from": "east",
+        "weight": 1
+      }
+    ],
+    "far_south": [
+      {
+        "kernel": "far",
+        "from": "south",
+        "weight": 1
+      }
+    ]
+  },
+  "params": {
+    "pull": 10,
+    "mu": 0.25,
+    "sigma": 0.12,
+    "crowd": 2,
+    "chase": 250,
+    "win": 6
+  },
+  "growth": {},
+  "signals": {
+    "east": "body*cos(tag)",
+    "south": "body*sin(tag)"
+  },
+  "flow": {
+    "spread": 0.3,
+    "attraction": {
+      "body": "pull*gauss(u, mu, sigma) + chase*(cos(tag)*far_south - sin(tag)*far_east) - crowd*dense^2"
+    },
+    "strength": "win*(cos(tag)*near_south - sin(tag)*near_east)"
+  },
+  "species": {
+    "green": {
+      "tag": 0
+    },
+    "red": {
+      "tag": 2.0944
+    },
+    "blue": {
+      "tag": 4.1888
+    }
+  },
+  "init": {
+    "type": "creature",
+    "patch": {
+      "size": [
+        36,
+        32
+      ],
+      "scale": 1,
+      "data": "Y2AgCzBCAGEV+BSBZZnAgBGPEiYmZhDApQikgpmZhZWVlYUFpAqrEiZmFjYOTk5ODnY2VhZmLCYBlbCw8wiJS4oL8/NwsqMqgnqEiZmVg09KzdDMWFtBnJ8bqIgJ7juwR4CWcPLw8gurGtq4+HjZaksLcrEjDAJ5hIWVnVtEXklOVtPSyszYPy7SVVeKn5OVGWoQUAkLKxsnn5S+k4ORXWJOeoSLX0pRjL2aCDcbQg0zKzsnr7iuT6Sne0HPhMl9JdG5GZE+RlK87FAHMTKCvMsjpGifEO2QNHFq76QZU6ry8rPS7eT54WpAxnDxiWv5JId51syb0Tdx2szO+qkt2c5K/OzMCDUc3AJS+qEZfoEti+dNnT59elfznJYkR0WwGrhzgGoMIqpy8uuXzJo+Z9bUiT19dWm2crxszFAnA93DzsUvoRPclJpRO3Pm7DmzJ/VNaq6MNhLngoUhJHh5RFScMjPTWjqnTuqdMLWnv77ES0UA5hyoxzj5pfQDSqpau6ZO6e3rbmtOizUS40REBSSyuQTkzOJTCpumTpw4pbk8K8pcioeVmRE5ukAmCcgYOobExWZX5SeleepL8sAjAqGIlYNXVF7b2tLF1drcQF6Ik5UJNUkzQqKVg0dQTEZOWlKUnwscU4zYkjEw9jk4gEmQBVMFUiqD5gicOYeRiKw1ZAAA",
+      "species": [
+        "green",
+        "blue",
+        "red"
+      ],
+      "kinds": "ldRRDoAgDAPQdvc/tAhEs60wmH4QfKJAFQhlo7Ap+6q6vkIkK5RJQiYrEFbIqB7lUCNWoN5ekIlmuyNo5Dv6i6UFj6JVuFGRF7mBDowb8sSgfNZv4rzcSGwHiI0ZEYlJyOlkiAotR9jGaVB7utgbFcK4DSKp8At/G2eNqg9Qf4MHZD2hux/Cz1LnAw=="
+    },
+    "places": [
+      {
+        "x": 128,
+        "y": 128,
+        "angle": 0,
+        "mirror": false
+      }
+    ],
+    "noise": 0,
+    "seed": 1
+  }
+}

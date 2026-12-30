@@ -1,0 +1,316 @@
+{
+  "schema": 1,
+  "name": "glider-0187",
+  "notes": "Found by ka search (creature: pulser-0095). Survived 6 of 6 times alone, turned and with every value changed by up to 30%.",
+  "world": {
+    "size": [
+      256,
+      256
+    ],
+    "dt": 0.1
+  },
+  "channels": [
+    "a",
+    "b",
+    "c"
+  ],
+  "kernels": {
+    "here": {
+      "rings": [
+        {
+          "r": 0,
+          "width": 1.5,
+          "weight": 1,
+          "innerSlope": 0.64674,
+          "outerSlope": 1
+        }
+      ],
+      "angular": 0
+    },
+    "a_from_a": {
+      "rings": [
+        {
+          "r": 3.3726,
+          "width": 2.5337,
+          "weight": 1,
+          "innerSlope": 0.61242,
+          "outerSlope": 0.83447
+        },
+        {
+          "r": 5.2731,
+          "width": 2.8909,
+          "weight": 1.1321,
+          "innerSlope": 1,
+          "outerSlope": 1
+        }
+      ],
+      "angular": 0
+    },
+    "a_from_b": {
+      "rings": [
+        {
+          "r": 4.4285,
+          "width": 1.7706,
+          "weight": 1,
+          "innerSlope": 0.87838,
+          "outerSlope": 1
+        },
+        {
+          "r": 1.3831,
+          "width": 3.9173,
+          "weight": -0.033636,
+          "innerSlope": 0.65115,
+          "outerSlope": 1
+        }
+      ],
+      "angular": 0
+    },
+    "a_from_c": {
+      "rings": [
+        {
+          "r": 9.7872,
+          "width": 3.7435,
+          "weight": 1,
+          "innerSlope": 1,
+          "outerSlope": 1
+        },
+        {
+          "r": 7.947,
+          "width": 3.7677,
+          "weight": -0.83577,
+          "innerSlope": 1,
+          "outerSlope": 1.3063
+        }
+      ],
+      "angular": 0
+    },
+    "b_from_a": {
+      "rings": [
+        {
+          "r": 0.96276,
+          "width": 2.6391,
+          "weight": 1,
+          "innerSlope": 1.4073,
+          "outerSlope": 1
+        }
+      ],
+      "angular": 0
+    },
+    "b_from_b": {
+      "rings": [
+        {
+          "r": 11.905,
+          "width": 6.2109,
+          "weight": 1,
+          "innerSlope": 0.7753,
+          "outerSlope": 0.77253
+        },
+        {
+          "r": 2.9334,
+          "width": 3.1831,
+          "weight": -1.3328,
+          "innerSlope": 1.3351,
+          "outerSlope": 1
+        }
+      ],
+      "angular": 0
+    },
+    "b_from_c": {
+      "rings": [
+        {
+          "r": 0.93305,
+          "width": 3.1124,
+          "weight": 1,
+          "innerSlope": 0.61551,
+          "outerSlope": 1
+        },
+        {
+          "r": 11.592,
+          "width": 1.205,
+          "weight": 0.69434,
+          "innerSlope": 1.0099,
+          "outerSlope": 1.4619
+        }
+      ],
+      "angular": 0
+    },
+    "c_from_a": {
+      "rings": [
+        {
+          "r": 9.2763,
+          "width": 3.9495,
+          "weight": 1.1612,
+          "innerSlope": 0.89032,
+          "outerSlope": 1
+        },
+        {
+          "r": 1.9468,
+          "width": 1.2567,
+          "weight": -0.12295,
+          "innerSlope": 1,
+          "outerSlope": 1
+        }
+      ],
+      "angular": 0
+    },
+    "c_from_b": {
+      "rings": [
+        {
+          "r": 7.2271,
+          "width": 2.5063,
+          "weight": 1,
+          "innerSlope": 1,
+          "outerSlope": 1
+        },
+        {
+          "r": 1.4683,
+          "width": 2.7241,
+          "weight": 0.4303,
+          "innerSlope": 1,
+          "outerSlope": 1
+        }
+      ],
+      "angular": 0
+    },
+    "c_from_c": {
+      "rings": [
+        {
+          "r": 13.897,
+          "width": 1.4589,
+          "weight": 1,
+          "innerSlope": 1,
+          "outerSlope": 0.99874
+        },
+        {
+          "r": 4.2878,
+          "width": 1.7775,
+          "weight": 0.048433,
+          "innerSlope": 1,
+          "outerSlope": 1.5233
+        }
+      ],
+      "angular": 0
+    }
+  },
+  "potentials": {
+    "dense": [
+      {
+        "kernel": "here",
+        "from": "a",
+        "weight": 1
+      },
+      {
+        "kernel": "here",
+        "from": "b",
+        "weight": 1
+      },
+      {
+        "kernel": "here",
+        "from": "c",
+        "weight": 1
+      }
+    ],
+    "u_a": [
+      {
+        "kernel": "a_from_a",
+        "from": "a",
+        "weight": 1
+      }
+    ],
+    "to_a": [
+      {
+        "kernel": "a_from_b",
+        "from": "b",
+        "weight": -37.626
+      },
+      {
+        "kernel": "a_from_c",
+        "from": "c",
+        "weight": -12.663
+      }
+    ],
+    "u_b": [
+      {
+        "kernel": "b_from_b",
+        "from": "b",
+        "weight": 1
+      }
+    ],
+    "to_b": [
+      {
+        "kernel": "b_from_a",
+        "from": "a",
+        "weight": 35.202
+      },
+      {
+        "kernel": "b_from_c",
+        "from": "c",
+        "weight": -6.3695
+      }
+    ],
+    "u_c": [
+      {
+        "kernel": "c_from_c",
+        "from": "c",
+        "weight": 0.79915
+      }
+    ],
+    "to_c": [
+      {
+        "kernel": "c_from_a",
+        "from": "a",
+        "weight": 15.003
+      },
+      {
+        "kernel": "c_from_b",
+        "from": "b",
+        "weight": -35.393
+      }
+    ]
+  },
+  "params": {
+    "pull_a": 13.229,
+    "mu_a": 0.43752,
+    "sigma_a": 0.14834,
+    "crowd_a": 0.95921,
+    "pull_b": 5.1191,
+    "mu_b": 0.12912,
+    "sigma_b": 0.053227,
+    "crowd_b": 3.9199,
+    "pull_c": 3.61,
+    "mu_c": 0.3598,
+    "sigma_c": 0.19142,
+    "crowd_c": 2.418
+  },
+  "growth": {},
+  "flow": {
+    "spread": 0.62037,
+    "attraction": {
+      "a": "pull_a*gauss(u_a, mu_a, sigma_a) + to_a - crowd_a*dense^2",
+      "b": "pull_b*gauss(u_b, mu_b, sigma_b) + to_b - crowd_b*dense^2",
+      "c": "pull_c*gauss(u_c, mu_c, sigma_c) + to_c - crowd_c*dense^2"
+    }
+  },
+  "init": {
+    "type": "creature",
+    "patch": {
+      "size": [
+        40,
+        50
+      ],
+      "scale": 1,
+      "peak": 1.77,
+      "data": "7ZhLbxNXFMd9H/Mej2f8xnZsx3acOI7t8dixHeKQxAZMSMBJeFRAoKGABFXViqrQSoCoqoJAoqWPRbtul120X6DrfoJKXXRX8TWq3plxCrHvxFaJhCrlrqyZn86555z/PfeMXa6D5XIBMAqEMIMRHMJCRlL9AZ9HZOAeIGDUeF7XC1OpiIdzNgnF8dblWzcvry0YubjK2hYHYeguXX307OmX3zy80q5MRWRsGRywCqTitYdXjFRu/Yvn7ywVkxpreQZ9IOCS6x9v+BEAbP7zx5vVlI9HPW4XiLTqzU9yyPyJyw+36w4c4GLtB4/j9iOpe7me0DhI4aCS7X77U8p+hPV1I6owNI4JzW7//MdMj5s6mg+Kdry7AwHyZPfJXy9y9iO+1Mx4ObTDvWIOh5vv//LnA6/1DIbmq2PKTuV2cWK2fXF7yW+Fi/xzi/mw1HO7qyDQW6xkvayVfxztnG5kAgKilBdHjSkNWy/Q2KWrbT3l52mC4dJHDA3aAa3fOTVbSPs5SNGTNH3u7Rxr7SB5Z7tRKmZ9DMUc9JRu/HgvaFpgGvdW9ZKRVTGFQ97y9V9fLGJime/cbRV1IyVT3LqYcOPWb38fw+ZO2x+0dH3mEEcTM5/sfPb7DwFglfZaW8+nqG6BOL31/XcTdryxzeVCOiTQsgLk6nufVrH9W2s3JyMKQz1D0tzti2rvjWe+Pu6jFoPsr3ZnQ+rZDjTLUbfD6WVyH74btN+wuaXpgIM5IqSLT1dkU7xcutNMmYqn9wGxevfZWxmfL3X8KlG827FpoFD7o6+eP3ry9ZMbS5P/Kp5ikE8sbt2+f//21lE9ofHIubXICWOp02nN6xNhmYGUk9EziN3RyWK5lM+QToUcMRMU/dFkMhZUuF6TdPANICu63RLPILAXZpEIIQiHYfbRB3vs7T92fGqzfR3sYP1f54P+y49KYUHxSNywEQEwSqzYMMY1i3S0Cxh3OFM5vnmiGBSwMwhYLaWXZmonz6/k/Ty2Tgut8bNqst5dq5fmu5vzcTdLQDgIAsipvsBYbfNUo97ZWJ7QyCGF5uqfhFjFJ3OcNrPSaiyvLmZ9gjkZDXAIcx4PCyFWC81Gs91IaQKLzRMN+/KGGUkk3QBykWK5drgUU3jG5BDqc4swb84sgPFlpvXyREDiCIb6MGtQY83mAjn/+FRhOqYKNHNkVONYK7OkxU3MFCdCMmftDg3kzrIGkBjKlGaNNInWCmLALWu2ZeLVlzKOLNfGVd5OSj/HWF2eeI2Vj50+2UgoHI0j5qyBjwQxdfTChdXamJt1KAbpy8StGKmcu3HhRPmQRCuamTxzfwC544cvXT/bygcEKkdSwJr3AVaSc+e3uvNplbo9iDErMMDiZtfOdIyoTN8e5hXZ9pvQWysLplboYch+yYwDK/GZuQU9SjRK41xQMi9xcoloiVy5nHYwRwwKXpnUiVWi6VwhF9lJ8iDH+g95FTWcyecLhUxAYmlKtgLxFw43j7QWa5WqPu51cktUr0yvnNvoLMw1F4yEyttagbThPlKoVoz64vG2HlU4qqYsTgiTC7jeWju9lAs6SNTWVbC0vNI9e+ZEJa7aBw0hassQ4nOr66da5aRP4hg8eIBeju7eRDabDHnEPTFLg4Io8ixDOd39nZRs3s4cHKnpAjhie97Xa/9gHax9HB9c+ylOsL8cGJ3bZ3NglOSAnel/iFnwcrmG9B9ofVaAIR8UhMLMsD98QI9jmaEcIXt/IA2Pwv7sGVoMK5hhbkdpkK9yo2hghGK8CSmP/lX3hjjXm+IO1n4kEbw++Q8="
+    },
+    "places": [
+      {
+        "x": 128,
+        "y": 128,
+        "angle": 0,
+        "mirror": false
+      }
+    ],
+    "noise": 0,
+    "seed": 1
+  }
+}
