@@ -1,0 +1,231 @@
+{
+ "schema": 1,
+ "name": "ch3-slow-orbs-ring-1",
+ "notes": "ch3-slow-orbs with another shape of its rule: form of the rings 1 (1 a tent, 2 normal, 10 almost a box). Experiment of study 4. It was a glider, now a pulser.",
+ "world": {
+  "size": [
+   256,
+   256
+  ],
+  "dt": 0.1
+ },
+ "channels": [
+  "a",
+  "b",
+  "c"
+ ],
+ "kernels": {
+  "a_from_a_0": {
+   "profile": "exp(-0.693147*pow(abs((r - 10)/4*mix(1, 1, step(10, r)))/1.17741, 1))",
+   "cutoff": 26,
+   "angular": 0
+  },
+  "a_from_a_1": {
+   "profile": "exp(-0.693147*pow(abs((r - 24)/7*mix(1, 1, step(24, r)))/1.17741, 1))",
+   "cutoff": 32,
+   "angular": 0
+  },
+  "c_from_a_0": {
+   "profile": "exp(-0.693147*pow(abs((r - 21.7733)/3.38254*mix(1, 1, step(21.7733, r)))/1.17741, 1))",
+   "cutoff": 32,
+   "angular": 0
+  },
+  "c_from_a_1": {
+   "profile": "exp(-0.693147*pow(abs((r - 5.59666)/2*mix(1, 1, step(5.59666, r)))/1.17741, 1))",
+   "cutoff": 13.59666,
+   "angular": 0
+  },
+  "b_from_a_0": {
+   "profile": "exp(-0.693147*pow(abs((r - 21.7733)/3.38254*mix(1, 1, step(21.7733, r)))/1.17741, 1))",
+   "cutoff": 32,
+   "angular": 0
+  },
+  "b_from_a_1": {
+   "profile": "exp(-0.693147*pow(abs((r - 5.59666)/2*mix(1, 1, step(5.59666, r)))/1.17741, 1))",
+   "cutoff": 13.59666,
+   "angular": 0
+  },
+  "b_from_b_0": {
+   "profile": "exp(-0.693147*pow(abs((r - 21.3699)/2*mix(1, 1, step(21.3699, r)))/1.17741, 1))",
+   "cutoff": 29.3699,
+   "angular": 0
+  },
+  "a_from_b_0": {
+   "profile": "exp(-0.693147*pow(abs((r - 10)/5*mix(1, 1, step(10, r)))/1.17741, 1))",
+   "cutoff": 30,
+   "angular": 0
+  },
+  "a_from_b_1": {
+   "profile": "exp(-0.693147*pow(abs((r - 28.025)/17.3493*mix(1, 1, step(28.025, r)))/1.17741, 1))",
+   "cutoff": 73.0811,
+   "angular": 0
+  },
+  "c_from_b_0": {
+   "profile": "exp(-0.693147*pow(abs((r - 10)/5*mix(1, 1, step(10, r)))/1.17741, 1))",
+   "cutoff": 30,
+   "angular": 0
+  },
+  "c_from_b_1": {
+   "profile": "exp(-0.693147*pow(abs((r - 40)/24.7588*mix(1, 1, step(40, r)))/1.17741, 1))",
+   "cutoff": 73.0811,
+   "angular": 0
+  },
+  "c_from_c_0": {
+   "profile": "exp(-0.693147*pow(abs((r - 10)/4*mix(1, 1, step(10, r)))/1.17741, 1))",
+   "cutoff": 26,
+   "angular": 0
+  },
+  "c_from_c_1": {
+   "profile": "exp(-0.693147*pow(abs((r - 24)/7*mix(1, 1, step(24, r)))/1.17741, 1))",
+   "cutoff": 32,
+   "angular": 0
+  },
+  "b_from_c_0": {
+   "profile": "exp(-0.693147*pow(abs((r - 21.7733)/3.38254*mix(1, 1, step(21.7733, r)))/1.17741, 1))",
+   "cutoff": 32,
+   "angular": 0
+  },
+  "b_from_c_1": {
+   "profile": "exp(-0.693147*pow(abs((r - 5.59666)/2*mix(1, 1, step(5.59666, r)))/1.17741, 1))",
+   "cutoff": 13.59666,
+   "angular": 0
+  },
+  "a_from_c_0": {
+   "profile": "exp(-0.693147*pow(abs((r - 21.7733)/3.38254*mix(1, 1, step(21.7733, r)))/1.17741, 1))",
+   "cutoff": 32,
+   "angular": 0
+  },
+  "a_from_c_1": {
+   "profile": "exp(-0.693147*pow(abs((r - 5.59666)/2*mix(1, 1, step(5.59666, r)))/1.17741, 1))",
+   "cutoff": 13.59666,
+   "angular": 0
+  }
+ },
+ "potentials": {
+  "u_a": [
+   {
+    "kernel": "a_from_a_0",
+    "from": "a",
+    "weight": 1
+   },
+   {
+    "kernel": "a_from_a_1",
+    "from": "a",
+    "weight": -0.36
+   },
+   {
+    "kernel": "a_from_b_0",
+    "from": "b",
+    "weight": -0.7
+   },
+   {
+    "kernel": "a_from_b_1",
+    "from": "b",
+    "weight": 1.47235
+   },
+   {
+    "kernel": "a_from_c_0",
+    "from": "c",
+    "weight": -1
+   },
+   {
+    "kernel": "a_from_c_1",
+    "from": "c",
+    "weight": 0.3
+   }
+  ],
+  "u_b": [
+   {
+    "kernel": "b_from_a_0",
+    "from": "a",
+    "weight": -1
+   },
+   {
+    "kernel": "b_from_a_1",
+    "from": "a",
+    "weight": 0.3
+   },
+   {
+    "kernel": "b_from_b_0",
+    "from": "b",
+    "weight": 0.898889
+   },
+   {
+    "kernel": "b_from_c_0",
+    "from": "c",
+    "weight": -1
+   },
+   {
+    "kernel": "b_from_c_1",
+    "from": "c",
+    "weight": 0.3
+   }
+  ],
+  "u_c": [
+   {
+    "kernel": "c_from_a_0",
+    "from": "a",
+    "weight": -1
+   },
+   {
+    "kernel": "c_from_a_1",
+    "from": "a",
+    "weight": 0.3
+   },
+   {
+    "kernel": "c_from_b_0",
+    "from": "b",
+    "weight": 0.7
+   },
+   {
+    "kernel": "c_from_b_1",
+    "from": "b",
+    "weight": -0.2
+   },
+   {
+    "kernel": "c_from_c_0",
+    "from": "c",
+    "weight": -1
+   },
+   {
+    "kernel": "c_from_c_1",
+    "from": "c",
+    "weight": 0.36
+   }
+  ]
+ },
+ "params": {
+  "mu_a": 0.1414589261773463,
+  "sigma_a": 0.0276978,
+  "mu_b": 0.051206959721942655,
+  "sigma_b": 0.0141421,
+  "mu_c": 0.02351134475855273,
+  "sigma_c": 0.0202439
+ },
+ "growth": {
+  "a": "bump(u_a, mu_a, sigma_a)",
+  "b": "bump(u_b, mu_b, sigma_b)",
+  "c": "bump(u_c, mu_c, sigma_c)"
+ },
+ "init": {
+  "type": "creature",
+  "patch": {
+   "size": [
+    42,
+    40
+   ],
+   "scale": 1,
+   "data": "Y2AYBbQF/0HgGHHKIMAAnzqu/yiAKAMhgAWHwi8wBTf/EjAVVRKPUnQpMFcRp0q8ArjFSVMZj10lYc04VMYSrVKLaJV4bDciWiVxoSSAIY4zOtElwPz1uCPei4gUAkue3UhsolMy0Yme2Bz3n8jcGT5anI2CoV8bEZHiQUp+A+kLhNQiS0/6/18ej0I0rilxCrEI4BbHWR8RJ0apIMN/BSxixDop9j/1vUkLlQwUBjLDf0YiVU7Arl2faIuI9ia2VPef2JT8n6jcwYA/J4EyWgSeChsZfCS23hoFo2AUUAlwMJNSxV4joctHfN+QcJMWzlhMXLX9n3CxRHQBVkS0ylbiC0XiVIKkxYnyEVi+l7iSloQ+AvGdCZjSLqKS04qk0Zw3CmAAAA=="
+  },
+  "places": [
+   {
+    "x": 128,
+    "y": 128,
+    "angle": 0,
+    "mirror": false
+   }
+  ],
+  "noise": 0,
+  "seed": 1
+ }
+}

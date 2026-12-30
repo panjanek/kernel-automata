@@ -1,0 +1,145 @@
+{
+ "schema": 1,
+ "name": "spinner-1377-ring-10",
+ "notes": "spinner-1377 with another shape of its rule: form of the rings 10 (1 a tent, 2 normal, 10 almost a box). Experiment of study 4. It was a spinner, now a wobbler.",
+ "world": {
+  "size": [
+   256,
+   256
+  ],
+  "dt": 0.1
+ },
+ "channels": [
+  "a",
+  "b"
+ ],
+ "kernels": {
+  "a_from_a_0": {
+   "profile": "exp(-0.693147*pow(abs((r - 6.6931)/2.0682*mix(1.084, 0.82969, step(6.6931, r)))/1.17741, 10))",
+   "cutoff": 14.965900000000001,
+   "angular": 0
+  },
+  "a_from_a_1": {
+   "profile": "exp(-0.693147*pow(abs((r - 20.957)/2.6804*mix(1.0715, 0.93678, step(20.957, r)))/1.17741, 10))",
+   "cutoff": 27.942,
+   "angular": 0
+  },
+  "b_from_a_0": {
+   "profile": "exp(-0.693147*pow(abs((r - 6.5053)/5.0298*mix(0.96314, 0.96413, step(6.5053, r)))/1.17741, 10))",
+   "cutoff": 20.817,
+   "angular": 0
+  },
+  "b_from_a_1": {
+   "profile": "exp(-0.693147*pow(abs((r - 24.498)/7.7087*mix(1.1518, 0.86403, step(24.498, r)))/1.17741, 10))",
+   "cutoff": 32.664,
+   "angular": 0
+  },
+  "b_from_b_0": {
+   "profile": "exp(-0.693147*pow(abs((r - 8.0803)/4.0857*mix(0.95217, 0.9386, step(8.0803, r)))/1.17741, 10))",
+   "cutoff": 24.423099999999998,
+   "angular": 0
+  },
+  "b_from_b_1": {
+   "profile": "exp(-0.693147*pow(abs((r - 14.475)/5.3331*mix(1.069, 0.98241, step(14.475, r)))/1.17741, 10))",
+   "cutoff": 35.8074,
+   "angular": 0
+  },
+  "b_from_b_2": {
+   "profile": "exp(-0.693147*pow(abs((r - 32.519)/6.464*mix(0.87088, 1.0475, step(32.519, r)))/1.17741, 10))",
+   "cutoff": 58.375,
+   "angular": 0
+  },
+  "a_from_b_0": {
+   "profile": "exp(-0.693147*pow(abs((r - 11.601)/4.4603*mix(0.96221, 1.0084, step(11.601, r)))/1.17741, 10))",
+   "cutoff": 29.4422,
+   "angular": 0
+  },
+  "a_from_b_1": {
+   "profile": "exp(-0.693147*pow(abs((r - 25.475)/5.6253*mix(1.0614, 0.98661, step(25.475, r)))/1.17741, 10))",
+   "cutoff": 33.628,
+   "angular": 0
+  }
+ },
+ "potentials": {
+  "u_a": [
+   {
+    "kernel": "a_from_a_0",
+    "from": "a",
+    "weight": -0.7547912507
+   },
+   {
+    "kernel": "a_from_a_1",
+    "from": "a",
+    "weight": 0.8240838460000001
+   },
+   {
+    "kernel": "a_from_b_0",
+    "from": "b",
+    "weight": 0.762883405
+   },
+   {
+    "kernel": "a_from_b_1",
+    "from": "b",
+    "weight": -0.2114788069
+   }
+  ],
+  "u_b": [
+   {
+    "kernel": "b_from_a_0",
+    "from": "a",
+    "weight": 1.4605602
+   },
+   {
+    "kernel": "b_from_a_1",
+    "from": "a",
+    "weight": -0.59327169
+   },
+   {
+    "kernel": "b_from_b_0",
+    "from": "b",
+    "weight": -0.1999494315
+   },
+   {
+    "kernel": "b_from_b_1",
+    "from": "b",
+    "weight": 0.48690614699999996
+   },
+   {
+    "kernel": "b_from_b_2",
+    "from": "b",
+    "weight": -0.6166043676
+   }
+  ]
+ },
+ "params": {
+  "mu_a": 0.09732821291499778,
+  "sigma_a": 0.010169,
+  "mu_b": 0.09775524734869889,
+  "sigma_b": 0.031096
+ },
+ "growth": {
+  "a": "bump(u_a, mu_a, sigma_a)",
+  "b": "bump(u_b, mu_b, sigma_b)"
+ },
+ "init": {
+  "type": "creature",
+  "patch": {
+   "size": [
+    58,
+    60
+   ],
+   "scale": 1,
+   "data": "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"
+  },
+  "places": [
+   {
+    "x": 128,
+    "y": 128,
+    "angle": 0,
+    "mirror": false
+   }
+  ],
+  "noise": 0,
+  "seed": 1
+ }
+}

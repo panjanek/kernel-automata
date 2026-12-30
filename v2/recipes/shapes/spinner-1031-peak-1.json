@@ -1,0 +1,167 @@
+{
+ "schema": 1,
+ "name": "spinner-1031-peak-1",
+ "notes": "spinner-1031 with another shape of its rule: form of the growth bump 1 (1 a tent, 2 normal, 10 almost a box). Experiment of study 4. It was a spinner, now a glider.",
+ "world": {
+  "size": [
+   256,
+   256
+  ],
+  "dt": 0.1
+ },
+ "channels": [
+  "a",
+  "b"
+ ],
+ "kernels": {
+  "a_from_a": {
+   "rings": [
+    {
+     "r": 8.8277,
+     "width": 1.9,
+     "weight": -1,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 28.249
+    },
+    {
+     "r": 25.953,
+     "width": 3.0452,
+     "weight": 1.3579,
+     "innerSlope": 1,
+     "outerSlope": 1.0427,
+     "cutoff": 34.604
+    }
+   ],
+   "angular": 0
+  },
+  "b_from_a": {
+   "rings": [
+    {
+     "r": 12.555,
+     "width": 3.6663,
+     "weight": 1,
+     "innerSlope": 1,
+     "outerSlope": 0.84938,
+     "cutoff": 40.175
+    },
+    {
+     "r": 29.981,
+     "width": 4.7747,
+     "weight": -0.38403,
+     "innerSlope": 1,
+     "outerSlope": 0.80738,
+     "cutoff": 39.975
+    }
+   ],
+   "angular": 0
+  },
+  "b_from_b": {
+   "rings": [
+    {
+     "r": 7,
+     "width": 3.5001,
+     "weight": -0.225,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 64
+    },
+    {
+     "r": 12,
+     "width": 5,
+     "weight": 0.7,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 64
+    },
+    {
+     "r": 30.009,
+     "width": 7,
+     "weight": -0.7,
+     "innerSlope": 1,
+     "outerSlope": 0.82965,
+     "cutoff": 76.823
+    }
+   ],
+   "angular": 0
+  },
+  "a_from_b": {
+   "rings": [
+    {
+     "r": 8.6599,
+     "width": 4,
+     "weight": 1,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 25.98
+    },
+    {
+     "r": 25,
+     "width": 5.7749,
+     "weight": -0.36,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 33
+    }
+   ],
+   "angular": 0
+  }
+ },
+ "potentials": {
+  "u_a": [
+   {
+    "kernel": "a_from_a",
+    "from": "a",
+    "weight": 1
+   },
+   {
+    "kernel": "a_from_b",
+    "from": "b",
+    "weight": 1
+   }
+  ],
+  "u_b": [
+   {
+    "kernel": "b_from_a",
+    "from": "a",
+    "weight": 1
+   },
+   {
+    "kernel": "b_from_b",
+    "from": "b",
+    "weight": 0.84191
+   }
+  ]
+ },
+ "params": {
+  "mu_a": 0.10883,
+  "sigma_a": 0.008439,
+  "mu_b": 0.067133,
+  "sigma_b": 0.028964
+ },
+ "growth": {
+  "a": "(2*exp(-0.693147*pow(abs((u_a - mu_a)/sigma_a)/1.17741, 1)) - 1)",
+  "b": "(2*exp(-0.693147*pow(abs((u_b - mu_b)/sigma_b)/1.17741, 1)) - 1)"
+ },
+ "init": {
+  "type": "creature",
+  "patch": {
+   "size": [
+    68,
+    66
+   ],
+   "scale": 1,
+   "data": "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"
+  },
+  "places": [
+   {
+    "x": 128,
+    "y": 128,
+    "angle": 0,
+    "mirror": false
+   }
+  ],
+  "noise": 0,
+  "seed": 1
+ }
+}

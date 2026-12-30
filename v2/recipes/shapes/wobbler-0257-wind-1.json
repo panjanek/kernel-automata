@@ -1,0 +1,183 @@
+{
+ "schema": 1,
+ "name": "wobbler-0257-wind-1",
+ "notes": "wobbler-0257 with another shape of its rule: all kernels look further to one side, amount 1. Experiment of study 4. It was a wobbler, now a glider.",
+ "world": {
+  "size": [
+   256,
+   256
+  ],
+  "dt": 0.1
+ },
+ "channels": [
+  "a",
+  "b"
+ ],
+ "kernels": {
+  "a_from_a": {
+   "rings": [
+    {
+     "r": 9.738,
+     "width": 2.3258,
+     "weight": -1.2816,
+     "innerSlope": 1.0087,
+     "outerSlope": 1.2471,
+     "cutoff": 31.162
+    },
+    {
+     "r": 26.303,
+     "width": 2.4421,
+     "weight": 1.5863,
+     "innerSlope": 0.84057,
+     "outerSlope": 1.1601,
+     "cutoff": 35.071
+    }
+   ],
+   "angular": 0,
+   "skew": {
+    "angle": 0,
+    "amount": 1
+   }
+  },
+  "b_from_a": {
+   "rings": [
+    {
+     "r": 12.112,
+     "width": 4.8085,
+     "weight": 1.201,
+     "innerSlope": 1.0119,
+     "outerSlope": 1.1156,
+     "cutoff": 38.758
+    },
+    {
+     "r": 22.454,
+     "width": 7.4412,
+     "weight": -0.39617,
+     "innerSlope": 1.0914,
+     "outerSlope": 1.0388,
+     "cutoff": 29.939
+    }
+   ],
+   "angular": 0,
+   "skew": {
+    "angle": 0,
+    "amount": 1
+   }
+  },
+  "b_from_b": {
+   "rings": [
+    {
+     "r": 8.2352,
+     "width": 2.3856,
+     "weight": -0.19365,
+     "innerSlope": 0.78134,
+     "outerSlope": 0.79605,
+     "cutoff": 75.293
+    },
+    {
+     "r": 9.5091,
+     "width": 5.8961,
+     "weight": 0.62748,
+     "innerSlope": 0.88322,
+     "outerSlope": 0.94735,
+     "cutoff": 50.715
+    },
+    {
+     "r": 22.401,
+     "width": 8.969,
+     "weight": -0.7668,
+     "innerSlope": 0.85235,
+     "outerSlope": 0.95564,
+     "cutoff": 57.348
+    }
+   ],
+   "angular": 0,
+   "skew": {
+    "angle": 0,
+    "amount": 1
+   }
+  },
+  "a_from_b": {
+   "rings": [
+    {
+     "r": 8.7442,
+     "width": 4.0341,
+     "weight": 0.85969,
+     "innerSlope": 0.80732,
+     "outerSlope": 1.0924,
+     "cutoff": 26.233
+    },
+    {
+     "r": 19.855,
+     "width": 8.0735,
+     "weight": -0.3268,
+     "innerSlope": 0.82899,
+     "outerSlope": 0.87265,
+     "cutoff": 26.209
+    }
+   ],
+   "angular": 0,
+   "skew": {
+    "angle": 0,
+    "amount": 1
+   }
+  }
+ },
+ "potentials": {
+  "u_a": [
+   {
+    "kernel": "a_from_a",
+    "from": "a",
+    "weight": 0.89341
+   },
+   {
+    "kernel": "a_from_b",
+    "from": "b",
+    "weight": 1.1202
+   }
+  ],
+  "u_b": [
+   {
+    "kernel": "b_from_a",
+    "from": "a",
+    "weight": 0.79426
+   },
+   {
+    "kernel": "b_from_b",
+    "from": "b",
+    "weight": 1.1847
+   }
+  ]
+ },
+ "params": {
+  "mu_a": 0.096052,
+  "sigma_a": 0.0098321,
+  "mu_b": 0.069588,
+  "sigma_b": 0.023911
+ },
+ "growth": {
+  "a": "bump(u_a, mu_a, sigma_a)",
+  "b": "bump(u_b, mu_b, sigma_b)"
+ },
+ "init": {
+  "type": "creature",
+  "patch": {
+   "size": [
+    54,
+    64
+   ],
+   "scale": 1,
+   "data": "Y2AYBUMfKAbEBqiRqKekwUHL2L+6jIsEPZqzOMG0cakW8Zpa0mGsAlFi9fhvsISza4jVtDsFwQ4NJVLTDUYkzgkiNW1A4f0nUpcXCu8vcZquonKZidOVhMITQkopueVh3Dg0WaNy5eEs0TWnDs4NxKEL3ffhMMbtf/8+n63FoYsRR4ge/L/p+P9vy7BrCkAXeAKhuIFu4J3//zR2Xc9xOCFfF0hw/n+BXfYMhsg1EGE3H+Lpt1g1sWARW8PAoAN12f9SrLqssAkW36vAn7zwp7oVfuTowiX7EZ+mGlwlCN60+pccTQyXcYiL49V1C4c4N15d3WS5EGcYHsarK7CVnPjCJf0Jm6D2xkNQ1uybWHU5YRFLiGLg/2QEZkYRW84xMGcDCen7YHb/X3msavowRDrBpOM7IGH08YU19iIeXYBrOTQg/ptHbfh/1JiowoYhBZZRv///++fhIuwuZIhF429DxOWtS9tqGbHrqkTlsiLyjnj/9AZjIoPwF3HKtjOQVROhelibSF3V5Fl2nixdDPMPRyM4e7mJbm7o3Z0EY7rPJKFtww132V2S2lHvIHXt9M0ktr8Ov7l69+MKwdHG6ygYBaNgFIAaDlaRHkKkalLqvv7maB6JmjSP/AeCP3EkaZI4+R8CUkjRNes/DHwiXpPffwR4TawmqbdIuv4/I04TY81/FPCaqAEBE7DaQwFCoilQv1kT1sQ6H6RyAdTe3SDOd8JBaQBStxDO9QVxf7YR0pUHVIXcOgoCa5tDIP29/v8fpfZnywY7ch5eXQJAJVUoIsI9IG3vq/HpUvj/H61nyii/GqTtBr7OjB4w0NGE2PV/gsJ/Eh5d5v//L0EXE44C6vp9AI8u6///J2K0khyBuv6ewa8Lwym8nqDMdgyPLov//9ejCTHJLAOF/Qo8uoz+/0d3Ck8AKAyfO+LL+///v0Szygyk6ddavG1moL9Rh6LkwAn/It60IQpU8YQDucPyHKTprgReXVzPgGqQ+rpMm0Ca7kviT71MFSBVJ3lgyQms6S4foZyiDvbGXR9IHxDMuUU4L/NMBKv8vbm6ch+kBLhBTLmh+Bi1tLlBXL3gjqLpMZHlIXs+kqaPRJe9XO1wTX+JL7EZuFqhmkjrPzCn3QBpIrUCY9ArntoVzk56HcsnxDAKRsEoAAMA"
+  },
+  "places": [
+   {
+    "x": 128,
+    "y": 128,
+    "angle": 0,
+    "mirror": false
+   }
+  ],
+  "noise": 0,
+  "seed": 1
+ }
+}

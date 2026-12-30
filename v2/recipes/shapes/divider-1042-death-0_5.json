@@ -1,0 +1,167 @@
+{
+ "schema": 1,
+ "name": "divider-1042-death-0_5",
+ "notes": "divider-1042 with another shape of its rule: matter dies 0.5 times as fast as normal. Experiment of study 4. It was a divider, now a divider.",
+ "world": {
+  "size": [
+   256,
+   256
+  ],
+  "dt": 0.1
+ },
+ "channels": [
+  "a",
+  "b"
+ ],
+ "kernels": {
+  "a_from_a": {
+   "rings": [
+    {
+     "r": 9.6648,
+     "width": 1.7239,
+     "weight": -0.82526,
+     "innerSlope": 1.092,
+     "outerSlope": 0.7948,
+     "cutoff": 30.927
+    },
+    {
+     "r": 29.645,
+     "width": 2.8238,
+     "weight": 1.3458,
+     "innerSlope": 0.9277,
+     "outerSlope": 1.1515,
+     "cutoff": 39.527
+    }
+   ],
+   "angular": 0
+  },
+  "b_from_a": {
+   "rings": [
+    {
+     "r": 9.5179,
+     "width": 4.1289,
+     "weight": 1.034,
+     "innerSlope": 1.1122,
+     "outerSlope": 1.0605,
+     "cutoff": 30.457
+    },
+    {
+     "r": 24.068,
+     "width": 6.0427,
+     "weight": -0.31127,
+     "innerSlope": 0.93925,
+     "outerSlope": 1.0436,
+     "cutoff": 32.09
+    }
+   ],
+   "angular": 0
+  },
+  "b_from_b": {
+   "rings": [
+    {
+     "r": 6.2701,
+     "width": 2.9834,
+     "weight": -0.17722,
+     "innerSlope": 0.96529,
+     "outerSlope": 1.1675,
+     "cutoff": 57.327
+    },
+    {
+     "r": 10.06,
+     "width": 5.4663,
+     "weight": 0.54615,
+     "innerSlope": 0.94863,
+     "outerSlope": 0.82854,
+     "cutoff": 53.653
+    },
+    {
+     "r": 26.628,
+     "width": 7.2012,
+     "weight": -0.89725,
+     "innerSlope": 0.86674,
+     "outerSlope": 1.0293,
+     "cutoff": 68.167
+    }
+   ],
+   "angular": 0
+  },
+  "a_from_b": {
+   "rings": [
+    {
+     "r": 13.526,
+     "width": 3.9271,
+     "weight": 0.8035,
+     "innerSlope": 0.88302,
+     "outerSlope": 0.96724,
+     "cutoff": 40.579
+    },
+    {
+     "r": 32.038,
+     "width": 6.5071,
+     "weight": -0.44792,
+     "innerSlope": 0.96,
+     "outerSlope": 1.1278,
+     "cutoff": 42.29
+    }
+   ],
+   "angular": 0
+  }
+ },
+ "potentials": {
+  "u_a": [
+   {
+    "kernel": "a_from_a",
+    "from": "a",
+    "weight": 0.98281
+   },
+   {
+    "kernel": "a_from_b",
+    "from": "b",
+    "weight": 1.0422
+   }
+  ],
+  "u_b": [
+   {
+    "kernel": "b_from_a",
+    "from": "a",
+    "weight": 0.87761
+   },
+   {
+    "kernel": "b_from_b",
+    "from": "b",
+    "weight": 1.2713
+   }
+  ]
+ },
+ "params": {
+  "mu_a": 0.10529,
+  "sigma_a": 0.0084041,
+  "mu_b": 0.052508,
+  "sigma_b": 0.029834
+ },
+ "growth": {
+  "a": "max(bump(u_a, mu_a, sigma_a), 0.5*bump(u_a, mu_a, sigma_a))",
+  "b": "max(bump(u_b, mu_b, sigma_b), 0.5*bump(u_b, mu_b, sigma_b))"
+ },
+ "init": {
+  "type": "creature",
+  "patch": {
+   "size": [
+    66,
+    60
+   ],
+   "scale": 1,
+   "data": "Y2AYBaOAOCBiG5nXOHHuwq4QOUYytPPMPHjn+BR2CCf31/8MUq3//8wAVeT0/3QS9Kv+P4dF9OF/XeK0c575X45D6tt/okzAp8r6Pwdh/ToE5IXxyxv/ZydohRg+2fjNYkT4Uhm3nGC9N1EB5YFTyihDhriwzsQlYx7PQVyE/0/DIeHiRWyS+2+JVZgrXI3oVIs90cgmchBtwtT3WBNDMAlZ578CFkFXB1JMSMIUYw0wIcWEFEwxgSB9UkyIxxKQwSSZkIqlWAkwYiHBhHxMMX1fEx4STJiLIcRm6WsiQLwJbzHTlKCTvx4f8YV6OqYJMgF+ypzEu4ED0wSNaC9JJlIiA00xn7h5iqswKTXKf/Rgd/PIchchwQCtz6xoInZxecFyJKSHtKsYUZFRmGkuSLwJU5ZgCIUV1iUYi7IRa8IKzIysE9LYne2iLsJOlAF5W7AIagQ1dRX4G4kTlaqmVGERlJZ3z86Nc1UhxhHGndiKKElRCTv/QC9DXiJMqOzEKszNIG1s72InT0T7JMUXhwyjpKapoyXhOE1vYsUlxSisqG9nzU/AgJRKMzyy3NJado4SeA1omOqCV55NStfBXQ93hMgcmk+gIBIxtrX29vfRw+5T9hOfiEj6pdNafCIzMq3R3cEU+f//HWJTvc6ivbe//f//f7ULLzC/MrLy+NwF8pTIaRibNp389GZbvOxoF2EUjIJRMApGweAGzKJqhiYGqmIcjOTpF7LOPvj9///Pt3dPTTNkIV0/r/t/ZHC8xohEA+RT/6OB91OsSDFAKf8/JrhTzEq0AVJV/7GCPmK7IFzr/uMAXcQ13aMe4TLg/6ccInpSennnYOp/vXvx6tNfFCOOWBA0QDt9Mzz0rx3dd+DMvc8oRtQzEzBAPXo2TO3HcxvmTpm2cPvlj8gmbMU/5MWo7Nt0HKb2xvoJ1YVFtZM2XvuJZMJNvOMcbPK26XOfwpxwZEZJTFBIQtmUPc+QTHiTgyeTcErqeRWtqIMqXb842dVY38I9vn751T8IEz6W4g4ITiF5Ay8uo2JoPPgzSMiLicoa+RbMOP4FYcLLQtwmsPNJgDMENOwjgQMrTCy8Co5p/fveIky4EkcoRfBFPYEozQNzWcRME7t3vUSYsMWeYKkSAk2RjdA+i0F8964XcAO+tYkSMoEp+itEbTe4UGETN0nq24NwwwFfgmUNT+5viNpeLmCPh0dE1Sl7ysE38GRaTXikRa4Hmn6miTJo6WnpO0RXLjgDT9hzNQnnLMNVUF8ctCusS42KSizu33oXlh622zETzppW69//g5VJW6c21TZP3XgFlhz2ORMzSmLQ++QbzM2Pj29Zt+XYve8wL2gTVbwIh615+hVmxL8Pr97C9B8LJbKE4/cqX37r9U+0sunbRDMSymkWeauIqiUtM+7C9e9NVySv0pJPnXfw9N7ZmUZsow2AUTAKRiIAAA=="
+  },
+  "places": [
+   {
+    "x": 128,
+    "y": 128,
+    "angle": 0,
+    "mirror": false
+   }
+  ],
+  "noise": 0,
+  "seed": 1
+ }
+}

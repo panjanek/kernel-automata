@@ -181,8 +181,9 @@ million gives an unrelated picture within 500 steps. Another GPU's rounding will
 5. **Physical units.** Radii are in world units and `--scale` sets pixels per unit.
 6. **Specimens as well as recipes.** A specimen is a recipe plus a small saved patch containing one creature. It is
    what others need to replay a specific animal.
-7. **Fixed-direction skewed kernels are supported but not the main route.** They cost the same, but they act like wind:
-   everything drifts one way. Vector potentials give asymmetry that each creature orients for itself.
+7. **Fixed-direction skewed kernels are supported but not the main route.** They cost the same, but they fix a
+   direction in the world: many creatures turn to one heading ([study 4](studies/4-shapes.md)). Vector potentials give
+   asymmetry that each creature orients for itself.
 
 ## 7. The command-line application
 
@@ -239,7 +240,8 @@ runs/x/
   recipe.json      fully resolved, with all defaults and overrides
   run.json         engine version, GPU, seed, timings, final classification
   metrics.csv      one row per sample
-  blobs.csv        per creature: position, area, speed, turning rate, elongation, parent
+  creatures.csv    one row per creature: birth, end, parent, speed, turning rate, size
+  tracks.csv       where every creature was, and its shape
   states/          compressed snapshots
   frames/          PNG, optional
   sheet.png        time strip for quick viewing
@@ -281,7 +283,7 @@ differ from the 22 known ones: 12 dividers, 10 spinners, 8 gliders, 4 wobblers a
 | **M1 Engine and `run`** (done) | Engine, recipe format, metrics, frames | Self-test passes; 1024² with 2 channels is at least 25× faster than v1 (reached: 32×) |
 | **M2 Observation** (done) | Creature tracking, contact sheets, `render`, `sweep`, behaviour labels | A metrics file alone tells hoppers, dividing cells and worms apart (reached) |
 | **M3 Search** (done) | Batching, isolation test, archive, `isolate` | An unattended run yields 20 or more distinct verified specimens (reached: 36 in 15 minutes, 35 confirmed by further tests) |
-| **M4 Research** | The studies below | Each has a short written result, including negative ones |
+| **M4 Research** (done) | The studies below | Each has a short written result, including negative ones (reached) |
 | **M5 New physics** | Mass conservation, rules carried by matter | A stable world with two or more competing species |
 | **M6 Smooth life in 3D** | Building and exploring it, in the steps below | Each step has its own goal |
 | **M7 Gallery and video** | Palettes, high-resolution masters, published recipes and specimens | Someone else replays a specimen from the repository |
@@ -295,7 +297,8 @@ differ from the 22 known ones: 12 dividers, 10 spinners, 8 gliders, 4 wobblers a
    live as well with one fewer.
 3. **[Slow channels](studies/3-trails.md).** A trail steers creatures, a resting cell learns to crawl, and hoppers turn
    away from where something has been. No snakes came of it.
-4. **Growth and ring shapes.** Skewed bumps, plateaus, two peaks and joint two-variable functions as SmoothLife uses.
+4. **[Growth and ring shapes](studies/4-shapes.md).** The exact form hardly matters, the balance between growing and dying
+   decides about division, and kernels that look a little to one side give creatures a common heading.
 5. **[Collisions](studies/5-collisions.md).** Every species has its own way of meeting. Two gliders that never divide
    alone multiply when they meet.
 

@@ -1,0 +1,143 @@
+{
+ "schema": 1,
+ "name": "spinner-0407-skew-0_5",
+ "notes": "spinner-0407 with another shape of its rule: left flank of the growth bump 0.5 times as wide, right one divided by 0.5. Experiment of study 4. It was a spinner, now a divider.",
+ "world": {
+  "size": [
+   256,
+   256
+  ],
+  "dt": 0.1
+ },
+ "channels": [
+  "a",
+  "b"
+ ],
+ "kernels": {
+  "a_from_a": {
+   "rings": [
+    {
+     "r": 9,
+     "width": 3,
+     "weight": 1,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 64
+    },
+    {
+     "r": 22,
+     "width": 6,
+     "weight": -0.45,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 64
+    }
+   ],
+   "angular": 0
+  },
+  "b_from_a": {
+   "rings": [
+    {
+     "r": 10,
+     "width": 3.5235,
+     "weight": 0.8,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 64
+    }
+   ],
+   "angular": 0
+  },
+  "b_from_b": {
+   "rings": [
+    {
+     "r": 13.324,
+     "width": 5,
+     "weight": -0.6,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 60.911
+    }
+   ],
+   "angular": 0
+  },
+  "a_from_b": {
+   "rings": [
+    {
+     "r": 12,
+     "width": 4,
+     "weight": 1,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 64
+    },
+    {
+     "r": 26,
+     "width": 7,
+     "weight": -0.6,
+     "innerSlope": 1.2271,
+     "outerSlope": 1,
+     "cutoff": 64
+    }
+   ],
+   "angular": 0
+  }
+ },
+ "potentials": {
+  "u_a": [
+   {
+    "kernel": "a_from_a",
+    "from": "a",
+    "weight": 1
+   },
+   {
+    "kernel": "a_from_b",
+    "from": "b",
+    "weight": 1
+   }
+  ],
+  "u_b": [
+   {
+    "kernel": "b_from_a",
+    "from": "a",
+    "weight": 0.75074
+   },
+   {
+    "kernel": "b_from_b",
+    "from": "b",
+    "weight": 1
+   }
+  ]
+ },
+ "params": {
+  "mu_a": 0.113,
+  "sigma_a": 0.0098995,
+  "mu_b": 0.069461,
+  "sigma_b": 0.014213
+ },
+ "growth": {
+  "a": "skewbump(u_a, mu_a, sigma_a*0.5, sigma_a/0.5)",
+  "b": "skewbump(u_b, mu_b, sigma_b*0.5, sigma_b/0.5)"
+ },
+ "init": {
+  "type": "creature",
+  "patch": {
+   "size": [
+    50,
+    50
+   ],
+   "scale": 1,
+   "data": "Y2AYBQMDhEnWoW1Nqg6jxAxuohTyCUjIKcjLSvKYpbb1eBFUziiiqSovI6eopmXsH141aefhGmn8GiR05QR4ODm5eQWLPG0cPCIrLx1dbotLsSATA6uqBj8L2CZWfw4OGz8xVk6xjC0Hg7Fr4A0QYNFR54I5joWZkYFBEshiEpm8MwyrjphkXiUjeNAwszIDSVUwm3vJXH0sGmSao8QcJWA8Jh4BkG0KEJ748T4sOmJne+gasMFjO6wmU4xBVxvKnbgfS/Q3r3ZwkoFxuFsuHD/WgJA0udeEqWPKjnhbARgn6gRQ1xMkVf/vYuqYf2KmETvMT/9B5KVJSDr+Y+rIuvBAgwXKlvuezsAgz9CEX0f8zf/yjFC2tSgkMPjx6gh/9l8KxnaEULaIAPq/DVOH3/7/iTC2li/EoYwIHasxddjt/b8XzsmD2IHg/13Bj6FDcevLh3COdLosg6UbQjL5+ypNTEuWXf8qj8glagZSyGlu2SZTTB3t17/NwpURuLr22mGKWh9ftwVnRus47oBFdPvO2BBcOqads8Qi2r6uLh1XWXHwjAY28WUzVfmx64j5sIQTm3jx4kTsGpQ2/TfDKsE8Z4YqNnHV2f//s2M3S2dVC5oIEyenXNTa///FcQWJzd4G5NLF0C+xoHfnm///E3AXcCbX5yrA2LJRkw+//g8CrvjKRPF3d5oN2RmYNWJnXwer/v+ng49AwVvx/+f9I+dfgFW/XJpvJUpE2W58Bqx8Q6KmvDgv8XUHCzs7y2gtPQpGwSgYdsCIZB0RQSRqEEiKNyBNh1hOdpwbaVoKirKj/ez1FYjXUVxRnBMfHhLo7USsjrL62rKC3Ny8/BwlInX4d/V3tTS1Tly8sV6VOB0OnUvWrFyz5/r9n0+7idNhMPfUxTMXX4JqtmvyROkQ2v4fBt4QGWCb4DoOSRGlgTkOpuGxCR9xdig0QTTsspIiMni51WzqFs8vtdcRJTrW2UQUVFTkhFlHc/4oGAWDEAAA"
+  },
+  "places": [
+   {
+    "x": 128,
+    "y": 128,
+    "angle": 0,
+    "mirror": false
+   }
+  ],
+  "noise": 0,
+  "seed": 1
+ }
+}

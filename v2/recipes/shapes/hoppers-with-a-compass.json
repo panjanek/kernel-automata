@@ -1,0 +1,206 @@
+{
+ "schema": 1,
+ "name": "hoppers-with-a-compass",
+ "world": {
+  "size": [
+   512,
+   512
+  ],
+  "dt": 0.1
+ },
+ "channels": [
+  "a",
+  "b"
+ ],
+ "kernels": {
+  "a_from_a": {
+   "rings": [
+    {
+     "r": 10,
+     "width": 4,
+     "weight": 1,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 32
+    },
+    {
+     "r": 24,
+     "width": 7,
+     "weight": -0.36,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 32
+    }
+   ],
+   "angular": 0,
+   "skew": {
+    "angle": 0,
+    "amount": 0.1
+   }
+  },
+  "b_from_a": {
+   "rings": [
+    {
+     "r": 21.7733,
+     "width": 3.38254,
+     "weight": -1,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 32
+    },
+    {
+     "r": 5.59666,
+     "width": 2,
+     "weight": 0.3,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 32
+    }
+   ],
+   "angular": 0,
+   "skew": {
+    "angle": 0,
+    "amount": 0.1
+   }
+  },
+  "b_from_b": {
+   "rings": [
+    {
+     "r": 21.3699,
+     "width": 2,
+     "weight": 1,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 32
+    }
+   ],
+   "angular": 0,
+   "skew": {
+    "angle": 0,
+    "amount": 0.1
+   }
+  },
+  "a_from_b": {
+   "rings": [
+    {
+     "r": 10,
+     "width": 5,
+     "weight": 0.7,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 32
+    },
+    {
+     "r": 40,
+     "width": 24.7588,
+     "weight": -0.2,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 73.0811
+    }
+   ],
+   "angular": 0,
+   "skew": {
+    "angle": 0,
+    "amount": 0.1
+   }
+  }
+ },
+ "potentials": {
+  "u_a": [
+   {
+    "kernel": "a_from_a",
+    "from": "a",
+    "weight": 1
+   },
+   {
+    "kernel": "a_from_b",
+    "from": "b",
+    "weight": 1
+   }
+  ],
+  "u_b": [
+   {
+    "kernel": "b_from_a",
+    "from": "a",
+    "weight": 1
+   },
+   {
+    "kernel": "b_from_b",
+    "from": "b",
+    "weight": 0.898889
+   }
+  ]
+ },
+ "params": {
+  "mu_a": 0.202917,
+  "sigma_a": 0.0222836,
+  "mu_b": 0.107923,
+  "sigma_b": 0.0141421
+ },
+ "growth": {
+  "a": "bump(u_a, mu_a, sigma_a)",
+  "b": "bump(u_b, mu_b, sigma_b)"
+ },
+ "init": {
+  "type": "creature",
+  "patch": {
+   "size": [
+    38,
+    40
+   ],
+   "scale": 1,
+   "data": "Y2AYBRQAARNHa0X8Shj951359PX9nXW58rgVqcz7/R8CXhyIxaXIYP9/OPhxupoRqyLBrf+RwJ8TNVhVNUGkTy6avOgKkP6+NQmLIqWbIDXnGxM8rC0zdwGZTyYbYqpK+wOUuV7mpSnCxcYl7fXy//+9WZiqpoGMavFUYAfzuB2v/n/Q5oyhah1Q0fMEdTYolz/uyY+FQRjhuxmoar+7IJxv0nN/e6IWuqrF//7/X2PJBudLlU3fl2PEhKaq+cP//zvcmOF8/oym6hIzNjRVQVeBVqazIwI5vVqx1JwDTZXw+i///2+RgvMV8/KFGUxZMALsJNAwd04oj9WhLJyBQR8jKLgmXgP60oEHzGHRTi00Z2BQxgxX/cnA+JsWqSXAwSVhkVgUyMXAIIIlKh06Dn/+PbU+IyoiuaAwRApXCrMrXnTuUH19TXl+vIMg7tRqGV45u0dZV0eRF2/KV7UOTCkjnIf45fUsHIjJbFyCIsI8o2XOKBgFGICNnZFwZWUVX9WnT0CRaOzvP7+ABVQMPkWsgf8fdHhUA+usKjyqxB+8cwVSecDaygq3KvX/d4Bk4Oaf/47jMUz5/xUGhoKVK9fNT/Y2xKmK+///qJ4Nac5G6vqB5rgN+////dMZNkrAspJBG7eqBf//v86SYSUUqofv9asTjh+xMndvIqJR1CqMqOiWFx1N8qOACAAA"
+  },
+  "places": [
+   {
+    "x": 96,
+    "y": 96,
+    "angle": 0
+   },
+   {
+    "x": 256,
+    "y": 96,
+    "angle": 40
+   },
+   {
+    "x": 416,
+    "y": 96,
+    "angle": 80
+   },
+   {
+    "x": 96,
+    "y": 256,
+    "angle": 120
+   },
+   {
+    "x": 256,
+    "y": 256,
+    "angle": 160
+   },
+   {
+    "x": 416,
+    "y": 256,
+    "angle": 200
+   },
+   {
+    "x": 96,
+    "y": 416,
+    "angle": 240
+   },
+   {
+    "x": 256,
+    "y": 416,
+    "angle": 280
+   },
+   {
+    "x": 416,
+    "y": 416,
+    "angle": 320
+   }
+  ],
+  "noise": 0,
+  "seed": 1
+ },
+ "notes": "Nine hoppers start in nine directions. All kernels look a little further to the right (skew 0.1), and soon all fly to the right. Without the skew each keeps its own direction."
+}

@@ -1,0 +1,143 @@
+{
+ "schema": 1,
+ "name": "spinner-0407-lean-1_4",
+ "notes": "spinner-0407 with another shape of its rule: inner flanks of the rings 1.4 times as steep, outer ones less by the same factor. Experiment of study 4. It was a spinner, now a spinner.",
+ "world": {
+  "size": [
+   256,
+   256
+  ],
+  "dt": 0.1
+ },
+ "channels": [
+  "a",
+  "b"
+ ],
+ "kernels": {
+  "a_from_a": {
+   "rings": [
+    {
+     "r": 9,
+     "width": 3,
+     "weight": 1,
+     "innerSlope": 1.9599999999999997,
+     "outerSlope": 0.5102040816326531,
+     "cutoff": 64
+    },
+    {
+     "r": 22,
+     "width": 6,
+     "weight": -0.45,
+     "innerSlope": 1.9599999999999997,
+     "outerSlope": 0.5102040816326531,
+     "cutoff": 64
+    }
+   ],
+   "angular": 0
+  },
+  "b_from_a": {
+   "rings": [
+    {
+     "r": 10,
+     "width": 3.5235,
+     "weight": 0.8,
+     "innerSlope": 1.9599999999999997,
+     "outerSlope": 0.5102040816326531,
+     "cutoff": 64
+    }
+   ],
+   "angular": 0
+  },
+  "b_from_b": {
+   "rings": [
+    {
+     "r": 13.324,
+     "width": 5,
+     "weight": -0.6,
+     "innerSlope": 1.9599999999999997,
+     "outerSlope": 0.5102040816326531,
+     "cutoff": 60.911
+    }
+   ],
+   "angular": 0
+  },
+  "a_from_b": {
+   "rings": [
+    {
+     "r": 12,
+     "width": 4,
+     "weight": 1,
+     "innerSlope": 1.9599999999999997,
+     "outerSlope": 0.5102040816326531,
+     "cutoff": 64
+    },
+    {
+     "r": 26,
+     "width": 7,
+     "weight": -0.6,
+     "innerSlope": 2.405116,
+     "outerSlope": 0.5102040816326531,
+     "cutoff": 64
+    }
+   ],
+   "angular": 0
+  }
+ },
+ "potentials": {
+  "u_a": [
+   {
+    "kernel": "a_from_a",
+    "from": "a",
+    "weight": 1
+   },
+   {
+    "kernel": "a_from_b",
+    "from": "b",
+    "weight": 1
+   }
+  ],
+  "u_b": [
+   {
+    "kernel": "b_from_a",
+    "from": "a",
+    "weight": 0.75074
+   },
+   {
+    "kernel": "b_from_b",
+    "from": "b",
+    "weight": 1
+   }
+  ]
+ },
+ "params": {
+  "mu_a": 0.11021415895948172,
+  "sigma_a": 0.0098995,
+  "mu_b": 0.0798792297113547,
+  "sigma_b": 0.014213
+ },
+ "growth": {
+  "a": "bump(u_a, mu_a, sigma_a)",
+  "b": "bump(u_b, mu_b, sigma_b)"
+ },
+ "init": {
+  "type": "creature",
+  "patch": {
+   "size": [
+    52,
+    52
+   ],
+   "scale": 1,
+   "data": "Y2AYBUMPsMto6HCTosG9evGBy3dvnzu8cWI8cRqrD737f+ng+gXTZy7fvn/NhFY7wlpu/Pu/MkWXjxnIZOJWjV64v7NeGL+O3N//N6ozIgkw6kzfWeWNT0vE///aGII++8rjcGvh//+fC4uw8uZa3Jr+/xfBKi6xucIbp5ZiHDLquydjl3D4/winC8K2d+CwBk/oLNgjjUVU+/9OPHq0r03CIvrkvyRamuND5m14Rdhpl/99Od2HxPf+74VFz0EU3jVWBoG4DQgB1v8rMRPz/1wk3v0/kHSxACF05Q2Gntb/1siGQmiO1wixGZjBuvy/IoIz6z7MiTxwsYz/Suh6Vv+XQ3B2xML0IMR8/1ug65n03wDB6UoxhWhpRoi5/bdF1xP9PwrBUTjAbCnIbf7lBnLy+a+MrkfgfycSL2VrhJLzjmXICpqxJK3/q1HyTP38VnGCyfHlf/z5Hpsen//h+LQo/t+FzaDDpFrDwFDx3xK3Fhbsepj/3+Mh0RpQ5m7EreUjDplp/4OxS3zGne+ZD2DX9BNfUcG9738rhmDUv/9/8YUo5+T/D61QRDxf/v+/lkC94PLh/6NMXjlQumFRiVv/8f9/zDyAAXgT3gLVPT5x8DbQG0AQx0ZMrcWiVnHiH0j5z90ZCszE149M7FycrIyjDYtRMApGwSigK+AnveBtafUgUYfcxgNLM8RI07Pj5aWN5cokafH69+POjg5zUrRwTf7/7+nBebFqJOgx2Pb//6eLm+fkhbgqEKvH7tT///9eXjiwe/+edWVE6jE6BapMv7x8+eHn72dOxOkRW/MfAYSI08OT+wmuZQGRbmNUnwPTconoiOUznf4SrGWNM/GpTsgwYdq23cvKdNhIiCJOaS0jQ1VhJtKSHCMz02iBMApGwSABAA=="
+  },
+  "places": [
+   {
+    "x": 128,
+    "y": 128,
+    "angle": 0,
+    "mirror": false
+   }
+  ],
+  "noise": 0,
+  "seed": 1
+ }
+}

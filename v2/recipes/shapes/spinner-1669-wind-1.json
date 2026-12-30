@@ -1,0 +1,183 @@
+{
+ "schema": 1,
+ "name": "spinner-1669-wind-1",
+ "notes": "spinner-1669 with another shape of its rule: all kernels look further to one side, amount 1. Experiment of study 4. It was a spinner, now a pulser.",
+ "world": {
+  "size": [
+   256,
+   256
+  ],
+  "dt": 0.1
+ },
+ "channels": [
+  "a",
+  "b"
+ ],
+ "kernels": {
+  "a_from_a": {
+   "rings": [
+    {
+     "r": 7.554,
+     "width": 1.9587,
+     "weight": -1.2057,
+     "innerSlope": 1.0041,
+     "outerSlope": 0.61856,
+     "cutoff": 24.173
+    },
+    {
+     "r": 28.866,
+     "width": 2.872,
+     "weight": 1.666,
+     "innerSlope": 1.3944,
+     "outerSlope": 1.375,
+     "cutoff": 38.487
+    }
+   ],
+   "angular": 0,
+   "skew": {
+    "angle": 0,
+    "amount": 1
+   }
+  },
+  "b_from_a": {
+   "rings": [
+    {
+     "r": 9.0805,
+     "width": 5.9453,
+     "weight": 1.3581,
+     "innerSlope": 0.74446,
+     "outerSlope": 0.91774,
+     "cutoff": 29.057
+    },
+    {
+     "r": 20.492,
+     "width": 6.2731,
+     "weight": -0.39378,
+     "innerSlope": 1.0891,
+     "outerSlope": 0.71803,
+     "cutoff": 27.322
+    }
+   ],
+   "angular": 0,
+   "skew": {
+    "angle": 0,
+    "amount": 1
+   }
+  },
+  "b_from_b": {
+   "rings": [
+    {
+     "r": 7.8636,
+     "width": 3.5678,
+     "weight": -0.29526,
+     "innerSlope": 0.77199,
+     "outerSlope": 1.0592,
+     "cutoff": 71.895
+    },
+    {
+     "r": 18.103,
+     "width": 6.004,
+     "weight": 0.56094,
+     "innerSlope": 0.93074,
+     "outerSlope": 1.2556,
+     "cutoff": 96.552
+    },
+    {
+     "r": 30.659,
+     "width": 4.9823,
+     "weight": -1.0872,
+     "innerSlope": 1.0159,
+     "outerSlope": 1.3333,
+     "cutoff": 78.489
+    }
+   ],
+   "angular": 0,
+   "skew": {
+    "angle": 0,
+    "amount": 1
+   }
+  },
+  "a_from_b": {
+   "rings": [
+    {
+     "r": 9.4362,
+     "width": 3.5853,
+     "weight": 0.86438,
+     "innerSlope": 0.94982,
+     "outerSlope": 0.67054,
+     "cutoff": 28.308
+    },
+    {
+     "r": 32.204,
+     "width": 5.815,
+     "weight": -0.381,
+     "innerSlope": 0.97331,
+     "outerSlope": 0.86704,
+     "cutoff": 42.509
+    }
+   ],
+   "angular": 0,
+   "skew": {
+    "angle": 0,
+    "amount": 1
+   }
+  }
+ },
+ "potentials": {
+  "u_a": [
+   {
+    "kernel": "a_from_a",
+    "from": "a",
+    "weight": 0.91259
+   },
+   {
+    "kernel": "a_from_b",
+    "from": "b",
+    "weight": 0.77769
+   }
+  ],
+  "u_b": [
+   {
+    "kernel": "b_from_a",
+    "from": "a",
+    "weight": 1.5808
+   },
+   {
+    "kernel": "b_from_b",
+    "from": "b",
+    "weight": 0.62132
+   }
+  ]
+ },
+ "params": {
+  "mu_a": 0.13624,
+  "sigma_a": 0.01113,
+  "mu_b": 0.060991,
+  "sigma_b": 0.03217
+ },
+ "growth": {
+  "a": "bump(u_a, mu_a, sigma_a)",
+  "b": "bump(u_b, mu_b, sigma_b)"
+ },
+ "init": {
+  "type": "creature",
+  "patch": {
+   "size": [
+    56,
+    68
+   ],
+   "scale": 1,
+   "data": "7dhfSNNRFAfwn1tC5ijBTC0yE8QRUbCKgiBIDBLRYv0BJfChl4xRRiPIF2VPJf2fRERBhC9CFPiUSJT5Ei1WSaUViT7MrKbMSK1wOwlz8dtv595z7qUeit/3bff+Pty7e7d7z2YYduzY+SvJ2wPJNCmgGoC5aGQ8lJR1TNUML9ymlwBeFnvVY2kA4LA3jRlNEKbZGWQdBhkD9mKNoMcMeEi5dtxRA94QtMNruesXtB+HGRkrE/Y4pVOdlvTJoN/Qgsfkb17oRgl3We8rCXfw9r2Uq1ecP9H/VNMVaToinpieeyLa3u1yF2kQdLyUu66goGNI7nZ8FnQsljuncD0DmvsAms6pOU9jUuZ2iV2fdJpj4r4CvfNFsjIAbtlkluDNc6C11l/pKxB7wMG4OS/qXCv4gC7oMXQgMA8IuJb20scuRMwDOFqgl32ULJqvdh60eV3L13cDPFI6he4tlFkTdslpx85/H0dBaXG2OiuqPHWu44QyK6ztHJo/XIKKzOlp7f8J8L5W0eV4fFeD56uzlOdZvHGbpyRLZzlzcv+Zrc93bygvVFa5O/3R5BURv6TAsr2D8DuJTrbb/QXSMlDNYhV3wZrbHOeHzPhpVh5GXB/tGhAGkxXkpyyIuThZV+SHUXeIcutSj05PmVziKOU2pR6NRr6Z4BXKldxfeHJ24rvJhchzIoC9P4ispOBB1M22U25VCIWj1Io62lAXH2sh4AHAE7vJ3Alrpi5I3WqRS4xUyVweCAc8KXNLhS52RLoRQvdshcxtFbGP9dJ1CQjY2yqqpEfTTWz7GpzdIv+LQNkAeS5Voq6ZdPsw9oHxnwnmuhjXLfZBOcw454eRrStluLUZ7Mdj5m85S8bP8koYC5t5voV3cbamH2XvTnNv3A7Tl/xTeD//it+cYiPXlykWFWV1vhq7Fv8j9bzLXgPN/AI="
+  },
+  "places": [
+   {
+    "x": 128,
+    "y": 128,
+    "angle": 0,
+    "mirror": false
+   }
+  ],
+  "noise": 0,
+  "seed": 1
+ }
+}

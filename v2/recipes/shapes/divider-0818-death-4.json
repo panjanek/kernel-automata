@@ -1,0 +1,167 @@
+{
+ "schema": 1,
+ "name": "divider-0818-death-4",
+ "notes": "divider-0818 with another shape of its rule: matter dies 4 times as fast as normal. Experiment of study 4. It was a divider, now a glider.",
+ "world": {
+  "size": [
+   256,
+   256
+  ],
+  "dt": 0.1
+ },
+ "channels": [
+  "a",
+  "b"
+ ],
+ "kernels": {
+  "a_from_a": {
+   "rings": [
+    {
+     "r": 10,
+     "width": 1.9,
+     "weight": -1,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 32
+    },
+    {
+     "r": 25.953,
+     "width": 3.0452,
+     "weight": 1.3579,
+     "innerSlope": 1,
+     "outerSlope": 1.0427,
+     "cutoff": 34.604
+    }
+   ],
+   "angular": 0
+  },
+  "b_from_a": {
+   "rings": [
+    {
+     "r": 12.555,
+     "width": 3.6663,
+     "weight": 1,
+     "innerSlope": 1,
+     "outerSlope": 0.84938,
+     "cutoff": 40.175
+    },
+    {
+     "r": 29.981,
+     "width": 5.8707,
+     "weight": -0.38403,
+     "innerSlope": 1,
+     "outerSlope": 0.80738,
+     "cutoff": 39.975
+    }
+   ],
+   "angular": 0
+  },
+  "b_from_b": {
+   "rings": [
+    {
+     "r": 7,
+     "width": 3,
+     "weight": -0.225,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 64
+    },
+    {
+     "r": 12,
+     "width": 5,
+     "weight": 0.7,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 64
+    },
+    {
+     "r": 30.009,
+     "width": 7,
+     "weight": -0.7,
+     "innerSlope": 1,
+     "outerSlope": 0.82965,
+     "cutoff": 76.823
+    }
+   ],
+   "angular": 0
+  },
+  "a_from_b": {
+   "rings": [
+    {
+     "r": 8.6599,
+     "width": 4,
+     "weight": 1,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 25.98
+    },
+    {
+     "r": 25,
+     "width": 5.7749,
+     "weight": -0.36,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 33
+    }
+   ],
+   "angular": 0
+  }
+ },
+ "potentials": {
+  "u_a": [
+   {
+    "kernel": "a_from_a",
+    "from": "a",
+    "weight": 1
+   },
+   {
+    "kernel": "a_from_b",
+    "from": "b",
+    "weight": 1
+   }
+  ],
+  "u_b": [
+   {
+    "kernel": "b_from_a",
+    "from": "a",
+    "weight": 1
+   },
+   {
+    "kernel": "b_from_b",
+    "from": "b",
+    "weight": 0.84191
+   }
+  ]
+ },
+ "params": {
+  "mu_a": 0.10883,
+  "sigma_a": 0.008439,
+  "mu_b": 0.067133,
+  "sigma_b": 0.028964
+ },
+ "growth": {
+  "a": "min(bump(u_a, mu_a, sigma_a), 4*bump(u_a, mu_a, sigma_a))",
+  "b": "min(bump(u_b, mu_b, sigma_b), 4*bump(u_b, mu_b, sigma_b))"
+ },
+ "init": {
+  "type": "creature",
+  "patch": {
+   "size": [
+    60,
+    64
+   ],
+   "scale": 1,
+   "data": "Y2AYBSMSxJmqSkpISEryk6yzzRjO5JHkJUVnjAkKV0KIaJ16pugikpzE6eSwxBQTkyBKqzg7FkEBovTKYxXlEiVCqxR2YUZxwlolcUlIEIwmYTymMhHQy47PSex4teIPTA58fmYm5CVRDjKtBfuJn4K8xcqFXVyEGM04FIkRZTMlrpakQC9W1/EQpxdrKSBKgV4JCtwsSUFYSVCgV5QCvby0j19hChIWoyQ2zwkSp5lHQpzsgAZq5iPf2YJCFGQvSbI9jD2eWCnQK0ykXnEKChReskpofJFJVByLkuIVoqpZUA1PvlaC4SVPTtEPAfom5GZvlhWE448Nu3gruVHIE8JBdN3BjcI11iatdBEXgzQxZFSl2Eab9aNgFIyC4QiYOHnYydPJzCOuoCBKjk5GThEFbSN9eTK0svBJqZvYOVlrcJJsKbugnK6Vm3+gh5k0I1iEzzQ+MTbARomFcBiJKBnYeYfFx0f42JqY2AWXzj55/sKZw1sWtiY54g8BJi5RZSNH/+jU3IL8vKLaievO//wPAn8+PLqwYWIYAVuVjZwC4rJKa1t7pi/ffe3Hfzj4c0MXv1+FFAwcAxPyKlv6Zi7bfvY1Quf/9wlB7jo8+EJYRsfOPz6vpmPKgnUHbyJZetLd0c3L091ABLeLxdQsvKJzqjunLdl87P5fuM5lsqLSKnqW9i5Ohrjaqyz8svpOoekVHdOXbT3xAKb19xxgy4eRjUdcxcDa0UEbe0pl5BBVs/RJKG6ZunTriXs/oTq328L63AKKetYOtnLYEzGvtK5jaGZt/4JNR25+gmh9OQ2RMlkFlY1sHHWxtjlZBRSMPWILW2es3nfpJUTr86nqyAMNYlpWjpZYfcwurGrhl1zRs2DLiXvfwFrfrHZD8ZSAipmDgwTW3COuaRuUUTtp2e4Lz8Bafx7NRw0ZHgUTRydsHmbiltJxCMtpnLb6wNU3YL2PF7qjjSbJmbq4K2MNKhk9p4i8lpnrDt/4ANL692KnEZpeBQsPbzWsiUpW3zkyv3XW+sM3wXo/HarWQmvaKdv4BurUmmPV6xKZ3zJz7eGb70B63+2rNURrW+u4Rzw6Va+C1c3OEXlN01cfvPYKlKg+HO92Qo1Eactb/z/uzODEUr4Bk0ZYdv3kFXsvPgFlgx/X5iVpIqvg2wwUfbosAFu2l9S2D06vnrBkx+n7H0GOfrqvL0wVoWACOPCvtatgjV8NK7+k8q55G4/eePkLqOzXvV2TM5xkwLJard8h2XhrJNZ0JaJi6hlb2Dxt1d7zDz+DM8LT8xtmNRXmFHesgxUDl5uEsadnOQPnsMya/kVbjt98CclHP988vnvjDpQDBC/mGmPPR9ySWjZ+iSVtM1bvPXv/w7//mODDenVcA3IiysZukVk1/Qs2Hr78+Aum1q8zpHEOigGLK1u/RGDmX7bt2PWnX9G1XmsWxVMPiaoYu4alVXTOWLnz+LUnH5Gd/f3ezhJ8PSdWPmktK1Bh1zN75Y6jl+69+AQt2T89vXpwSbYc3vKZQ1hB394vLq+mZ9byLftPXbp1/9GTRw9uXjq+e/XUTAMCVSCXuIqhU0B8XnXXtIVrt+49dPzEiaMHd21aMbc7z12aQFXGxiupZgysVHIqWvpnLlqxdsPG9WtXLJo9qb0k1l6B8OillLqxo19UemFta9+UmbPnzJ45ub+9oSIzwkVXlGD1KyCpamDrGRKfWVTZ0NLe0d7aWFtemJkY4m6mLEBQM5+4ko6Fo09oXEp2flFxcWFedmpCZJCng7EqwXEIYPUhIqtmYOnkGRAWGRsXFxsVHuTjZm+upyJBRGeShUNATF5N39TawcXdw9PD1cnWwlBLSVKAqKETJjZuATFZJQ0dfSNjYyMDHXUlGVFeoruTzKycfIJikjJy8nKy0hLCfJzMJLV3WFg5uHl4+fh4uNhZGMlopDExMzExkqFxFIwCAA=="
+  },
+  "places": [
+   {
+    "x": 128,
+    "y": 128,
+    "angle": 0,
+    "mirror": false
+   }
+  ],
+  "noise": 0,
+  "seed": 1
+ }
+}

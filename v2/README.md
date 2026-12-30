@@ -181,7 +181,8 @@ Two options make a kernel depend on direction:
 
 - `"angular": 1` gives a vector pointing towards matter. Use it through `dot`, `cross` or `length`. Creatures still
   behave the same in every direction, and `cross` tells left from right.
-- `"skew": { "angle": 0, "amount": 0.5 }` looks further in one fixed direction (0 right, 90 down), like a wind.
+- `"skew": { "angle": 0, "amount": 0.5 }` looks further in one fixed direction (0 right, 90 down). Even 0.1
+  makes many creatures fly on one heading.
 
 **Growth formulas** know `+ - * / ^`, channels, potentials, params and these functions:
 
@@ -211,6 +212,7 @@ creature is the safest thing to share: it starts alone, and it has already survi
 - `recipes/colours/`: creatures that changed when they got a second colour, from [study 2](docs/studies/2-colours.md).
 - `recipes/chiral/`: what a rule that tells left from right does to creatures, from [study 1](docs/studies/1-chirality.md).
 - `recipes/trails/`: creatures that sense where they have been, from [study 3](docs/studies/3-trails.md).
+- `recipes/shapes/`: creatures that live by other forms of growth and rings, from [study 4](docs/studies/4-shapes.md).
 - `recipes/collisions/`: pairs that multiply, stop, fuse or vanish, and a flock, from [study 5](docs/studies/5-collisions.md).
 - `recipes/smoothlife.json`: SmoothLife gliders that turn into a net.
 - `recipes/from-v1/`: 63 patterns converted from v1 by `tools/convert_v1.py`, as starting points for search.
@@ -224,14 +226,14 @@ creature is the safest thing to share: it starts alone, and it has already survi
 | **M1 Engine and `run`** (done) | FFT engine on the GPU, recipe format, `ka run`, `ka bench`, `ka selftest`, metrics, states and frames | The self-test passes and 1024² with 2 channels is at least 25 times faster than v1 (reached: about 30 times) |
 | **M2 Observation** (done) | Tracking single creatures: speed, turning, division, death. Contact sheets, `ka render` for pictures and videos, `ka sweep` for two-parameter maps | The metrics file alone tells hoppers, dividing cells and worms apart (reached: on seeds not used for tuning, every living test world got the label that fits its picture) |
 | **M3 Search** (done) | Many small worlds per batch, random and mutated recipes, an isolation test that checks whether a creature survives alone, an archive that collects variety, `ka search` and `ka isolate` | An unattended run yields 20 or more distinct verified creatures (reached: 36 in 15 minutes, 35 of them confirmed by further tests) |
-| **M4 Research** | The studies below, each with a short written result, including negative ones | All five studies are written up |
+| **M4 Research** (done) | The studies below, each with a short written result, including negative ones | All five studies are written up (reached) |
 
 Studies in M4, each with its results:
 
 1. **[Chirality](docs/studies/1-chirality.md):** rules that tell left from right.
 2. **[Do more colours matter?](docs/studies/2-colours.md)** A second one does, a third one did not.
 3. **[Slow channels](docs/studies/3-trails.md):** a channel that remembers where a creature has been.
-4. **Growth and ring shapes:** skewed bumps, plateaus, two peaks, functions of two potentials.
+4. **[Growth and ring shapes](docs/studies/4-shapes.md):** what switches division on and off, and a compass.
 5. **[Collisions](docs/studies/5-collisions.md):** what creatures do when they meet. Some multiply.
 
 Later milestones are in [docs/DESIGN.md](docs/DESIGN.md#8-roadmap): M5 new physics, M6 smooth life in 3D, M7 gallery and
