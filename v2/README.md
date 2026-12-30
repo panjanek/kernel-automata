@@ -228,7 +228,8 @@ Studies in M4, in this order:
 4. **Growth and ring shapes:** skewed bumps, plateaus, two peaks, functions of two potentials.
 5. **Collisions:** fire creatures at each other and tabulate what happens.
 
-Later milestones (new physics, gallery and videos) are in [docs/DESIGN.md](docs/DESIGN.md#8-roadmap).
+Later milestones are in [docs/DESIGN.md](docs/DESIGN.md#8-roadmap): M5 new physics, M6 smooth life in 3D, M7 gallery and
+videos.
 
 ## Development
 

@@ -283,7 +283,8 @@ differ from the 22 known ones: 12 dividers, 10 spinners, 8 gliders, 4 wobblers a
 | **M3 Search** (done) | Batching, isolation test, archive, `isolate` | An unattended run yields 20 or more distinct verified specimens (reached: 36 in 15 minutes, 35 confirmed by further tests) |
 | **M4 Research** | The studies below | Each has a short written result, including negative ones |
 | **M5 New physics** | Mass conservation, rules carried by matter | A stable world with two or more competing species |
-| **M6 Gallery and video** | Palettes, high-resolution masters, published recipes and specimens | Someone else replays a specimen from the repository |
+| **M6 Smooth life in 3D** | Building and exploring it, in the steps below | Each step has its own goal |
+| **M7 Gallery and video** | Palettes, high-resolution masters, published recipes and specimens | Someone else replays a specimen from the repository |
 
 **Studies for M4**, in the order I would do them:
 
@@ -295,6 +296,22 @@ differ from the 22 known ones: 12 dividers, 10 spinners, 8 gliders, 4 wobblers a
    crawlers and snakes that react to where they have been.
 4. **Growth and ring shapes.** Skewed bumps, plateaus, two peaks and joint two-variable functions as SmoothLife uses.
 5. **Collisions.** Fire specimens at each other and tabulate the outcomes.
+
+**Steps for M6**, a large milestone. Each step is useful alone, and the first two decide whether the rest is worth it:
+
+| Step | Content | Done when |
+|---|---|---|
+| **M6a Engine** | FFT along three axes, spherical shells instead of rings, recipes with a third dimension | The self-test agrees with direct convolution in 3D; speed is measured at 64³, 128³ and 256³ |
+| **M6b Seeing it** | Slices, and a lit volume seen from a moving camera; sheets and videos from saved states | One saved state gives a picture in which the shape of a creature is clear |
+| **M6c First life** | Carry 2D recipes over. The same radii weigh distances differently in a volume, so growth centres must be found again with sweeps. Tracking, cutting out and the survival test in 3D | One 3D creature survives alone, turned and disturbed |
+| **M6d Search** | `ka search` for volumes | An unattended run yields 10 or more distinct verified creatures |
+| **M6e Only in 3D** | Closed shells, tubes, knots and links, corkscrew paths | A short written result, including negative ones |
+
+What to expect, as estimates and not measurements: 128³ has as many cells as 1448², and a third axis adds half as much
+work again, so two channels should take about 3 ms per step on this machine and 256³ about 25 ms. A 3D search will
+therefore test tens of recipes per minute, not hundreds. Chirality needs a new idea as well: in 2D two directions are
+enough to tell left from right (their cross product is a number), in 3D it takes three (their triple product). Lenia has
+been taken to 3D before (Chan 2020), so 3D alone is not new; multi-colour and chiral creatures in 3D may be.
 
 ## 9. First implementation steps (M1, done)
 
