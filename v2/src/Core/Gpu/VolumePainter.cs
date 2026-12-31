@@ -15,6 +15,9 @@ public sealed class VolumePainter : IDisposable
     // so many box diagonals behind the middle everything has faded
     private const double EndlessReach = 2.5;
 
+    /// <summary>Length of a shadow for a camera among the copies, in shares of the size of the world.</summary>
+    private const double ShadowAmongCopies = 0.35;
+
     // the shadow map has half the resolution
     private const int ShadowShrink = 2;
 
@@ -25,7 +28,7 @@ public sealed class VolumePainter : IDisposable
     private int[] textures = [];
     private int shadow;
     private (Grid Grid, int Channels) loaded;
-    private (Palette, Box, double, bool)? shadowOf;
+    private (Palette, Box, double, bool, bool)? shadowOf;
     private (Palette Palette, int Texture)? shades;
 
     public VolumePainter(GpuContext gpu) => (this.gpu, canvas) = (gpu, new Canvas(gpu));
@@ -71,21 +74,25 @@ public sealed class VolumePainter : IDisposable
             shades = (palette, Shades(palette));
         }
 
+        // Copies that nobody sees in the fog throw no shadow. A camera among them sees several; there shadows are shorter, or in a
+        // crowd without end hardly any light would be left.
+        bool crowd = look.Endless && (look.Fog == 0 || camera.Eye != null);
         for (int t = 0; t < textures.Length; t++) GL.BindTextureUnit(t, textures[t]);
         GL.BindTextureUnit(3, shades.Value.Texture);
-        if (shadowOf != (palette, box, look.Density, look.Endless && look.Fog == 0))
+        if (shadowOf != (palette, box, look.Density, crowd, camera.Eye != null))
         {
-            SetScene(shadower, palette, look, box);
+            SetScene(shadower, palette, look, box, crowd);
+            shadower.Set("most", camera.Eye == null ? 0 : ShadowAmongCopies * Math.Max(box.Width, Math.Max(box.Height, box.Depth)));
             GL.BindImageTexture(0, shadow, 0, true, 0, TextureAccess.WriteOnly, SizedInternalFormat.R16f);
             var (w, h, d) = ShadowSize(grid);
             shadower.Dispatch((w + 3) / 4, (h + 3) / 4, (d + 3) / 4);
             GL.MemoryBarrier(MemoryBarrierFlags.TextureFetchBarrierBit);
             gpu.Finish();
-            shadowOf = (palette, box, look.Density, look.Endless && look.Fog == 0);
+            shadowOf = (palette, box, look.Density, crowd, camera.Eye != null);
         }
         GL.BindTextureUnit(2, shadow);
 
-        SetScene(painter, palette, look, box);
+        SetScene(painter, palette, look, box, crowd);
         var (sinTurn, cosTurn) = Math.SinCos(camera.Turn * Math.PI / 180);
         var (sinTilt, cosTilt) = Math.SinCos(Math.Clamp(camera.Tilt, -90, 90) * Math.PI / 180);
         painter.Set("ahead", sinTurn * cosTilt, sinTilt, cosTurn * cosTilt);
@@ -113,7 +120,7 @@ public sealed class VolumePainter : IDisposable
         canvas.Dispose();
     }
 
-    private void SetScene(ComputeShader shader, Palette palette, VolumeLook look, Box box)
+    private void SetScene(ComputeShader shader, Palette palette, VolumeLook look, Box box, bool crowd)
     {
         var grid = loaded.Grid;
         double largest = Math.Max(box.Width, Math.Max(box.Height, box.Depth));
@@ -125,7 +132,7 @@ public sealed class VolumePainter : IDisposable
         shader.Set("background", palette.Background.R, palette.Background.G, palette.Background.B);
         shader.Set("light", palette.HasLightBackground ? 1.0 : 0.0);
         shader.Set("endless", look.Endless ? 1.0 : 0.0);
-        shader.Set("alone", look.Endless && look.Fog == 0 ? 0.0 : 1.0); // copies that nobody sees throw no shadow
+        shader.Set("alone", crowd ? 0.0 : 1.0);
     }
 
     /// <summary>One row of colours per channel, from the dark to a glare.</summary>

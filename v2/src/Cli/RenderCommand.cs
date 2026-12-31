@@ -47,7 +47,7 @@ public static class RenderCommand
           --bar-height V      height of a full pixel in world units (default 10); may change like the camera
           --bar-size V        width of a bar in world units (default: one pixel of the state)
           --lines V           faint lines on the plane every V world units; they appear as the camera leaves the view from above
-          --fog V             hides what is further than V world units from what the camera looks at
+          --fog V             hides what is further than V world units from what the camera looks at; may change like the camera
           --blur V            depth blur: width of a point at the horizon in percent of the picture's height, e.g. 1; needs
                               --samples 4 or more
           --shutter V         blurs what a fast camera passes: how much of the time between two pictures its shutter is open,
@@ -154,9 +154,9 @@ public static class RenderCommand
                 if (next != shown && ahead?.Position != next) ahead = (next, Task.Run(() => Read(next)));
                 double open = shutter / 2 / Math.Max(count - 1, 1);
                 var camera = CameraAt(ShareOf(n), place);
-                Use(bars ? pictures.Bars(camera, new BarLook(shape, barHeight.At(ShareOf(n)) * run.Scale / merged, barSamples, lines * run.Scale / merged, volume.Look.Fog / merged, volume.Look.Blur), grid.Width / (double)merged, view.OutputWidth, view.OutputHeight,
+                Use(bars ? pictures.Bars(camera, new BarLook(shape, barHeight.At(ShareOf(n)) * run.Scale / merged, barSamples, lines * run.Scale / merged, volume.LookAt(ShareOf(n)).Fog / merged, volume.Look.Blur), grid.Width / (double)merged, view.OutputWidth, view.OutputHeight,
                         shutter > 0 ? (CameraAt(ShareOf(n) - open, place), CameraAt(ShareOf(n) + open, place)) : null)
-                    : pictures.Again(camera, view.OutputWidth, view.OutputHeight, box));
+                    : pictures.Again(camera, view.OutputWidth, view.OutputHeight, box, volume.LookAt(ShareOf(n))));
             }
         }
         film?.Finish();

@@ -40,6 +40,7 @@ internal static class VolumeShaders
     public static string Shadow(int channels) => Scene(channels) + """
         layout(local_size_x = 4, local_size_y = 4, local_size_z = 4) in;
         layout(binding = 0, r16f) uniform writeonly image3D result;
+        uniform float most; // so far from matter its shadow ends; 0: a shadow has no soft end
         void main() {
             ivec3 size = imageSize(result), at = ivec3(gl_GlobalInvocationID);
             if (any(greaterThanEqual(at, size))) return;
@@ -47,10 +48,11 @@ internal static class VolumeShaders
             // matter outside of the drawn box throws no shadow
             vec3 inside = mod(p - corner, world) + corner;
             float passed = 0.0, step = max(1.5, max(extent.x, max(extent.y, extent.z)) / 48.0);
-            for (float t = step; t < 40.0 * step; t += step) {
+            float longest = most > 0.0 ? most : 40.0 * step;
+            for (float t = step; t < longest; t += step) {
                 vec3 q = inside + LAMP * t;
                 if (alone > 0.5 && (any(lessThan(q, corner)) || any(greaterThan(q, corner + extent)))) break;
-                passed += opacity(amount(q, 1.0)) * step;
+                passed += opacity(amount(q, 1.0)) * step * (most > 0.0 ? 1.0 - t / most : 1.0);
             }
             imageStore(result, at, vec4(exp(-0.55 * passed)));
         }

@@ -1,6 +1,7 @@
 """Finds a way for a camera that flies low between creatures, while they move.
 
   python tools/flight.py RUN --speed V [options]      prints --eye, --turn and --tilt for ka render
+  python tools/flight.py RUN --chase V [options]      the same for a camera that runs so far behind a creature
 
 RUN is the folder of a run in a flat world, drawn as a landscape (--bars) with evenly spaced states for the whole video. The world is
 looked at at --looks moments. From one to the next the camera goes straight on or turns a little; of all ways the search takes
@@ -18,9 +19,12 @@ then turns its head towards what is worth a look.
   --start X,Y     where it begins; --heading D where it looks then, 0 is up in the flat picture (default: wherever it is best)
   --end X,Y       where it should come out
   --looks N       default 28; --places N: how many it prints, default 20
+
+  --chase V       world units behind the creature that goes furthest, on the way that it took, and looks at it; --height and --tilt as above
+  --side V        so far to the right of that way (default 0); --creature N: another one, by its number in tracks.csv
 Needs NumPy.
 """
-import argparse, json, sys
+import argparse, csv, json, sys
 from pathlib import Path
 
 import numpy as np
@@ -161,12 +165,61 @@ def smooth(way, width):
     return np.stack([np.convolve(long[:, a], weights / weights.sum(), "valid") for a in range(2)], 1)
 
 
+def written(eyes, heads, args):
+    print("--eye " + ":".join(f"{x:.1f},{y:.1f},{h:.3g}" for (x, y), h in zip(eyes, moments(args.height, args.places))),
+          "--turn " + ":".join(f"{t:.0f}" for t in heads), f"--tilt {args.tilt}")
+
+
+def chase(run, size, behind, side, wanted):
+    """The way of a camera behind a creature, at 80 moments, and the degrees by which it turns its head to see it."""
+    steps = sorted(int(f.stem) for f in (run / "states").glob("*.npz"))
+    moments, lives = np.linspace(steps[0], steps[-1], 80), {}
+    with open(run / "tracks.csv", encoding="utf-8") as file:
+        for row in csv.DictReader(file): lives.setdefault(int(row["id"]), []).append((int(row["step"]), float(row["x"]), float(row["y"])))
+    ways = {}
+    for number, life in lives.items():
+        life = np.array(life)
+        if life[0, 0] > steps[0] or life[-1, 0] < steps[-1] - 20: continue  # seen only for a part of the time
+        ways[number] = smooth(np.stack([np.interp(moments, life[:, 0], np.unwrap(life[:, k + 1], period=size[k])) for k in (0, 1)], 1), 5)
+    if not ways: raise SystemExit("no creature is there all the time")
+    if wanted is not None and wanted not in ways: raise SystemExit(f"creature {wanted} is not there all the time, only {', '.join(map(str, ways))}")
+    number = wanted if wanted is not None else max(ways, key=lambda n: np.hypot(*(ways[n][-1] - ways[n][0])))
+    way = ways[number]
+    pace = np.hypot(*np.diff(way, axis=0).T).mean()
+    late = min(round(behind / pace), len(way) - 1)
+    ahead = (way[4] - way[0]) / np.hypot(*(way[4] - way[0]))
+    eyes = np.concatenate([way[0] - ahead * pace * np.arange(late, 0, -1)[:, None], way])[:len(way)]  # it came straight on before
+    flown = np.unwrap(np.arctan2(np.gradient(eyes[:, 0]), -np.gradient(eyes[:, 1])))
+    eyes = eyes + side * np.stack([np.cos(flown), np.sin(flown)], 1)
+    print(f"behind creature {number}, others: {', '.join(str(n) for n in ways if n != number)}", file=sys.stderr)
+    return eyes, way
+
+
+def heads(eyes, targets, places):
+    """Eyes at evenly spaced moments, and the degrees between the direction in which --eye looks by itself and the target."""
+    at = lambda values, k: np.stack([np.interp(k, range(len(values)), values[:, a]) for a in (0, 1)], -1)
+    last = len(eyes) - 1
+    k, half = np.linspace(0, last, places), last / (places - 1) / 2
+    angle = lambda v: np.degrees(np.arctan2(v[:, 0], -v[:, 1]))
+    flown = angle(at(eyes, np.minimum(k + half, last)) - at(eyes, np.maximum(k - half, 0)))
+    return at(eyes, k), (angle(at(targets, k) - at(eyes, k)) - flown + 180) % 360 - 180
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("run", type=Path)
     for name, default in dict(speed=None, height="6", tilt="4", head=35, sight=60, room=7, clear=14, turn=15, start=None, heading=None, end=None, looks=28, places=20).items():
-        parser.add_argument("--" + name, default=default, required=name == "speed", type=type(default) if isinstance(default, int) else str)
+        parser.add_argument("--" + name, default=default, type=type(default) if isinstance(default, int) else str)
+    parser.add_argument("--chase", type=float)
+    parser.add_argument("--side", type=float, default=0)
+    parser.add_argument("--creature", type=int)
     args = parser.parse_args()
+    if (args.speed is None) == (args.chase is None): parser.error("needs either --speed or --chase")
+    if args.chase is not None:
+        size = json.loads((args.run / "recipe.json").read_text(encoding="utf-8"))["world"]["size"]
+        eyes, head = heads(*chase(args.run, size, args.chase, args.side, args.creature), args.places)
+        written(eyes, head, args)
+        return
     place = lambda text: None if text is None else tuple(float(v) for v in text.split(","))
     layers, size = matter(args.run, args.looks)
     heights, tilts, pace = moments(args.height, args.looks), moments(args.tilt, args.looks), moments(args.speed, args.looks - 1)
@@ -185,8 +238,7 @@ def main():
         closest.append(float(np.hypot(dx, dy)[there].min()) if there.any() else np.inf)
         met.append(facing[k, round((headings[k] + head[k]) / 360 * HEADINGS) % HEADINGS, int(y // CELL) % passing.shape[2], int(x // CELL) % passing.shape[3]])
     at = lambda values: np.interp(np.linspace(0, args.looks - 1, args.places), range(args.looks), values)
-    print("--eye " + ":".join(f"{x:.1f},{y:.1f},{h:.3g}" for x, y, h in zip(at(way[:, 0]), at(way[:, 1]), moments(args.height, args.places))),
-          "--turn " + ":".join(f"{t:.0f}" for t in at(head)), f"--tilt {args.tilt}")
+    written(np.stack([at(way[:, 0]), at(way[:, 1])], 1), at(head), args)
     print(f"score {score / args.looks:.2f}\nnearest {' '.join(f'{c:3.0f}' for c in closest)}\nsees %  {' '.join(f'{100 * m:3.0f}' for m in met)}", file=sys.stderr)
 
 

@@ -88,6 +88,18 @@ public class DrawingTests
     }
 
     [Test]
+    public void FogChangesDuringAVideo()
+    {
+        var volume = VolumeOptions.Read(new Arguments(["run", "--endless", "--fog", "170:170:90"], VolumeOptions.Flags), scale: 2);
+        Assert.That(new[] { 0, 0.5, 1 }.Select(share => volume.LookAt(share).Fog), Is.EqualTo(new[] { 340.0, 340, 180 }).Within(1e-9), "in cells");
+        Assert.That(volume.LookAt(0.75).Fog, Is.InRange(181, 339));
+        Assert.That(volume.LookAt(1) with { Fog = 340 }, Is.EqualTo(volume.Look));
+
+        Assert.That(VolumeOptions.Read(new Arguments(["run", "--endless"], VolumeOptions.Flags), scale: 2).LookAt(0.5).Fog, Is.Zero);
+        Assert.That(() => VolumeOptions.Read(new Arguments(["run", "--endless", "--fog", "90:0"], VolumeOptions.Flags), scale: 2), Throws.TypeOf<UsageException>().With.Message.Contains("--fog"));
+    }
+
+    [Test]
     public void ACameraThatFliesLooksWhereItFlies()
     {
         // first to the right, then down in the flat picture, where the camera also sinks

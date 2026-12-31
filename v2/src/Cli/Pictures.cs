@@ -61,7 +61,7 @@ internal sealed class Pictures(GpuContext? gpu, Palette palette, VolumeOptions v
     public void LoadShown(SimulationModel model, float[] shown) => (painter ??= new VolumePainter(Gpu)).Load(shown, model.Shown.Length, model.Grid);
 
     /// <summary>The state loaded last, seen by another camera.</summary>
-    public Image Again(Camera camera, int width, int height, Box? part) => painter!.Draw(palette, camera, volume.Look, width, height, part);
+    public Image Again(Camera camera, int width, int height, Box? part, VolumeLook? look = null) => painter!.Draw(palette, camera, look ?? volume.Look, width, height, part);
 
     /// <param name="merged">So many cells in a row become one bar.</param>
     public void LoadBars((float[] Values, int Channels) layer, Grid grid, int merged, BarShape shape)

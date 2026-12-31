@@ -1,4 +1,4 @@
-"""Makes the film: 35 takes, cut to the bars of the music.
+"""Makes the film: 34 takes, cut to the bars of the music.
 
   python tools/film.py preview WORK SHEET.png [take ...]    a few small pictures of every take
   python tools/film.py takes WORK [take ...]                every take in full size (WORK/takes), and other ways to draw it (WORK/alternatives)
@@ -44,7 +44,7 @@ TAKES = {
     "medusas": ("meetings/medusas", 8, 4, 20, 0.2, f"{RELIEF} --palette abyss --at 117,81:128,99:142,115:160,135:186,164:204,210:207,243:206,257:206,269:207,280:205,290:203,298:200,305 --turn 0:0:0:12:35:60:80 --tilt 90:90:90:64:44:26:11 --bar-height 0.3:0.3:0.3:7:11:11:11 --zoom 2.4:2.4:2.3:1.55:0.95:0.55:0.32"),
     # drums: single creatures on the move
     "berries": ("tired/berries", 2, 2, 20, 0.06, f"fade=1 blend=7 between=1 --look solid --colors #000000,#ff6fa8,#ff5233,#4d73ff {ALONE} --turn 0:110 --tilt 25:10 --zoom 3:3.4"),
-    "beetles": ("meetings/beetles", 4, 4, 24, 0.2, "--palette lava --at 332,192:321,201:310,210:296,222:278,238:262,248:255,252:250,254:250,254:246,257:243,263:246,271:252,283 --zoom 4.6:4.2:2.4:1.25:1.15:1.7:4.6"),
+    "beetles": ("meetings/beetles", 4, 4, 24, 0.2, f"{FAST} --palette lava --bar-height 14 --eye 379.1,150.1,24:373.5,155.0,24:368.0,159.9,24:362.4,164.8,24:356.9,169.7,24:351.3,174.5,24:345.7,179.4,24:340.2,184.3,24:334.6,189.2,26.2:328.1,194.9,28.7:321.2,200.9,34.2:314.4,206.6,42.6:307.7,212.3,51.6:301.2,217.9,64.2:295.4,223.3,76.8:290.6,228.1,89.5:286.7,231.7,102:282.9,233.6,112:277.6,234.4,119:270.7,234.9,125 --turn 0:0:0:0:0:0:0:-0:-0:2:4:9:13:16:17:16:2:-27:-50:-62 --tilt 14:14:14:14:18:33:50:61:66"),
     "dividers-that-stopped": ("meetings/dividers-that-stopped", 2, 4, 40, 0.1, f"{RELIEF} --palette dusk --at 295,207:266,219:252,240:256,262 --turn 0:0:20:45 --tilt 90:86:54:40 --bar-height 0.3:1:9:11 --zoom 3.95:3.4:1.7:0.95"),
     # all instruments: crowds
     "mitosis": ("from-v1/mitosis", 2, 2, 60, 0.5, "fade=0.2 --bars square --bar-size 1 --palette dusk --at 248,284:236,262 --turn 45:80 --tilt 40:30 --bar-height 9 --zoom 3.2:1.4"),
@@ -62,8 +62,8 @@ TAKES = {
     "glider-meets-spinner": ("meetings/gliders-and-spinners", 4, 4, 34, 0.2, f"{FAST} --palette neon --bar-height 9:9:9:9:10:12:14:14:14:14 --eye 129.0,128.5,52:129.0,124.8,62.5:128.9,115.5,71.9:127.1,98.8,70.8:118.6,77.5,68.5:98.1,57.4,61.2:65.7,43.3,55.1:28.7,35.6,51.9:-8.8,38.1,48.3:-44.8,45.1,44.1:-78.1,45.2,37.3:-107.3,35.9,27.8:-131.3,23.9,20.8:-147.3,11.0,15.6:-155.7,-3.4,12.9:-157.6,-18.7,11.3:-155.8,-34.0,11:-153.1,-49.2,11:-152.6,-64.7,11:-153.2,-80.3,11 --turn 0:0:0:2:4:6:6:5:2:-1:-2:-2:-3:-7:-13:-16:-17:-16:-16:-18 --tilt 90:72:48:38:36:32:20:9:7:7:7"),
     "flowers": ("meetings/flowers", 2, 4, 60, 0.3, f"{RELIEF} --palette gold --at 238,267:247,262:256,250 --turn 0:20:45 --tilt 88:46:11 --bar-height 5:9:9 --zoom 5.4:2:0.5"),
     "three-balls": ("meetings/three-balls", 2, 2, 5, 0.1, "fade=1 --look solid --palette abyss --no-frame --samples 2 --at 64,64,64:70,68,66:80,75,70:100,82,76:113,84,82 --turn 10:60 --tilt 20 --zoom 2.4:2.2:2.2:3.4:7.2"),
-    "molecule": ("tired/restless-molecule", 3, 2, 10, 0.5, f"fade=1 blend=30 between=1 --look solid --palette lava {ALONE} --turn 0:120 --tilt 20:10 --zoom 2.9:3.1"),
-    "folding-ring": ("volume-shapes/folding-ring", 3, 1, 20, 0.4, "fade=1 --look solid --palette abyss --endless --fog 80 --samples 2 --at 64,60,64:64,61,64:59,66,60:49,70,54 --turn -20:10:40:89 --tilt 10:20:20:-7 --zoom 3:2.4:2.8:8.1"),
+    "molecule": ("tired/restless-molecule", 2, 2, 10, 0.6, f"fade=1 blend=30 between=1 --look solid --palette lava {ALONE} --turn 0:90 --tilt 20:10 --zoom 2.9:3.1"),
+    "folding-ring": ("volume-shapes/folding-ring", 4, 1, 28, 0.3, "fade=1 --look solid --palette abyss --samples 2 --endless --fog 170:170:130:90:90 --eye 91.4,75.8,155:87.5,79.1,155:83.3,82.5,154.5:79,85.9,153.4:74.5,89.3,151.7:70,92.5,149:65.6,95.6,145.6:61.3,98.4,141.5:57.4,100.9,136.6:53.9,102.9,131:51.1,104.4,124.8:48.8,105.4,118.4:47.3,106,112.2:46.3,106.5,106.9:45.2,107.4,102.9:43.4,108.8,100.3:40.3,110,98.9:35.6,110.4,98.3:29.9,110,98.4:23.3,109.1,99.2:16.3,108.4,101.1:9.4,108.6,104.5:2.6,109.4,108.9:-3.8,110.7,113.7:-9.2,112.6,118.9:-13,114.8,124.4:-14.8,116.8,130.7:-14.7,118.6,137.6:-13,120.8,144.5:-10.3,123.5,150:-6.6,126.9,153.3:-2.3,130.6,154:2,134.6,151.9:6,138,148.5:10,140.4,145.4:14.3,141.6,143.2 --turn -75:-73:-68:-63:-57:-51:-48:-43:-37:-30:-22:-13:-0:12:18:8:-2:0:4:5:3:1:5:9:12:9:5:6:11:16:14:-1:-13:-12:-2:3 --tilt -49:-49:-50:-50:-50:-49:-48:-46:-42:-36:-29:-20:-11:-7:-12:-17:-6:2:6:7:4:2:2:1:-1:-0:5:10:11:9:3:-3:-4:-3:1:4"),
     "beehive": ("tired/beehive", 2, 2, 30, 0.1, f"fade=1 --look solid --palette gold {ALONE} --turn 0:70 --tilt 20:35 --zoom 2.4:2.7"),
     # all instruments again
     "stingrays": ("meetings/stingrays", 3, 4, 8, 0.1, f"fade=0.2 {RELIEF} --palette dusk --at 140,195:166,208:182,214:200,214:225,220:245,235:256,250:260,255:262,255 --turn 0:10:30:45 --tilt 62:50:26:11 --bar-height 13 --zoom 2.2:1.5:0.8:0.42"),
@@ -74,8 +74,7 @@ TAKES = {
     "bells": ("tired/bells", 2, 2, 24, 0.3, "blend=3 --look solid --endless --palette dusk --at 59,43,54:50,45,60:32,32,32 --turn 30:70 --tilt 20 --zoom 3.9:1.5:0.9"),
     "crowns-multiply": ("meetings/crowns-multiply", 2, 4, 20, 0.2, f"{RELIEF} --palette lava --at 286,118:270,160:256,256:256,256 --turn 0:50 --tilt 64:40 --bar-height 11 --zoom 2.1:1.6:0.85:0.42"),
     "divider-0474": ("volume-found/divider-0474", 2, 2, 2, 0.2, "--look glass --palette abyss --endless --fog 45 --samples 2 --turn 0:60 --tilt 20:25 --zoom 2.4:2"),
-    "frills": ("meetings/frills", 2, 4, 50, 0.2, f"{RELIEF} --palette aurora --at 150,314:134,378:175,345:262,292 --turn 0:45 --tilt 66:46 --bar-height 11 --zoom 2.5:1.7:0.8:0.38"),
-    "tubes": ("volume/tubes", 2, 4, 60, 0.6, "--look soft --palette dusk --wires 0.5 --samples 2 --turn 0:60 --tilt 30:12 --zoom 1:1.15"),
+    "tubes": ("volume/tubes", 4, 4, 60, 0.6, "--look soft --palette dusk --wires 0.5 --samples 2 --turn -20:40:110 --tilt 34:16:24 --zoom 1.05:1.14:1.08"),
     "wreaths": ("meetings/wreaths", 2, 4, 40, 0.1, f"{RELIEF} --palette gold --at 232,276:240,268:256,256 --turn 0:50 --tilt 76:38 --bar-height 9 --zoom 4.2:2.4:0.9"),
     "wakes": ("trails/worms-with-a-wake", 2, 1, 200, 1, "--bars smooth --lines 32 --samples 2 --palette neon --turn 50:70:90 --tilt 38:24:11 --bar-height 9 --zoom 2.2:1:0.5"),
     "balls": ("tired/balls", 2, 2, 12, 0.3, "dt=0.05 --look solid --palette lava --endless --fog 60 --samples 2 --turn 10:50 --tilt 15:25 --zoom 1.7:1.35"),

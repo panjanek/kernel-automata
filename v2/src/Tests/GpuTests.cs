@@ -326,12 +326,14 @@ public class GpuTests
         Assert.That(where.Select(p => (p.X < size / 2, p.Y < size / 2)).Distinct().Count(), Is.EqualTo(4));
 
         // The camera itself can stand among them, here 24 units before the middle of the ball, which has a radius of 8. Its lens
-        // sees 25 degrees to every side. Plates are seen from above and from below, which moves their middle; they and the specks have gaps.
+        // sees 25 degrees to every side. The outline counts, as plates are brighter from above than from below; they and the specks have gaps.
         var inside = new Camera(0, 0, Eye: new Place(44, 24, 8));
-        (x, y, pixels) = Changed(painter, palette, inside, look with { Endless = true, Fog = 40 }, size);
+        var around = look with { Endless = true, Fog = 40 };
+        var ball = Differences(painter.Draw(palette, inside, around, size, size), Empty(painter, palette, inside, around, size), size);
         double radius = Math.Tan(Math.Asin(8 / 24.0)) / Math.Tan(25 * Math.PI / 180) * size / 2;
-        Assert.That((x, y), Is.EqualTo((63.5, 63.5)).Within(material == Material.Layers ? 8 : 3));
-        Assert.That(pixels, Is.InRange(0.4 * Math.PI * radius * radius, 1.3 * Math.PI * radius * radius));
+        Assert.That((ball.Min(p => p.X) + ball.Max(p => p.X)) / 2.0, Is.EqualTo(63.5).Within(3));
+        Assert.That((ball.Min(p => p.Y) + ball.Max(p => p.Y)) / 2.0, Is.EqualTo(63.5).Within(3));
+        Assert.That(ball.Length, Is.InRange(0.4 * Math.PI * radius * radius, 1.3 * Math.PI * radius * radius));
         Assert.That(() => painter.Draw(palette, inside, look, size, size), Throws.ArgumentException);
 
         // fog hides all of them except the one the camera looks at
@@ -353,6 +355,30 @@ public class GpuTests
             var empty = painter.Draw(palette, camera, look, size, size);
             painter.Load(Ball(grid, 44, 24, 32), 1, grid);
             return empty;
+        }
+    }
+
+    /// <summary>The scene moves along with a camera among the copies. A border of it between two bodies must not switch a shadow off.</summary>
+    [Test]
+    public void ACameraThatFliesDoesNotChangeTheShadows()
+    {
+        const int size = 64;
+        var grid = new Grid(64, 64, 64);
+        using var painter = new VolumePainter(gpu);
+        var look = new VolumeLook(Frame: false, Endless: true, Fog: 100, Material: Material.Solid, Samples: 2);
+        var ball = Ball(grid, 32, 40, 32);
+        var both = ball.Zip(Ball(grid, 32 - 0.45 * 18, 40 - 0.8 * 18, 24 - 0.4 * 18), Math.Max).ToArray(); // between the lamp and what the camera sees
+
+        // from 20 units away both are in the same scene, which reaches 32 units in all directions; from 44 units away there is a border between them
+        double near = Light(both, 20) / Light(ball, 20), far = Light(both, 44) / Light(ball, 44);
+        Assert.That(near, Is.LessThan(0.9), "one ball stands in the shadow of the other");
+        Assert.That(far, Is.EqualTo(near).Within(0.03));
+
+        double Light(float[] state, double away)
+        {
+            painter.Load(state, 1, grid);
+            var picture = painter.Draw(Palette.Default, new Camera(0, 0, Eye: new Place(32, 40, 32 - away)), look, size, size);
+            return Enumerable.Range(0, 3).Sum(c => (double)picture.Rgb[3 * (size / 2 * size + size / 2) + c]);
         }
     }
 

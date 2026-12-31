@@ -72,7 +72,7 @@ If only one small creature is in the box, its copies stand in rows, and that loo
 
 ## The film
 
-`tools/film.py` holds a title, 35 takes, one for each picked pattern, and an end card, and cuts them to the bars of the music: most last two bars
+`tools/film.py` holds a title, 34 takes, one for each picked pattern, and an end card, and cuts them to the bars of the music: most last two bars
 (5.4 seconds), meetings that need time three or four, fast ones one. `python tools/film.py screenplay` prints which pattern is seen when. What making it taught:
 
 - **Look at stills from the real run.** A finer run takes another course after some time: a camera that was aimed at a creature in a coarse
@@ -125,8 +125,18 @@ bodies and look at them from the side.
   `--turn`, `--tilt` and `--zoom` do better than any path.
 - **Very thin layers are transparent.** Trails fade but never quite end, and their last trace used to be darker than the bare plane, so a faint disc surrounded
   every centipede. Now layers below 2 % of the full height let the plane through.
-- **What did not work**: inside a flower there is no room for a camera, and the inside of a tube looks like a swollen, grooved pipe. Chasing a
-  beetle from behind and flying through a tangle of tubes do work.
+- **Run after somebody.** `beetles` are followed from behind, 62 units away and 24 above the ground (`flight.py --chase`), into the meeting with
+  the others. At the end the camera climbs, because only from above one sees whose trails cross. While it climbs it has to look
+  down more and more, or the beetle leaves the picture.
+- **From outside to inside in one shot.** `folding-ring` begins as a ring that is seen whole, then the camera flies through its opening, and by then the
+  tubes have grown into a tangle on all sides. For this the fog has to change on the way: `--fog 170:170:130:90:90` hides the neighbours of the
+  ring, but not the ring, as long as the camera is far away.
+- **In a volume do not fly straight up or down.** There a direction has no left and right, and a small bend of the path became a jump of
+  11 degrees from one picture to the next. Ways that are at most 50 degrees steep turn by 2.5 at most. Stills do not show such jumps, so measure them.
+- **Shadows must not depend on the camera.** Among endless copies only one copy used to throw shadows as soon as there was fog, and which
+  one changed while the camera flew: light and shade would have jumped. Now all copies do when the camera flies, but only as far as a third of the world, or
+  hardly any light would be left in a tangle.
+- **What did not work**: inside a flower there is no room for a camera, and the inside of a tube looks like a swollen, grooved pipe.
 
 Title and end card are drawn over the first and the last take while the film is cut. `KA_FONTS` holds two font files, separated by a semicolon.
 `python tools/film.py title WORK OUT.png` and `credits WORK OUT.png` show them.

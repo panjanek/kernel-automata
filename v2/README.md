@@ -310,7 +310,7 @@ are joined by an even change, more by a smooth curve that stands still between e
 | `--frames 240` | Spreads the saved states over so many pictures. One state is enough for a walk around it |
 | `--blend 2` | Every picture is the mean of so many saved states in a row. Calms matter that flickers from step to step, see below. With `--follow` the mean moves along with the creature, which stays sharp |
 | `--between` | With `--frames`: also draws the moments between two saved states, as a mix of both. For slow motion, or for more pictures than there are steps |
-| `--fog 60` | Hides what is further than so many world units from what the camera looks at: one creature instead of rows of copies. Landscapes and `--endless` |
+| `--fog 60` | Hides what is further than so many world units from what the camera looks at: one creature instead of rows of copies. With `--eye`: from the camera. May change, as in `170:90`. Landscapes and `--endless` |
 | `--blur 1` | Depth blur: width of a point at the horizon in percent of the picture's height. Needs `--samples 4`. Landscapes and `--endless` |
 | `--shutter 0.5` | Motion blur of the camera: how much of the time between two pictures its shutter is open. For fast flights over landscapes. Needs `--samples 4` |
 
@@ -330,6 +330,13 @@ to 6 and goes on just above the ground:
 
 ```powershell
 python tools/flight.py runs/mitosis --speed 150 --height 90:40:6:6 --tilt 90:40:5:5
+```
+
+With `--chase 62` instead of `--speed` the camera stays 62 units behind the creature that goes furthest. Here it also rises above the
+trail at the end:
+
+```powershell
+python tools/flight.py runs/beetles --chase 62 --height 24:24:24:50:125 --tilt 14:14:14:33:66
 ```
 
 **Volumes** are lit by a lamp at the upper left.
@@ -361,7 +368,7 @@ can change the creature: [looks.md](docs/looks.md#why-some-clips-shook) lists ex
 
 **One glider without copies.** `--follow --no-frame` moves the box along with the creature, so that it is never cut in half.
 
-**The film.** `tools/film.py` holds the 35 takes of the film and joins them on the bars of the music.
+**The film.** `tools/film.py` holds the 34 takes of the film and joins them on the bars of the music.
 
 **The clips.** `tools/clips.py` holds a list of finished shots, each a recipe with its length, camera and colours, and draws them:
 
