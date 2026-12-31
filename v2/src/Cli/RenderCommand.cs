@@ -38,6 +38,9 @@ public static class RenderCommand
           --zoom V            enlarges the middle of the picture (default 1)
           --at X,Y[,Z]        what the camera looks at, in world units (default: the middle)
           --follow            looks at the creature that was seen longest
+          --eye X,Y,HEIGHT    with --bars: the camera itself flies through these places, HEIGHT world units above the plane, and
+                              looks where it flies; --turn and --tilt add to that (default 0), e.g. --tilt 90:20:5 to dive
+          --eye X,Y,Z         the same through a volume with --endless
         a flat world as a landscape up to the horizon:
           --bars SHAPE        square, round or smooth: every pixel is a bar as high as its value; with --turn, and with
                               --tilt from 90 (from above) to 2 (default 14)
@@ -47,6 +50,9 @@ public static class RenderCommand
           --fog V             hides what is further than V world units from what the camera looks at
           --blur V            depth blur: width of a point at the horizon in percent of the picture's height, e.g. 1; needs
                               --samples 4 or more
+          --shutter V         blurs what a fast camera passes: how much of the time between two pictures its shutter is open,
+                              0.5 like a film camera; needs --samples 4; creatures that move and what --follow
+                              passes stay sharp
         {VolumeOptions.Help}
           --slice Z           draws the layer at this depth as if it were a flat world
         """;
@@ -81,8 +87,9 @@ public static class RenderCommand
         var shape = VolumeOptions.Name(args, "bars", BarShape.Square);
         var barHeight = VolumeOptions.Frames(args, "bar-height", above: 0) ?? new(10);
         int merged = Merged(args.Number("bar-size"), run.Scale, grid);
-        var volume = VolumeOptions.Read(args, run.Scale, tilt: bars ? 14 : 25);
-        double lines = args.Number("lines") ?? 0;
+        var flight = FlightPath.Read(args, !flat);
+        var volume = flight != null ? VolumeOptions.Read(args, run.Scale, tilt: 0, turn: 0) : VolumeOptions.Read(args, run.Scale, tilt: bars ? 14 : 25);
+        double lines = args.Number("lines") ?? 0, shutter = args.Number("shutter") ?? 0;
         int barSamples = VolumeOptions.Samples(args) ?? 3;
         var zoom = VolumeOptions.Frames(args, "zoom", above: 0) ?? new(1);
         int axes = flat ? 2 : 3;
@@ -90,10 +97,12 @@ public static class RenderCommand
         var follow = args.Flag(FollowPath.Flag) ? FollowPath.Read(source, run.Model.Recipe.World.Size) : null;
         args.RejectUnknown(1);
         if (places != null && follow != null) throw new UsageException("use either --at or --follow");
+        if (flight != null && !bars && !volume.Look.Endless) throw new UsageException($"--{FlightPath.Option} needs --bars, or --endless in a volume");
         if (bars && !flat) throw new UsageException("--bars needs a flat world, or --slice in a volume");
         if (bars && crop != null) throw new UsageException("use --at and --zoom instead of --crop with --bars");
         if (volume.Look is { Endless: false, Fog: > 0 } or { Endless: false, Blur: > 0 } && !bars) throw new UsageException("--fog and --blur need --endless or --bars");
         if (lines > 0 && !bars) throw new UsageException("--lines needs --bars");
+        if (shutter > 0 && !bars) throw new UsageException("--shutter needs --bars");
         if (follow != null && slice != null) throw new UsageException("--follow does not work with --slice");
         if (grid.IsFlat && slice != null) throw new UsageException("--slice works only for worlds with three dimensions");
         if (crop != null && crop.Length != (flat ? 4 : 6)) throw new UsageException($"--crop must be {(flat ? "X,Y,WIDTH,HEIGHT" : "X,Y,Z,WIDTH,HEIGHT,DEPTH")} here");
@@ -138,13 +147,15 @@ public static class RenderCommand
                 {
                     (float[] state, place) = ahead?.Position == position ? ahead.Value.State.GetAwaiter().GetResult() : Read(position);
                     if (bars) pictures.LoadBars(Layer(state), grid, merged, shape);
-                    else pictures.Load(model, state);
+                    else pictures.LoadShown(model, state);
                 }
                 shown = position;
                 double next = PositionOf(Math.Min(n + 1, count - 1));
                 if (next != shown && ahead?.Position != next) ahead = (next, Task.Run(() => Read(next)));
-                var camera = volume.CameraAt(ShareOf(n)) with { Zoom = zoom.AtFactor(ShareOf(n)), At = PlaceAt(n, place, bars ? run.Scale / merged : run.Scale) };
-                Use(bars ? pictures.Bars(camera, new BarLook(shape, barHeight.At(ShareOf(n)) * run.Scale / merged, barSamples, lines * run.Scale / merged, volume.Look.Fog / merged, volume.Look.Blur), grid.Width / (double)merged, view.OutputWidth, view.OutputHeight)
+                double open = shutter / 2 / Math.Max(count - 1, 1);
+                var camera = CameraAt(ShareOf(n), place);
+                Use(bars ? pictures.Bars(camera, new BarLook(shape, barHeight.At(ShareOf(n)) * run.Scale / merged, barSamples, lines * run.Scale / merged, volume.Look.Fog / merged, volume.Look.Blur), grid.Width / (double)merged, view.OutputWidth, view.OutputHeight,
+                        shutter > 0 ? (CameraAt(ShareOf(n) - open, place), CameraAt(ShareOf(n) + open, place)) : null)
                     : pictures.Again(camera, view.OutputWidth, view.OutputHeight, box));
             }
         }
@@ -165,31 +176,35 @@ public static class RenderCommand
         // counted in states; a fraction lies between two of them
         double PositionOf(int picture) => between ? Math.Max(states.Length - blend, 0) * ShareOf(picture) : IndexOf(picture);
 
-        // The mean of the states from here on, moved so that the creature the camera follows is in the same place in all, and that place.
+        // What the states from here on show in the mean, moved so that the creature the camera follows is in the same place in all, and that place.
         (float[], double[]?) Read(double position)
         {
             int start = (int)position;
             double[] shares = MixOf(position, blend, states.Length);
-            float[] state = run.Read(states[start].Path);
-            if (shares.Length > 1) for (int k = 0; k < state.Length; k++) state[k] *= (float)shares[0];
             double[]? place = follow?.At(states[start].Step);
-            for (int i = 1; i < shares.Length; i++)
-            {
-                // whole pixels only; the camera makes up for the rest
-                double[] moved = place == null ? [0, 0] : [.. follow!.At(states[start + i].Step).Zip(follow.At(states[start].Step), (to, from) => (to - from) * run.Scale)];
-                AddMoved(state, run.Read(states[start + i].Path), grid, [.. moved.Select(m => (int)Math.Round(m))], (float)shares[i]);
-                if (place != null) place = [.. place.Zip(moved, (at, m) => at + shares[i] * (m - Math.Round(m)) / run.Scale)];
-            }
-            return (state, place);
+            double[][] moved = [.. shares.Select((_, i) => place == null ? [0, 0] : follow!.At(states[start + i].Step).Zip(place, (to, from) => (to - from) * run.Scale).ToArray())];
+            // whole pixels only; the camera makes up for the rest
+            float[] shown = Mix(model, shares.Select((share, i) => (run.Read(states[start + i].Path), moved[i].Select(m => (int)Math.Round(m)).ToArray(), share)));
+            if (place != null) place = [.. place.Select((at, a) => at + shares.Select((share, i) => share * (moved[i][a] - Math.Round(moved[i][a])) / run.Scale).Sum())];
+            return (shown, place);
         }
 
         double ShareOf(int picture) => count == 1 ? 0 : picture / (count - 1.0);
 
         int Even(int size) => video ? (size + 1) / 2 * 2 : size;
 
-        Place? PlaceAt(int picture, double[]? followed, double pixelsPerUnit)
+        Camera CameraAt(double share, double[]? followed)
         {
-            double[]? at = followed ?? places?.Select(p => p.At(ShareOf(picture))).ToArray();
+            double pixelsPerUnit = bars ? run.Scale / merged : run.Scale;
+            var camera = volume.CameraAt(share) with { Zoom = zoom.AtFactor(share), At = PlaceAt(share, followed, pixelsPerUnit) };
+            if (flight == null) return camera;
+            var (eye, (turn, tilt)) = (flight.At(share), flight.Direction(share));
+            return camera with { Turn = camera.Turn + turn, Tilt = camera.Tilt + tilt, Eye = new(eye.X * pixelsPerUnit, eye.Y * pixelsPerUnit, eye.Z * pixelsPerUnit) };
+        }
+
+        Place? PlaceAt(double share, double[]? followed, double pixelsPerUnit)
+        {
+            double[]? at = followed ?? places?.Select(p => p.At(share)).ToArray();
             return at == null ? null : new(at[0] * pixelsPerUnit, at[1] * pixelsPerUnit, at.Length > 2 ? at[2] * pixelsPerUnit : 0);
         }
 
@@ -197,7 +212,7 @@ public static class RenderCommand
         View ViewAt(int picture, double[]? followed)
         {
             double larger = zoom.AtFactor(ShareOf(picture)), wide = view.Width / larger, high = view.Height / larger;
-            var at = PlaceAt(picture, followed, run.Scale) ?? new(view.Left + view.Width / 2, view.Top + view.Height / 2);
+            var at = PlaceAt(ShareOf(picture), followed, run.Scale) ?? new(view.Left + view.Width / 2, view.Top + view.Height / 2);
             return larger == 1 && follow == null && places == null ? view : view with { Left = at.X - wide / 2, Top = at.Y - high / 2, Width = wide, Height = high };
         }
 
@@ -209,11 +224,10 @@ public static class RenderCommand
             drawn++;
         }
 
-        // a layer of a volume, or the state as it is
-        (float[] Values, int Channels) Layer(float[] state)
+        // a layer of a volume, or everything as it is
+        (float[] Values, int Channels) Layer(float[] shownState)
         {
             int channels = model.Shown.Length, cells = grid.Width * grid.Height;
-            float[] shownState = model.Show(state);
             if (slice == null) return (shownState, channels);
             int z = (int)Math.Min(slice.Value * run.Scale, grid.Depth - 1);
             return ([.. Enumerable.Range(0, channels).SelectMany(c => shownState.AsSpan((c * grid.Depth + z) * cells, cells).ToArray())], channels);
@@ -246,6 +260,24 @@ public static class RenderCommand
         shares = shares[..Math.Min(shares.Length, count - start)];
         double sum = shares.Sum();
         return [.. shares.Select(s => s / sum)];
+    }
+
+    /// <summary>
+    /// The mean of what states show, see <see cref="SimulationModel.Show"/>. Species are told apart before that: the mean of what
+    /// two of them carry may look like a third one.
+    /// </summary>
+    /// <param name="parts">States, how far they are moved, see <see cref="AddMoved"/>, and their shares.</param>
+    public static float[] Mix(SimulationModel model, IEnumerable<(float[] State, int[] Moved, double Share)> parts)
+    {
+        var all = parts.GetEnumerator();
+        all.MoveNext();
+        var (state, moved, share) = all.Current;
+        float[] shown = model.Show(state);
+        if (share == 1) return shown;
+        var sum = new float[shown.Length];
+        AddMoved(sum, shown, model.Grid, moved, (float)share);
+        while (all.MoveNext()) AddMoved(sum, model.Show(all.Current.State), model.Grid, all.Current.Moved, (float)all.Current.Share);
+        return sum;
     }
 
     /// <summary>Adds the values that lie further by so many pixels, across the edges of the world.</summary>

@@ -2,8 +2,9 @@
 
   python tools/catalog.py draw WORK [name ...]    runs the recipes (all, or those whose path contains a name) and draws them
                                                   into the folder WORK; what is there already is not made again
-  python tools/catalog.py page WORK [MOVING]      writes docs/catalog.html and docs/catalog/; with a folder MOVING also a
-                                                  copy there in which every pattern moves
+  python tools/catalog.py page WORK [MOVING]      writes docs/catalog.html and docs/catalog/, where patterns that are not in
+                                                  WORK stay as they are; with a folder MOVING also a copy there in which
+                                                  every pattern moves, for which WORK has to hold all of them
 
 KA_EXE names the program and KA_FFMPEG ffmpeg. The texts are in tools/catalog.json. Needs Pillow.
 """
@@ -159,14 +160,18 @@ def page(work, moving):
     from PIL import Image
     docs = ROOT / "docs"
     pictures = docs / "catalog"
-    shutil.rmtree(pictures, ignore_errors=True)
-    (pictures / "small").mkdir(parents=True)
+    (pictures / "small").mkdir(parents=True, exist_ok=True)
     known, rows = texts(), []
-    names = [r for r in recipes() if (work / r.replace("/", "--") / "done").exists()]
     unknown = sorted(set(known) - set(recipes()))
     if unknown: raise SystemExit(f"texts without a recipe: {unknown}")
-    for name in names:
+    before = docs / "catalog.html"
+    old = {r["name"]: r for r in json.loads(before.read_text(encoding="utf-8").split("const DATA = ", 1)[1].split(";\n", 1)[0])} if before.exists() else {}
+    for name in recipes():
         folder, key = work / name.replace("/", "--"), name.replace("/", "--")
+        if not (folder / "done").exists():
+            if moving and name in old: raise SystemExit(f"{name} is not in {work}")
+            if name in old: rows.append({**old[name], **{k: v for k, v in known.get(name, {}).items() if k in ("text", "best")}})
+            continue
         summary = json.loads((folder / "summary.json").read_text(encoding="utf-8"))
         volume = len(summary["size"]) == 3
         load = lambda n: Image.open(folder / f"{n}.png").convert("RGB")
@@ -189,6 +194,8 @@ def page(work, moving):
         rows.append(dict(name=name, key=key, dim=len(summary["size"]), does=text.get("does") or does(summary), channels=summary["channels"], text=text.get("text", ""), best=bool(text.get("best")),
                          across=round(across, 1) if across else None, speed=round((c.get("speed") or 0) / across, 2) if across else None,
                          count=c.get("count"), units=round(summary["units"])))
+    for picture in pictures.rglob("*.webp"):
+        if picture.stem not in {r["key"] for r in rows}: picture.unlink()
     template = (ROOT / "tools/catalog.html").read_text(encoding="utf-8")
     data = json.dumps(rows, ensure_ascii=False, separators=(",", ":")).replace("},{", "},\n{").replace("</", "<\\/")
     def write(target, recipes_at, clips):

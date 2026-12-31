@@ -1,4 +1,4 @@
-"""Makes the film: 36 takes, cut to the bars of the music.
+"""Makes the film: 35 takes, cut to the bars of the music.
 
   python tools/film.py preview WORK SHEET.png [take ...]    a few small pictures of every take
   python tools/film.py takes WORK [take ...]                every take in full size (WORK/takes), and other ways to draw it (WORK/alternatives)
@@ -32,6 +32,7 @@ BARS = 64 + sum(a - b for a, b in JUMPS)  # then a last chord fades away
 END = FIRST_BAR + BARS * BAR + MUSIC_END - (FIRST_BAR + 64 * BAR)
 
 RELIEF = "--bars smooth --lines 16 --samples 2"
+FAST = "--bars smooth --lines 16 --samples 4 --shutter 0.5"  # the same for flights, in which near things would jump from picture to picture
 ALONE = "--follow --no-frame --samples 2"
 
 # name: recipe, bars of music, pixels per unit, time in the world at the start, time per picture at 30 pictures a second, options
@@ -47,23 +48,22 @@ TAKES = {
     "dividers-that-stopped": ("meetings/dividers-that-stopped", 2, 4, 40, 0.1, f"{RELIEF} --palette dusk --at 295,207:266,219:252,240:256,262 --turn 0:0:20:45 --tilt 90:86:54:40 --bar-height 0.3:1:9:11 --zoom 3.95:3.4:1.7:0.95"),
     # all instruments: crowds
     "mitosis": ("from-v1/mitosis", 2, 2, 60, 0.5, "fade=0.2 --bars square --bar-size 1 --palette dusk --at 248,284:236,262 --turn 45:80 --tilt 40:30 --bar-height 9 --zoom 3.2:1.4"),
-    "hexagon-cells": ("found/divider-1325", 2, 4, 60, 0.3, f"{RELIEF} --palette aurora --at 128,128:140,128:160,128 --turn 80:85:90 --tilt 30:55:90 --bar-height 9:9:0.5 --zoom 1.6:1.5:1.25"),
-    "ragged-cells": ("found/divider-0113", 2, 4, 40, 0.3, "--palette neon --at 165,153:150,130:163,108 --zoom 2:1.3:1.3"),
+    "hexagon-cells": ("found/divider-1325", 2, 4, 60, 0.3, f"{RELIEF} --palette aurora --at 128,128:131,128:142,128:165,128:210,128 --turn 80:78:76:74:73 --tilt 30:36:36:33:30 --bar-height 9:9:9:10:11 --zoom 1.6:1.5:1.6:1.8:2.1"),
+    "ragged-cells": ("found/divider-0113", 2, 4, 64, 0.3, f"{FAST} --palette neon --at 45,196:355,122 --turn 60 --tilt 30 --bar-height 11 --zoom 2.1"),
     "two-make-many": ("collisions/two-make-many", 2, 2, 40, 0.9, "blend=9 --palette lava --at 223,284:240,270:256,256 --zoom 3.4:2:1.1"),
-    "five-species": ("species/five-in-a-circle", 2, 2, 60, 1.2, "blend=4 --palette neon --zoom 2:1.3"),
-    "centipedes": ("meetings/centipedes", 4, 2, 2, 0.1, "blend=2 --palette lava --at 157,494:205,497:252,500:300,503:360,507:420,508:470,508:500,510:500,510:490,508:485,505:480,500:478,497 --zoom 7:6.5:4:2.6:2.4:2:1.65"),
+    "five-species": ("species/five-in-a-circle", 2, 2, 60, 0.6, "blend=2 --bars square --bar-size 1 --palette neon --at 330,200:372,180 --turn 65 --tilt 30 --bar-height 11 --zoom 3.4"),
+    "centipedes": ("meetings/centipedes", 4, 2, 2, 0.1, f"blend=2 {FAST} --palette lava --bar-height 14:14:16:20:26:30:30:30:30 --eye 155.3,495.0,170:157.7,495.0,156:163.7,494.9,142:174.9,494.6,119:191.0,494.9,95.3:211.9,495.4,73.4:236.1,490.5,52.1:259.0,476.4,37.7:276.9,454.8,26.8:294.8,435.4,19.9:316.2,426.0,16.1:337.7,429.1,13.8:354.2,441.5,13.3:365.2,459.1,13:376.6,476.0,13:392.2,489.1,13:410.4,499.3,13:429.0,508.9,13:446.0,520.7,13:460.8,535.3,13 --turn 0:0:0:1:3:6:11:15:16:14:13:12:10:7:2:-3:-9:-10:-6:-1 --tilt 90:78:45:22:9:5:5:5:5:5"),
     "ladders": ("meetings/ladders", 2, 4, 8, 0.1, f"{RELIEF} --palette abyss --at 165,196:212,240:250,256 --turn 10:50 --tilt 58:40 --bar-height 9 --zoom 2.8:1.9:1"),
     "formation": ("collisions/formation", 2, 2, 200, 0.5, "--bars smooth --lines 32 --samples 2 --palette abyss --turn 50:30 --tilt 40:35 --bar-height 12 --zoom 1.1:1.6 --at 395,240:420,240"),
     "herd": ("tired/herd", 2, 2, 200, 0.6, "--bars round --bar-size 1 --samples 2 --palette botanic --turn 30:60 --tilt 35:14 --bar-height 8 --zoom 2.4:3.4"),
     "snakes": ("from-v1/snakes", 2, 2, 60, 0.5, "--bars round --bar-size 1 --samples 2 --palette aurora --turn 60:75:90 --tilt 14:40:90 --bar-height 9:9:1 --zoom 3.2:2.4:1.8"),
     "holed-worms": ("from-v1/ch3-worms2", 2, 4, 100, 0.6, "--palette dusk --at 256,256:290,275:312,300:317,301 --zoom 1.8:1.6:2.2:4.6"),
     # the quiet middle: at rest, and three dimensions
-    "glider-meets-spinner": ("collisions/glider-meets-spinner", 2, 4, 34, 0.2, "--palette neon --at 153,134:148,130:150,111:149,114:153,124:157,150:158,173 --zoom 3.8:1.8:1.4:1.75:5"),
-    "satellites": ("colours/swirls-plus-0090", 2, 4, 40, 0.1, "--palette abyss --follow --zoom 3.4:2.9:3.2"),
+    "glider-meets-spinner": ("meetings/gliders-and-spinners", 4, 4, 34, 0.2, f"{FAST} --palette neon --bar-height 9:9:9:9:10:12:14:14:14:14 --eye 129.0,128.5,52:129.0,124.8,62.5:128.9,115.5,71.9:127.1,98.8,70.8:118.6,77.5,68.5:98.1,57.4,61.2:65.7,43.3,55.1:28.7,35.6,51.9:-8.8,38.1,48.3:-44.8,45.1,44.1:-78.1,45.2,37.3:-107.3,35.9,27.8:-131.3,23.9,20.8:-147.3,11.0,15.6:-155.7,-3.4,12.9:-157.6,-18.7,11.3:-155.8,-34.0,11:-153.1,-49.2,11:-152.6,-64.7,11:-153.2,-80.3,11 --turn 0:0:0:2:4:6:6:5:2:-1:-2:-2:-3:-7:-13:-16:-17:-16:-16:-18 --tilt 90:72:48:38:36:32:20:9:7:7:7"),
     "flowers": ("meetings/flowers", 2, 4, 60, 0.3, f"{RELIEF} --palette gold --at 238,267:247,262:256,250 --turn 0:20:45 --tilt 88:46:11 --bar-height 5:9:9 --zoom 5.4:2:0.5"),
     "three-balls": ("meetings/three-balls", 2, 2, 5, 0.1, "fade=1 --look solid --palette abyss --no-frame --samples 2 --at 64,64,64:70,68,66:80,75,70:100,82,76:113,84,82 --turn 10:60 --tilt 20 --zoom 2.4:2.2:2.2:3.4:7.2"),
     "molecule": ("tired/restless-molecule", 3, 2, 10, 0.5, f"fade=1 blend=30 between=1 --look solid --palette lava {ALONE} --turn 0:120 --tilt 20:10 --zoom 2.9:3.1"),
-    "folding-ring": ("volume-shapes/folding-ring", 3, 1, 20, 0.5, "fade=1 --look solid --palette abyss --no-frame --samples 2 --turn -10:20:60 --tilt 8:20:25 --zoom 2.2:1.4:1"),
+    "folding-ring": ("volume-shapes/folding-ring", 3, 1, 20, 0.4, "fade=1 --look solid --palette abyss --endless --fog 80 --samples 2 --at 64,60,64:64,61,64:59,66,60:49,70,54 --turn -20:10:40:89 --tilt 10:20:20:-7 --zoom 3:2.4:2.8:8.1"),
     "beehive": ("tired/beehive", 2, 2, 30, 0.1, f"fade=1 --look solid --palette gold {ALONE} --turn 0:70 --tilt 20:35 --zoom 2.4:2.7"),
     # all instruments again
     "stingrays": ("meetings/stingrays", 3, 4, 8, 0.1, f"fade=0.2 {RELIEF} --palette dusk --at 140,195:166,208:182,214:200,214:225,220:245,235:256,250:260,255:262,255 --turn 0:10:30:45 --tilt 62:50:26:11 --bar-height 13 --zoom 2.2:1.5:0.8:0.42"),

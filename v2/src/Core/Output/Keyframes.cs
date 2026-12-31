@@ -7,6 +7,8 @@ namespace KernelAutomata.Core.Output;
 /// </summary>
 public sealed class Keyframes(params double[] values)
 {
+    public int Count => values.Length;
+
     public double First => values[0];
 
     public bool Moves => values.Any(v => v != values[0]);
@@ -21,6 +23,22 @@ public sealed class Keyframes(params double[] values)
         if (values.Length == 2) return values[0] + change * x;
         double start = Slope(i), end = Slope(i + 1);
         return values[i] + x * (start + x * (3 * change - 2 * start - end + x * (start + end - 2 * change)));
+    }
+
+    /// <summary>
+    /// A smooth curve through the same values for something that flies past them: it does not slow down at the first and the
+    /// last one, goes straight on before and after them, and may swing a little further than the values.
+    /// </summary>
+    public double Passing(double share)
+    {
+        if (values.Length == 1) return values[0];
+        double at = share * (values.Length - 1);
+        int i = Math.Clamp((int)Math.Floor(at), 0, values.Length - 2);
+        double x = at - i, change = values[i + 1] - values[i], start = Speed(i), end = Speed(i + 1);
+        return x < 0 ? values[0] + start * x : x > 1 ? values[^1] + end * (x - 1)
+            : values[i] + x * (start + x * (3 * change - 2 * start - end + x * (start + end - 2 * change)));
+
+        double Speed(int k) => (values[Math.Min(k + 1, values.Length - 1)] - values[Math.Max(k - 1, 0)]) / (Math.Min(k + 1, values.Length - 1) - Math.Max(k - 1, 0));
     }
 
     /// <summary>The same with equal factors in equal times, as a zoom needs it. All values must be above 0.</summary>

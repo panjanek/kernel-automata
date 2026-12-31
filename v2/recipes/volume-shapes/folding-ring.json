@@ -1,12 +1,12 @@
 {
  "schema": 1,
  "name": "folding-ring",
- "notes": "One ring of living tube. It grows longer, folds like brain coral and never touches itself. params.m and params.s scale the centres and widths of growth: at 1.2 and 0.7 it hardly changes. Rule: glider-0514 carried into a volume. See docs/studies/7-only-in-3d.md.",
+ "notes": "One ring of living tube. It grows longer, folds into a tangle and never touches itself. It is tipped against the pixel grid; with angle 0 all four quarters fold in the same way. params.m and params.s scale the centres and widths of growth: at 1.2 and 0.7 it hardly changes. Rule: glider-0514 carried into a volume. See docs/studies/7-only-in-3d.md.",
  "world": {
   "size": [
    128,
    128,
-   64
+   128
   ],
   "dt": 0.1
  },
@@ -291,7 +291,13 @@
    {
     "x": 64,
     "y": 64,
-    "z": 32
+    "z": 64,
+    "angle": 30,
+    "axis": [
+     1,
+     0.4,
+     0
+    ]
    }
   ]
  }

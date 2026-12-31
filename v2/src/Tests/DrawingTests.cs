@@ -76,6 +76,40 @@ public class DrawingTests
     }
 
     [Test]
+    public void AFlightGoesOnPastItsFirstAndLastPlace()
+    {
+        Assert.That(new Keyframes(7).Passing(0.3), Is.EqualTo(7));
+        var path = new Keyframes(0, 10, 20, 50);
+        Assert.That(new[] { path.Passing(0), path.Passing(1 / 3.0), path.Passing(2 / 3.0), path.Passing(1) }, Is.EqualTo(new double[] { 0, 10, 20, 50 }).Within(1e-9));
+        Assert.That(new[] { path.Passing(-0.1), path.Passing(0.1), path.Passing(1.1) }, Is.EqualTo(new double[] { -3, 3, 59 }).Within(1e-9), "no rest at the ends");
+        double[] values = [.. Enumerable.Range(-50, 1101).Select(i => path.Passing(i / 1000.0))], steps = [.. values.Zip(values.Skip(1), (a, b) => b - a)];
+        Assert.That(steps, Has.All.InRange(0.02, 0.12));
+        Assert.That(steps.Zip(steps.Skip(1), (a, b) => Math.Abs(b - a)).Max(), Is.LessThan(0.002), "no kinks");
+    }
+
+    [Test]
+    public void ACameraThatFliesLooksWhereItFlies()
+    {
+        // first to the right, then down in the flat picture, where the camera also sinks
+        var path = FlightPath.Read(Eye("0,0,50:10,0,50:20,0,50:20,10,5:20,20,5"), volume: false)!;
+        Assert.That(path.At(0.25), Is.EqualTo(new Place(10, 0, 50)));
+        Assert.That(path.At(1).Z, Is.EqualTo(5));
+        Assert.That(path.Direction(0), Is.EqualTo((90.0, 0.0)).Within(1e-6));
+        Assert.That(path.Direction(0.5).Turn, Is.EqualTo(135).Within(1e-6));
+        Assert.That(path.Direction(1), Is.EqualTo((180.0, 0.0)).Within(1e-6));
+
+        // in a volume z leads away from the viewer and y down
+        path = FlightPath.Read(Eye("0,0,0:0,10,10:0,20,20"), volume: true)!;
+        Assert.That(path.Direction(0.5), Is.EqualTo((0.0, 45.0)).Within(1e-6));
+
+        Assert.That(FlightPath.Read(new Arguments(["run"]), volume: false), Is.Null);
+        Assert.That(() => FlightPath.Read(Eye("1,2"), volume: false), Throws.TypeOf<UsageException>().With.Message.Contains("X,Y,HEIGHT"));
+        Assert.That(() => FlightPath.Read(Eye("1,2,3", "--zoom", "2"), volume: false), Throws.TypeOf<UsageException>().With.Message.Contains("--zoom"));
+
+        static Arguments Eye(string places, params string[] more) => new(["run", "--eye", places, .. more]);
+    }
+
+    [Test]
     public void FollowsACreatureAcrossTheEdges()
     {
         string folder = Directory.CreateTempSubdirectory("ka-follow").FullName;

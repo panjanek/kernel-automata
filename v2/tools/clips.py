@@ -35,7 +35,7 @@ SHOTS = {
     "bells-multiply": ("tired/bells", 2, 1440, 4, 0, "--look solid --endless --palette dusk --turn 30:80 --tilt 20 --zoom 2:1.2:0.9"),
     "trefoil": ("volume-shapes/trefoil", 1, 720, 2, 0, "--look solid --palette gold --no-frame --turn 0:360 --tilt 10:35:10 --zoom 2:2.8:2 --samples 3"),
     "knot-grows": ("volume-shapes/growing-trefoil", 1, 1320, 4, 0, "--look solid --palette dusk --no-frame --turn 0:200 --tilt 20:30 --zoom 2.3:1.9 --samples 3"),
-    "ring-folds": ("volume-shapes/folding-ring", 1, 1440, 4, 0, "--look solid --palette abyss --no-frame --turn -10:20:70 --tilt 5:20:25 --zoom 2.2:1.4:1.3 --samples 3"),
+    "ring-folds": ("volume-shapes/folding-ring", 1, 1440, 4, 0, "--look solid --palette abyss --endless --fog 80 --turn -10:20:70 --tilt 5:20:25 --zoom 2.2:1.8:1.8 --samples 3"),
     "borromean-rings": ("volume-shapes/borromean-rings", 1, 720, 2, 0, "--look solid --palette lava --no-frame --turn 0:360 --tilt 15:40:15 --zoom 2:2.4:2 --samples 3"),
     "balls-condense": ("tired/balls", 2, 2160, 6, 0, "--look soft --palette lava --turn 20:110 --zoom 1.2:1.35"),
     "one-becomes-many": ("volume-found/divider-0535", 2, 600, 2, 0, "--look solid --palette aurora --no-frame --turn 30:120 --zoom 2.6:1.3:1.2"),

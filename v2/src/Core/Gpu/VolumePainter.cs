@@ -57,9 +57,10 @@ public sealed class VolumePainter : IDisposable
     public Image Draw(Palette palette, Camera camera, VolumeLook look, int width, int height, Box? part = null)
     {
         if (textures.Length == 0) throw new InvalidOperationException("no state is loaded");
+        if (camera.Eye != null && !look.Endless) throw new ArgumentException("a camera inside of a volume needs endless copies");
         var (grid, channels) = loaded;
         var box = part ?? new Box(0, 0, 0, grid.Width, grid.Height, grid.Depth);
-        if (camera.At is Place at) box = box with { Left = at.X - box.Width / 2, Top = at.Y - box.Height / 2, Front = at.Z - box.Depth / 2 };
+        if ((camera.Eye ?? camera.At) is Place at) box = box with { Left = at.X - box.Width / 2, Top = at.Y - box.Height / 2, Front = at.Z - box.Depth / 2 };
         if (!painters.TryGetValue((channels, look.Material), out var painter))
             painters[(channels, look.Material)] = painter = new ComputeShader($"volume, {look.Material}", VolumeShaders.Paint(channels, look.Material));
         if (!shadowers.TryGetValue(channels, out var shadower))
@@ -94,6 +95,7 @@ public sealed class VolumePainter : IDisposable
         double radius = Math.Sqrt(box.Width * box.Width + box.Height * box.Height + box.Depth * box.Depth) / 2;
         // a box is seen from far away through a long lens; among endless copies the camera comes closer instead
         double lens = Math.Tan((look.Endless ? 25 : 14) * Math.PI / 180), distance = radius * 1.05 * Math.Sqrt(1 + 1 / (lens * lens));
+        if (camera.Eye != null) distance = 1e-3; // it stands in the middle of the scene and of the fog
         painter.Set("distance", look.Endless ? distance / camera.Zoom : distance);
         painter.Set("lens", look.Endless ? lens : lens / camera.Zoom);
         painter.Set("fog", look.Endless ? look.Fog : 0);

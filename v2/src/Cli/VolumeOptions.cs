@@ -30,11 +30,11 @@ internal sealed record VolumeOptions(Keyframes Turn, Keyframes Tilt, VolumeLook 
     public static readonly VolumeOptions Default = new(new(30), new(25), new VolumeLook());
 
     /// <param name="scale">Pixels of the state per world unit, if it is known already.</param>
-    public static VolumeOptions Read(Arguments args, double scale = 1, double tilt = 25)
+    public static VolumeOptions Read(Arguments args, double scale = 1, double tilt = 25, double turn = 30)
     {
         var material = Name(args, "look", Material.Soft);
         int samples = Samples(args) ?? (material is Material.Solid or Material.Beads or Material.Layers ? 2 : 1);
-        return new(Frames(args, "turn") ?? Default.Turn, Frames(args, "tilt") ?? new(tilt),
+        return new(Frames(args, "turn") ?? new(turn), Frames(args, "tilt") ?? new(tilt),
             new VolumeLook(args.Number("density") ?? 1, !args.Flag(NoFrame), material, args.Flag(Endless), (args.Number("grain") ?? 1) * scale, samples,
                 (args.Number("fog") ?? 0) * scale, args.Number("blur") ?? 0, args.Number("wires") ?? 0));
     }

@@ -17,6 +17,7 @@ internal static class BarShaders
         layout(binding = 3) uniform sampler2D inks;
         layout(binding = 4) uniform sampler2D relief;
         uniform vec3 eye, ahead, right, over, background;
+        uniform vec3 eyeMoves, aheadMoves, rightMoves, overMoves; // while the shutter is open
         uniform vec2 world, middle;
         uniform float lens, high, haze, light, levels, fog, lines, ruled, focus, aperture;
         const int CHANNELS = {{channels}};
@@ -202,9 +203,22 @@ internal static class BarShaders
             return light > 0.5 ? own * (0.62 + 0.80 * bright) + 0.10 * shine - line * LINE : bounded(own * (0.28 + 0.85 * bright) + 0.22 * shine * own + line * LINE);
         }
 
+        // the polished floor at a place, seen along a ray that is t long
+        vec3 plane(vec3 p, vec3 ray, float t, float blur) {
+            Hit other;
+            float lit = follow(p + vec3(0, 0, 0.01), LAMP, 12.0 * high, blur, other) ? 0.0 : 1.0;
+            vec3 tile = light > 0.5 ? background * (0.80 + 0.12 * lit + 0.08 * open(p)) : background + vec3(0.020, 0.024, 0.033) * (0.4 + 0.6 * lit) * open(p);
+            tile += (light > 0.5 ? -1.0 : 1.0) * grid(p.xy, ray, t, blur) * LINE;
+            vec3 up = vec3(ray.xy, -ray.z);
+            float mirror = 0.05 + 0.40 * pow(1.0 - up.z, 5.0);
+            vec3 image = follow(p, up, 6.0 * haze, blur, other) ? color(other, p, up, blur) : sky(up);
+            return mix(tile, image, mirror);
+        }
+
         vec3 look(vec2 at) {
             vec2 place = (at - 0.5 * size) / (0.5 * size.y);
-            vec3 way = ahead + lens * (place.x * right - place.y * over), shift = aperture * (opening.x * right + opening.y * over), from = eye + shift;
+            vec3 r = right + moment * rightMoves, o = over + moment * overMoves;
+            vec3 way = ahead + moment * aheadMoves + lens * (place.x * r - place.y * o), shift = aperture * (opening.x * r + opening.y * o), from = eye + moment * eyeMoves + shift;
             vec3 ray = normalize(way - shift / focus); // all rays of a pixel meet at the distance that is in focus
             float blur = 2.0 * lens / size.y; // width of a pixel at distance 1
             const float NOWHERE = 1e5;
@@ -215,17 +229,11 @@ internal static class BarShaders
             if (follow(from, ray, far, blur, hit)) {
                 t = hit.t;
                 seen = color(hit, from, ray, blur);
+                // a very thin layer lets the floor through, or its edge would show around every faint trail
+                float thick = SURFACE ? smoothstep(0.004, 0.02, hit.top / high) : 1.0;
+                if (thick < 1.0) seen = mix(plane(vec3((from + ray * t).xy, hit.top + 0.01), ray, t, blur), seen, thick);
             } else if (ray.z < 0.0 && far < 4.0 * haze) {
-                vec3 p = from + ray * far;
-                Hit other;
-                float lit = follow(p + vec3(0, 0, 0.01), LAMP, 12.0 * high, blur, other) ? 0.0 : 1.0;
-                vec3 tile = light > 0.5 ? background * (0.80 + 0.12 * lit + 0.08 * open(p)) : background + vec3(0.020, 0.024, 0.033) * (0.4 + 0.6 * lit) * open(p);
-                tile += (light > 0.5 ? -1.0 : 1.0) * grid(p.xy, ray, far, blur) * LINE;
-                // a polished floor
-                vec3 up = vec3(ray.xy, -ray.z);
-                float mirror = 0.05 + 0.40 * pow(1.0 - up.z, 5.0);
-                vec3 image = follow(p, up, 6.0 * haze, blur, other) ? color(other, p, up, blur) : sky(up);
-                seen = mix(tile, image, mirror);
+                seen = plane(from + ray * far, ray, far, blur);
             } else return sky(ray);
             float clear = exp(-pow(t / haze, 2.0) * 1.2);
             if (fog > 0.0) clear *= 1.0 - smoothstep(0.35 * fog, fog, length((from + ray * t).xy - middle));

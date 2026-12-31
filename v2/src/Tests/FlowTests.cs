@@ -1,3 +1,4 @@
+using KernelAutomata.Cli;
 using KernelAutomata.Core.Analysis;
 using KernelAutomata.Core.Model;
 using KernelAutomata.Core.Recipes;
@@ -90,6 +91,19 @@ public class FlowTests
         Assert.That(metrics.ChannelMass[0], Is.EqualTo(state[..cells].Where((_, i) => i % model.Width < 60).Average() * 60 / model.Width).Within(1e-6));
         Assert.That(metrics.Blobs, Is.EqualTo(2));
         Assert.That(Model("flow.attraction={\"body\": \"u\", \"food\": \"-u\"}").Shown.Select(s => s.Name), Is.EqualTo(new[] { "body_red", "body_blue", "food_red", "food_blue" }));
+    }
+
+    /// <summary>The mean of what red and blue carry is what green carries.</summary>
+    [Test]
+    public void AMeanOfStatesShowsNoSpeciesThatWasNeverThere()
+    {
+        var model = Model("species={\"red\":{\"tag\":1},\"green\":{\"tag\":0},\"blue\":{\"tag\":-1}}");
+        int cells = model.Width * model.Height, place = 32 * model.Width + 30;
+        float[] first = model.BuildInitialState(), second = [.. first];
+        for (int i = 0; i < cells; i++) second[2 * cells + i] *= -1;
+        var shown = RenderCommand.Mix(model, [(first, [0, 0], 0.5), (second, [0, 0], 0.5)]);
+        Assert.That(new[] { shown[place], shown[cells + place], shown[2 * cells + place] }, Is.EqualTo(new[] { 0.4f, 0, 0.4f }));
+        Assert.That(RenderCommand.Mix(model, [(first, [0, 0], 1)]), Is.EqualTo(model.Show(first)));
     }
 
     [Test]

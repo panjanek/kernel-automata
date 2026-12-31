@@ -23,6 +23,8 @@ internal sealed class Canvas(GpuContext gpu) : IDisposable
         uniform float samples;
         // where in the round opening of the lens this ray starts, in shares of its radius
         vec2 opening;
+        // when it starts while the shutter is open, from -0.5 to 0.5
+        float moment;
         """;
 
     public const string Main = """
@@ -31,6 +33,7 @@ internal sealed class Canvas(GpuContext gpu) : IDisposable
             ivec2 pixel = ivec2(tile) + ivec2(gl_GlobalInvocationID.xy);
             if (pixel.x >= int(size.x) || pixel.y >= int(size.y)) return;
             int n = int(samples), count = n * n, stride = n % 7 == 0 ? 9 : n == 3 ? 2 : 7, used = 0; // the stride spreads the first rays over the pixel
+            int later = n == 3 ? 4 : n == 6 ? 11 : max(count / 3, 1); // the first four rays start when the shutter opens, closes and in between
             vec3 sum = vec3(0.0), low = vec3(1.0), high = vec3(0.0);
             for (; used < count; used++) {
                 // where the first four rays agree, more would not change anything
@@ -39,6 +42,7 @@ internal sealed class Canvas(GpuContext gpu) : IDisposable
                 // rows and columns are a little shifted against each other, so that edges get more steps
                 vec2 grid = vec2(i % n, i / n), shift = (grid + (grid.yx + 0.5) / float(n)) / float(n);
                 opening = sqrt(float(i) / float(count)) * vec2(cos(2.39996 * float(i)), sin(2.39996 * float(i)));
+                moment = (float(used * later % count) + 0.5) / float(count) - 0.5;
                 vec3 seen = clamp(look(vec2(pixel) + shift), 0.0, 1.0);
                 sum += seen;
                 low = min(low, seen);

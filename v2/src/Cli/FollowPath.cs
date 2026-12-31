@@ -71,11 +71,11 @@ public sealed class FollowPath
 
     /// <summary>Reads X,Y or X,Y,Z, or several joined by colons.</summary>
     /// <returns>One path per axis, or null without the option.</returns>
-    public static Keyframes[]? ReadPlaces(Arguments args, int axes)
+    public static Keyframes[]? ReadPlaces(Arguments args, int axes, string option = "at", string? form = null)
     {
-        if (args.Text("at") is not string text) return null;
+        if (args.Text(option) is not string text) return null;
         double[][] places = [.. text.Split(':').Select(p => p.Split(',').Select(VolumeOptions.Number).ToArray())];
         return places.All(p => p.Length == axes && !p.Any(double.IsNaN)) ? [.. Enumerable.Range(0, axes).Select(a => new Keyframes([.. places.Select(p => p[a])]))]
-            : throw new UsageException($"--at must be {(axes == 2 ? "X,Y" : "X,Y,Z")}, or several joined by colons, got '{text}'");
+            : throw new UsageException($"--{option} must be {form ?? (axes == 2 ? "X,Y" : "X,Y,Z")}, or several joined by colons, got '{text}'");
     }
 }

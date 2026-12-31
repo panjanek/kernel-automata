@@ -325,6 +325,15 @@ public class GpuTests
         var where = Differences(endless, empty, size);
         Assert.That(where.Select(p => (p.X < size / 2, p.Y < size / 2)).Distinct().Count(), Is.EqualTo(4));
 
+        // The camera itself can stand among them, here 24 units before the middle of the ball, which has a radius of 8. Its lens
+        // sees 25 degrees to every side. Plates are seen from above and from below, which moves their middle; they and the specks have gaps.
+        var inside = new Camera(0, 0, Eye: new Place(44, 24, 8));
+        (x, y, pixels) = Changed(painter, palette, inside, look with { Endless = true, Fog = 40 }, size);
+        double radius = Math.Tan(Math.Asin(8 / 24.0)) / Math.Tan(25 * Math.PI / 180) * size / 2;
+        Assert.That((x, y), Is.EqualTo((63.5, 63.5)).Within(material == Material.Layers ? 8 : 3));
+        Assert.That(pixels, Is.InRange(0.4 * Math.PI * radius * radius, 1.3 * Math.PI * radius * radius));
+        Assert.That(() => painter.Draw(palette, inside, look, size, size), Throws.ArgumentException);
+
         // fog hides all of them except the one the camera looks at
         var toBall = new Camera(20, 20, 1, new Place(44, 24, 32));
         (x, y, pixels) = Changed(painter, palette, toBall, look with { Endless = true, Fog = 24 }, size);
@@ -386,6 +395,71 @@ public class GpuTests
             painter.Load(state, 1, 64, 64, Palette.Default, shape);
             return Differences(painter.Draw(camera, look, 64, width, height), empty, width);
         }
+    }
+
+    [Test]
+    public void ACameraAtAPlaceSeesWhatOneSeesThatOrbits([Values] BarShape shape)
+    {
+        const int width = 160, height = 90;
+        using var painter = new BarPainter(gpu);
+        var state = new float[64 * 64];
+        for (int i = 0; i < state.Length; i++) if (Math.Pow(i % 64 - 40, 2) + Math.Pow(i / 64 - 30, 2) < 40) state[i] = 1;
+        painter.Load(state, 1, 64, 64, Palette.Default, shape);
+        var look = new BarLook(shape, 6, 2, 8, 60);
+        var (turn, tilt, away) = (50 * Math.PI / 180, 35 * Math.PI / 180, 32 / Math.Tan(20 * Math.PI / 180) * height / width / 2);
+        var orbit = painter.Draw(new Camera(50, 35, 2, new Place(36, 33)), look, 64, width, height);
+        var eye = new Place(36 - Math.Sin(turn) * Math.Cos(tilt) * away, 33 + Math.Cos(turn) * Math.Cos(tilt) * away, Math.Sin(tilt) * away);
+        var flight = painter.Draw(new Camera(50, 35, Eye: eye), look, 64, width, height);
+        Assert.That(orbit.Rgb.Zip(flight.Rgb, (a, b) => Math.Abs(a - b)).Average(), Is.LessThan(0.1));
+
+        // and it may look up
+        var sky = painter.Draw(new Camera(50, -60, Eye: new Place(10, 10, 12)), look, 64, width, height);
+        Assert.That(sky.Rgb.Max(), Is.LessThan(40), "nothing stands in the sky");
+    }
+
+    /// <summary>Faint trails reach far; where they end, no edge may be seen on the plane.</summary>
+    [Test]
+    public void AVeryThinLayerLooksLikeThePlane([Values("neon", "lava", "paper")] string colors, [Values(20, 60, 90)] double tilt)
+    {
+        const int width = 160, height = 90;
+        using var painter = new BarPainter(gpu);
+        Assert.That(Palette.TryGet(colors, out var palette));
+        Image Draw(float value)
+        {
+            var state = new float[2 * 64 * 64];
+            Array.Fill(state, value, 64 * 64, 64 * 64);
+            painter.Load(state, 2, 64, 64, palette, BarShape.Smooth);
+            return painter.Draw(new Camera(20, tilt), new BarLook(BarShape.Smooth, 14, 2, 16), 64, width, height);
+        }
+        double Difference(float value) => Draw(value).Rgb.Zip(Draw(0).Rgb, (a, b) => Math.Abs(a - b)).Average();
+        Assert.That(Difference(0.0045f), Is.LessThan(1));
+        Assert.That(Difference(0.5f), Is.GreaterThan(10));
+    }
+
+    /// <summary>A disc that a camera passes becomes wider by the way that the camera makes while the shutter is open.</summary>
+    [Test]
+    public void AnOpenShutterBlursWhatACameraPasses()
+    {
+        const int width = 160, height = 90;
+        using var painter = new BarPainter(gpu);
+        var look = new BarLook(BarShape.Round, 0.5, 5);
+        var state = new float[64 * 64];
+        var above = new Camera(0, 90, At: new Place(32, 32));
+        painter.Load(state, 1, 64, 64, Palette.Default, BarShape.Round);
+        var empty = painter.Draw(above, look, 64, width, height);
+        for (int i = 0; i < state.Length; i++) if (Math.Pow(i % 64 - 31.5, 2) + Math.Pow(i / 64 - 31.5, 2) < 16) state[i] = 1;
+        painter.Load(state, 1, 64, 64, Palette.Default, BarShape.Round);
+        // the mean square of the distance from the middle, weighed by brightness
+        double Spread(double way)
+        {
+            var picture = painter.Draw(above, look, 64, width, height, (above with { At = new Place(32 - way / 2, 32) }, above with { At = new Place(32 + way / 2, 32) }));
+            var light = Enumerable.Range(0, width * height).Select(i => (X: i % width, Light: (double)(picture.Rgb[3 * i + 1] - empty.Rgb[3 * i + 1]))).Where(p => p.Light > 0).ToArray();
+            double all = light.Sum(p => p.Light), middle = light.Sum(p => p.X * p.Light) / all;
+            return light.Sum(p => Math.Pow(p.X - middle, 2) * p.Light) / all;
+        }
+        double way = 8, pixels = way * width / 64;
+        Assert.That(painter.Draw(above, look, 64, width, height, (above, above)).Rgb, Is.EqualTo(painter.Draw(above, look, 64, width, height).Rgb));
+        Assert.That(Spread(way) - Spread(0), Is.EqualTo(pixels * pixels / 12).Within(15).Percent, "an even blur over the whole way");
     }
 
     [Test]

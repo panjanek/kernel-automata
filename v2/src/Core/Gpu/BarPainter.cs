@@ -88,7 +88,8 @@ public sealed class BarPainter(GpuContext gpu) : IDisposable
     }
 
     /// <param name="wide">Width of the part of the world that fills the picture from above at zoom 1.</param>
-    public Image Draw(Camera camera, BarLook look, double wide, int width, int height)
+    /// <param name="shutter">Where the camera is when its shutter opens and closes; its motion in between blurs the picture. Needs several samples.</param>
+    public Image Draw(Camera camera, BarLook look, double wide, int width, int height, (Camera Opens, Camera Closes)? shutter = null)
     {
         if (inks is not { } ink) throw new InvalidOperationException("no state is loaded");
         if (look.Shape != shape) throw new InvalidOperationException($"the state was loaded for {shape} bars");
@@ -100,14 +101,11 @@ public sealed class BarPainter(GpuContext gpu) : IDisposable
         GL.BindTextureUnit(3, ink.Texture);
         GL.BindTextureUnit(4, relief);
 
-        var at = camera.At ?? new Place(worldWidth / 2.0, worldHeight / 2.0);
-        var (sinTurn, cosTurn) = Math.SinCos(camera.Turn * Math.PI / 180);
-        var (sinTilt, cosTilt) = Math.SinCos(Math.Clamp(camera.Tilt, 2, 90) * Math.PI / 180);
-        double distance = wide / 2 / Lens * height / width / camera.Zoom;
-        painter.Set("eye", at.X - sinTurn * cosTilt * distance, at.Y + cosTurn * cosTilt * distance, sinTilt * distance);
-        painter.Set("ahead", sinTurn * cosTilt, -cosTurn * cosTilt, -sinTilt);
-        painter.Set("right", cosTurn, sinTurn, 0);
-        painter.Set("over", sinTurn * sinTilt, -cosTurn * sinTilt, cosTilt);
+        var (views, at, distance) = Stand(camera);
+        string[] names = ["eye", "ahead", "right", "over"];
+        for (int i = 0; i < names.Length; i++) painter.Set(names[i], views[i].X, views[i].Y, views[i].Z);
+        var (opens, closes) = shutter is { } s ? (Stand(s.Opens).Views, Stand(s.Closes).Views) : (views, views);
+        for (int i = 0; i < names.Length; i++) painter.Set(names[i] + "Moves", closes[i].X - opens[i].X, closes[i].Y - opens[i].Y, closes[i].Z - opens[i].Z);
         painter.Set("lens", Lens);
         painter.Set("world", worldWidth, worldHeight);
         painter.Set("levels", int.Log2(Math.Min(worldWidth, worldHeight)));
@@ -118,10 +116,27 @@ public sealed class BarPainter(GpuContext gpu) : IDisposable
         painter.Set("middle", at.X, at.Y);
         painter.Set("fog", look.Fog);
         painter.Set("lines", look.Lines);
-        painter.Set("ruled", Math.Clamp(cosTilt * 3, 0, 1));
+        painter.Set("ruled", Math.Clamp(3 * views[3].Z, 0, 1));
         painter.Set("focus", distance);
         painter.Set("aperture", look.Blur / 100 * Lens * distance);
         return canvas.Draw(painter, width, height, look.Samples);
+
+        // the place of a camera and its directions ahead, right and up; the place on the plane it looks at, and how far away that is
+        (Place[] Views, Place At, double Distance) Stand(Camera camera)
+        {
+            var at = camera.At ?? new Place(worldWidth / 2.0, worldHeight / 2.0);
+            var (sinTurn, cosTurn) = Math.SinCos(camera.Turn * Math.PI / 180);
+            var (sinTilt, cosTilt) = Math.SinCos(Math.Clamp(camera.Tilt, camera.Eye == null ? 2 : -90, 90) * Math.PI / 180);
+            double distance = wide / 2 / Lens * height / width / camera.Zoom;
+            var ahead = new Place(sinTurn * cosTilt, -cosTurn * cosTilt, -sinTilt);
+            if (camera.Eye is { } eye)
+            {
+                distance = Math.Min(eye.Z / Math.Max(sinTilt, 1e-3), Math.Max(worldWidth, worldHeight) / 2.0); // not too far away
+                at = new(eye.X + ahead.X * distance, eye.Y + ahead.Y * distance);
+            }
+            else eye = new(at.X - ahead.X * distance, at.Y - ahead.Y * distance, sinTilt * distance);
+            return ([eye, ahead, new(cosTurn, sinTurn), new(sinTurn * sinTilt, -cosTurn * sinTilt, cosTilt)], at, distance);
+        }
     }
 
     public void Dispose()

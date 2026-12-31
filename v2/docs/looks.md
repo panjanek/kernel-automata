@@ -72,7 +72,7 @@ If only one small creature is in the box, its copies stand in rows, and that loo
 
 ## The film
 
-`tools/film.py` holds a title, 36 takes, one for each picked pattern, and an end card, and cuts them to the bars of the music: most last two bars
+`tools/film.py` holds a title, 35 takes, one for each picked pattern, and an end card, and cuts them to the bars of the music: most last two bars
 (5.4 seconds), meetings that need time three or four, fast ones one. `python tools/film.py screenplay` prints which pattern is seen when. What making it taught:
 
 - **Look at stills from the real run.** A finer run takes another course after some time: a camera that was aimed at a creature in a coarse
@@ -99,6 +99,34 @@ If only one small creature is in the box, its copies stand in rows, and that loo
   mixes the two nearest states instead.
 - **Show the box when it is cut.** Without a frame `tubes` look broken off. `--wires 0.5` draws the edges of the simulated cube.
 - **A body that crosses the edge of the box needs `--endless`**, or it is cut flat. Some fog hides its copies.
+- **A ring needs to be tipped.** `folding-ring` used to grow into a neat cross, because it lay flat in the pixel grid
+  ([why](studies/7-only-in-3d.md#1-tubes-rings-and-knots)). Turned by 30 degrees out of its plane it folds irregularly.
+- **A mean of two species is not a third one.** `--blend` and `--between` used to average the states before they were coloured. In
+  `five-in-a-circle` the mean of green and blue counted as red, so 8.5 % of the matter was shown as a species that had not been
+  there. Now every state is coloured first.
+
+### Flying between creatures
+
+With `--at` the camera circles around a place on the ground. With `--eye` it is the camera that has a path, so it can fly low between
+bodies and look at them from the side.
+
+- **Plan the way with the run at hand.** Creatures move while the camera flies, and what was a gap may be a wall two seconds later.
+  `tools/flight.py` knows where matter is at every moment, keeps its distance and avoids views with nothing in them. `centipedes`
+  and `glider-meets-spinner` fly this way.
+- **Low flights need tall bodies.** Seen from the side creatures are pancakes with the usual `--bar-height 9`. `centipedes`
+  grow to 30 while the camera comes down, so nobody sees it happen. For the glider and the spinner 14 is the limit: higher walls hide the red
+  core.
+- **Look to where the light goes.** The lamp shines to the lower right of the flat picture. Whoever flies that way sees lit walls;
+  the other way everything is dark.
+- **No turning while one looks straight down.** Then a change of heading spins the whole picture.
+- **Fast flights need an open shutter.** What passes 15 units away jumps by a twentieth of the picture's width from one image to the next. `--shutter 0.5` smears
+  them as a film camera does, and leaves the distance sharp.
+- **A straight flight is calmer than a curve.** For crowds that fill the ground, `ragged-cells` and `five-species`, two values of `--at` with the same
+  `--turn`, `--tilt` and `--zoom` do better than any path.
+- **Very thin layers are transparent.** Trails fade but never quite end, and their last trace used to be darker than the bare plane, so a faint disc surrounded
+  every centipede. Now layers below 2 % of the full height let the plane through.
+- **What did not work**: inside a flower there is no room for a camera, and the inside of a tube looks like a swollen, grooved pipe. Chasing a
+  beetle from behind and flying through a tangle of tubes do work.
 
 Title and end card are drawn over the first and the last take while the film is cut. `KA_FONTS` holds two font files, separated by a semicolon.
 `python tools/film.py title WORK OUT.png` and `credits WORK OUT.png` show them.

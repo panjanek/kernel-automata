@@ -29,7 +29,8 @@ they differ in a single number, a tag. The three tags lie on a circle, 120° apa
 
 - *Chase:* matter is drawn to the species it beats and driven away from the one that beats it. It senses them up to about 20
   units away.
-- *Win:* where two species meet in a pixel, one takes all the matter there, by chance. The stronger one has better odds.
+- *Win:* where two species meet in a pixel, one takes all the matter there, by chance. The stronger one has better odds. That is why
+  borders look like confetti and not like a blend of two colours: every pixel belongs to exactly one species.
 
 Green beats red, red beats blue, blue beats green.
 

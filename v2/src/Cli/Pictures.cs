@@ -55,7 +55,10 @@ internal sealed class Pictures(GpuContext? gpu, Palette palette, VolumeOptions v
         return Again(volume.CameraAt(0), width, height, part);
     }
 
-    public void Load(SimulationModel model, float[] state) => (painter ??= new VolumePainter(Gpu)).Load(model.Show(state), model.Shown.Length, model.Grid);
+    public void Load(SimulationModel model, float[] state) => LoadShown(model, model.Show(state));
+
+    /// <param name="shown">See <see cref="SimulationModel.Show"/>.</param>
+    public void LoadShown(SimulationModel model, float[] shown) => (painter ??= new VolumePainter(Gpu)).Load(shown, model.Shown.Length, model.Grid);
 
     /// <summary>The state loaded last, seen by another camera.</summary>
     public Image Again(Camera camera, int width, int height, Box? part) => painter!.Draw(palette, camera, volume.Look, width, height, part);
@@ -68,7 +71,7 @@ internal sealed class Pictures(GpuContext? gpu, Palette palette, VolumeOptions v
     }
 
     /// <summary>The world loaded last by <see cref="LoadBars"/>. All lengths are in bars.</summary>
-    public Image Bars(Camera camera, BarLook look, double wide, int width, int height) => bars!.Draw(camera, look, wide, width, height);
+    public Image Bars(Camera camera, BarLook look, double wide, int width, int height, (Camera, Camera)? shutter) => bars!.Draw(camera, look, wide, width, height, shutter);
 
     private GpuContext Gpu => gpu ?? throw new InvalidOperationException("this picture needs the GPU");
 

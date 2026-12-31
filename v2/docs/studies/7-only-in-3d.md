@@ -28,6 +28,21 @@ scale its growth formulas: `m` the centres, `s` the widths. A ring of tube, 26 u
 In the lower half, to the right, a ring stays a ring. To the left and further down it grows longer, has to fold, and ends
 up like brain coral. It never touches itself, because tubes keep each other at a distance.
 
+**Why some of them fold so regularly.** A ring that lies flat in the pixel grid grows into a neat cross in which all four quarters look alike.
+To measure that, the world was compared with itself, mirrored and turned by a quarter: 1 means that it is the same, 0 that it has nothing in common.
+
+| Start of the [folding ring](../../recipes/volume-shapes/folding-ring.json) (`m` 1, `s` 0.85) | Step 500 | 1000 | 1500 |
+|---|---|---|---|
+| Flat, undisturbed | 1.00 | 1.00 | |
+| Flat, noise 0.2 | 0.84 | 0.55 | 0.29 |
+| Tipped by 30° | about 0.1 | | |
+
+Nothing in the rule can break a symmetry of the start, and the grid has the same one. Noise does break it, but slowly: it differs from pixel to pixel,
+and the wide rings of the kernels average it away. Another seed, five times the noise and a world of another shape gave the same cross.
+Turned within its plane by 20°, the ring still became a square along the grid first. So the regular shape is neither the only way to
+fill a space nor caused by the walls of the world. It comes from a round start that lies along the grid. Tipped out of its plane the ring folds irregularly
+from the beginning and fills all three directions; the recipe now starts like that.
+
 Knots and links were drawn at `m` 1.2, `s` 0.7 and followed for 3000 steps. The middle line of the tube is found by
 walking through the body. A knot is told by its *determinant* (1 for a plain ring, 3 for a trefoil, 5 for a figure-eight
 and also for the five-crossing knot), a link by how often two rings go through each other.

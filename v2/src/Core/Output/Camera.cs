@@ -11,7 +11,11 @@ public readonly record struct Place(double X, double Y, double Z = 0);
 /// <param name="Tilt">Degrees the camera is above the middle of the scene, up to 90.</param>
 /// <param name="Zoom">1: the whole box fits into the picture from every direction.</param>
 /// <param name="At">What it looks at; by default the middle of the world. A volume in a box shows the box around it.</param>
-public sealed record Camera(double Turn = 30, double Tilt = 25, double Zoom = 1, Place? At = null);
+/// <param name="Eye">
+/// Where the camera itself is, for a flight between creatures; then At and Zoom do not matter, and it may look upwards. Over a
+/// flat world z is its height above the plane. In a volume it needs endless copies.
+/// </param>
+public sealed record Camera(double Turn = 30, double Tilt = 25, double Zoom = 1, Place? At = null, Place? Eye = null);
 
 /// <summary>What matter in a volume is made of.</summary>
 public enum Material

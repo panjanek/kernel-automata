@@ -304,6 +304,7 @@ are joined by an even change, more by a smooth curve that stands still between e
 | `--zoom 1:1:3` | Enlarges the middle: here the camera waits for the first half, then comes closer |
 | `--at X,Y` or `X,Y,Z` | What the camera looks at, in world units; several places joined by colons make a path |
 | `--follow` | Looks at the creature that was seen longest |
+| `--eye X,Y,H` or `X,Y,Z` | The camera itself flies through these places, instead of circling around `--at`, and looks where it flies. In a landscape H is its height above the plane; in a volume it needs `--endless`. `--turn` and `--tilt` then turn its head, by 0 if not given |
 | `--crop X,Y,W,H` | Only a part of the world; in a volume `X,Y,Z,W,H,D` |
 | `--width`, `--height` | Size of the picture. A flat world is cut to this shape |
 | `--frames 240` | Spreads the saved states over so many pictures. One state is enough for a walk around it |
@@ -311,6 +312,7 @@ are joined by an even change, more by a smooth curve that stands still between e
 | `--between` | With `--frames`: also draws the moments between two saved states, as a mix of both. For slow motion, or for more pictures than there are steps |
 | `--fog 60` | Hides what is further than so many world units from what the camera looks at: one creature instead of rows of copies. Landscapes and `--endless` |
 | `--blur 1` | Depth blur: width of a point at the horizon in percent of the picture's height. Needs `--samples 4`. Landscapes and `--endless` |
+| `--shutter 0.5` | Motion blur of the camera: how much of the time between two pictures its shutter is open. For fast flights over landscapes. Needs `--samples 4` |
 
 **Flat worlds as landscapes.** `--bars square`, `round` or `smooth` turns every pixel into a bar as high as its value. The
 world repeats up to the horizon, as it does in the simulation. With `--tilt 90` one looks straight down and sees the flat
@@ -322,6 +324,13 @@ picture, so a video can begin flat and end near the ground:
 
 `--bar-height` is the height of a full pixel in world units (default 10), `--bar-size` the width of a bar. `--lines 16` draws a
 faint grid on the plane, with a line every 16 units; it appears as the camera leaves the view from above.
+
+**Low flights.** `tools/flight.py` looks for a way between moving creatures and prints the options for it. This one dives from 90 units
+to 6 and goes on just above the ground:
+
+```powershell
+python tools/flight.py runs/mitosis --speed 150 --height 90:40:6:6 --tilt 90:40:5:5
+```
 
 **Volumes** are lit by a lamp at the upper left.
 
@@ -352,7 +361,7 @@ can change the creature: [looks.md](docs/looks.md#why-some-clips-shook) lists ex
 
 **One glider without copies.** `--follow --no-frame` moves the box along with the creature, so that it is never cut in half.
 
-**The film.** `tools/film.py` holds the 36 takes of the film and joins them on the bars of the music.
+**The film.** `tools/film.py` holds the 35 takes of the film and joins them on the bars of the music.
 
 **The clips.** `tools/clips.py` holds a list of finished shots, each a recipe with its length, camera and colours, and draws them:
 
@@ -380,8 +389,8 @@ repository in a browser. One can search and filter, look at every pattern from n
 - `recipes/trails/`: creatures that sense where they have been, from [study 3](docs/studies/3-trails.md).
 - `recipes/shapes/`: creatures that live by other forms of growth and rings, from [study 4](docs/studies/4-shapes.md).
 - `recipes/collisions/`: pairs that multiply, stop, fuse or vanish, and a flock, from [study 5](docs/studies/5-collisions.md).
-- `recipes/meetings/`: several copies of one creature that meet or live side by side, from [study 8](docs/studies/8-three-ideas.md#6-when-several-meet).
-  They are not in the catalog.
+- `recipes/meetings/`: several copies of one creature that meet or live side by side, from [study 8](docs/studies/8-three-ideas.md#6-when-several-meet),
+  and `gliders-and-spinners`, a pair of study 5 in four places. They are not in the catalog.
 - `recipes/species/`: species that compete for the same matter, and `recipes/flow/`: creatures of matter that is never made or
   lost, from [study 6](docs/studies/6-species.md).
 - `recipes/volume/`: the first creatures of worlds with three dimensions, among them two cells that divide, and `tubes`, a
