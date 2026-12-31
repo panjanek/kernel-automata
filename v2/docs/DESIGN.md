@@ -309,7 +309,7 @@ differ from the 22 known ones: 12 dividers, 10 spinners, 8 gliders, 4 wobblers a
 | **M4 Research** (done) | The studies below | Each has a short written result, including negative ones (reached) |
 | **M5 New physics** (done) | Mass conservation, rules carried by matter: [study 6](studies/6-species.md) | A stable world with two or more competing species (reached: three species, 8 of 8 worlds, 2000 units of time) |
 | **M6 Smooth life in 3D** (done) | Building and exploring it, in the steps below | Each step has its own goal (all reached) |
-| **M7 Gallery and video** (in progress) | [Colours, materials, landscapes and camera paths](looks.md) (done), [catalog of all patterns](catalog.html) (done), draft clips with `tools/clips.py` (done), [six drafts of the film](looks.md#the-film) with `tools/film.py` (done), the final video | The video is finished, and someone else replays a specimen from the repository |
+| **M7 Gallery and video** (in progress) | [Colours, materials, landscapes and camera paths](looks.md) (done), [catalog of all patterns](catalog.html) (done), draft clips with `tools/clips.py` (done), [six drafts of the film](looks.md#the-film) with `tools/film.py` (done), the final video in 4K with 60 pictures a second (done) | The video is finished, and someone else replays a specimen from the repository |
 
 **Studies in M4** and what they gave:
 

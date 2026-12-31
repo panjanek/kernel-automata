@@ -151,7 +151,7 @@ Title and end card are drawn over the first and the last take while the film is 
 
 ### In 4K with 60 pictures a second
 
-`KA_FILM=3840x2160x60` makes `tools/film.py` draw the same film in this format. Tried with one second of four takes. Cameras are given in world
+`KA_FILM=3840x2160x60` makes `tools/film.py` draw the same film in this format, and the final film was made with it. Cameras are given in world
 units, so every pattern keeps its size in the picture.
 
 - **Simulating finer is not needed, except for thin skins.** The runs have 4 pixels per unit in flat worlds and 2 in volumes, and the
@@ -162,8 +162,8 @@ units, so every pattern keeps its size in the picture.
 - **60 pictures a second need no other runs.** Shorter steps would give more pictures, but some creatures then take another course (`berries` do), and the
   cameras are aimed at the runs as they are. So `tools/film.py` shows the same steps of the same runs at every rate, and mixes the
   two neighbours where a picture falls between two states.
-- **Time for each picture**: flat 0.1 s, landscape 0.7 s, single body 0.6 s, crowd without a box 1.9 s. For all 13,724 pictures about three hours with
-  the simulations.
+- **Time**: the 34 takes took two hours, simulations included, with three at a time; in a short test that was three times as fast as one after another.
+  Flights with an open shutter are the slowest, about two seconds a picture. The cut took 25 minutes, and the film has 876 MB.
 
 ## Why some clips shook
 
