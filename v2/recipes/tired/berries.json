@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "name": "berries",
- "notes": "Three dimensions: clusters of small balls that grow and split. Tired matter and changed formulas. Passed 12 copies, turned and disturbed, the last at double resolution, and 4 with half the time step. Study 8.",
+ "notes": "Three dimensions: clusters of small balls that grow and split. Only with steps of 0.1: with 0.05 the balls grow together into folds. Tired matter and changed formulas. Passed 12 copies, turned and disturbed, the last at double resolution, and 4 with half the time step. Study 8.",
  "world": {
   "size": [
    64,

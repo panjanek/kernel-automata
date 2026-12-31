@@ -81,6 +81,22 @@ ones three, fast ones one. `python tools/film.py screenplay` prints which patter
 - **Thin skins need fine runs.** The hood of `hooded-ball` is a closed shell with 256 cells to a side, and shreds with 128, although the creature
   is the same. `--look soft` shows it well with 128 too.
 
+### In 4K with 60 pictures a second
+
+`KA_FILM=3840x2160x60` makes `tools/film.py` draw the same film in this format. Tried with one second of four takes. Cameras are given in world
+units, so every pattern keeps its size in the picture.
+
+- **Simulating finer is not needed, except for thin skins.** The runs have 4 pixels per unit in flat worlds and 2 in volumes, and the
+  surfaces between the pixels are smooth curves. A flower from a run with 8 pixels per unit looks a little crisper at its thinnest walls only.
+  Finer volumes are 8 times as much work, and creatures that multiply take another course in them.
+- **What 4K adds** against an enlarged 1080p picture, in pixels that differ visibly: `centipede` (flat) 0.0 %, `ball` 0.1 %, `flower` 0.4 %,
+  `bells` 1.6 %, `herd` (round bars) 10 %.
+- **60 pictures a second need steps half as long** in 15 takes, because those already show every step. Fourteen of these creatures were run
+  that way and stay the same. The 15th, `berries`, changes, so its pictures are shown twice until `ka render` can draw a picture between two
+  states. Eleven other takes need slightly shorter steps, so that every picture has the same number of them.
+- **Time for each picture**: flat 0.1 s, landscape 0.7 s, single body 0.6 s, crowd without a box 1.9 s. For all 13,724 pictures about three hours with
+  the simulations.
+
 ## Why some clips shook
 
 `berries`, `centipede` and a few others looked as if pictures were missing. In a steady motion the change from one picture to the next is

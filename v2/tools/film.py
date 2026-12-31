@@ -9,7 +9,7 @@ Finished takes are not made again. KA_EXE names the program and KA_FFMPEG ffmpeg
 3840x2160x60; use a WORK folder of its own for each. A take is a run that saves a state for every
 picture, up to 5 GB, which are deleted when it is drawn.
 """
-import json, os, shutil, subprocess, sys
+import json, math, os, shutil, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -25,6 +25,7 @@ WIDTH, HEIGHT, FPS = map(int, os.environ.get("KA_FILM", "1920x1080x30").split("x
 BAR, FIRST_BAR = 4 * 60 / 89, 0.474
 JUMPS = [(25, 17), (57, 49)]
 MUSIC_END = 185.6
+QUIETER = -5  # dB; compressed, its loudest moments would be above the limit
 BARS = 64 + sum(a - b for a, b in JUMPS)  # then a last chord fades away
 END = FIRST_BAR + BARS * BAR + MUSIC_END - (FIRST_BAR + 64 * BAR)
 
@@ -47,8 +48,8 @@ TAKES = {
     "satellites": ("colours/swirls-plus-0090", 2, 4, 40, 0.1, "--palette abyss --follow --zoom 3.4:2.8"),
     # all instruments: crowds
     "mitosis": ("from-v1/mitosis", 2, 2, 60, 0.5, "fade=0.2 --bars square --bar-size 1 --palette dusk --turn 0:40 --tilt 60:16 --bar-height 9 --zoom 2.2:3.2"),
-    "ragged-cells": ("found/divider-0113", 2, 4, 40, 0.5, "--palette neon --at 158,146:135,128 --zoom 2:1.25"),
-    "hexagon-cells": ("found/divider-1325", 2, 4, 60, 0.4, f"{RELIEF} --palette aurora --turn 10:50 --tilt 50:22 --bar-height 9 --zoom 1.8:2.4"),
+    "ragged-cells": ("found/divider-0113", 2, 4, 40, 0.3, "--palette neon --at 158,146:135,128 --zoom 2:1.25"),
+    "hexagon-cells": ("found/divider-1325", 2, 4, 60, 0.3, f"{RELIEF} --palette aurora --turn 10:50 --tilt 50:22 --bar-height 9 --zoom 1.8:2.4"),
     "two-make-many": ("collisions/two-make-many", 2, 2, 40, 0.9, "blend=9 --palette lava --zoom 3.4:2:1.1"),
     "clock": ("tired/clock", 2, 4, 50, 0.3, "--palette gold --at 104,96:112,96 --zoom 2.2:1.5"),
     "herd": ("tired/herd", 2, 2, 200, 0.6, "--bars round --bar-size 1 --samples 2 --palette neon --turn 20:50 --tilt 35:16 --bar-height 8 --zoom 2.4:3.4"),
@@ -72,11 +73,11 @@ TAKES = {
     "snail": ("tired/snail", 1, 2, 30, 0.1, f"--look solid --palette abyss {ALONE} --turn 10:60 --tilt 12:25 --zoom 2.4"),
     "brain": ("volume-found/worm-1203", 1, 2, 20, 0.1, f"blend=2 --look solid --palette dusk {ALONE} --turn 0:60 --tilt 25:10 --zoom 3.4"),
     "bowls": ("tired/bowls", 1, 2, 60, 0.2, "--look solid --palette aurora --endless --samples 2 --turn 0:30 --tilt 20:30 --zoom 1.3:1.5"),
-    "bells": ("tired/bells", 2, 2, 20, 0.4, "blend=2 --look solid --endless --palette dusk --turn 30:70 --tilt 20 --zoom 2:1.2:0.9"),
+    "bells": ("tired/bells", 2, 2, 24, 0.3, "blend=3 --look solid --endless --palette dusk --turn 30:70 --tilt 20 --zoom 2:1.2:0.9"),
     "two-crowns": ("tired/two-crowns", 2, 4, 40, 0.2, f"{RELIEF} --palette lava --follow --turn 0:50 --tilt 45:22 --bar-height 11 --zoom 1.3:1.6"),
     "divider-0474": ("volume-found/divider-0474", 2, 2, 2, 0.2, "--look glass --palette abyss --endless --fog 45 --samples 2 --turn 0:60 --tilt 20:25 --zoom 2.4:2"),
     "frill": ("tired/frill", 2, 4, 40, 0.2, f"{RELIEF} --palette aurora --follow --turn 0:50 --tilt 50:22 --bar-height 11 --zoom 1.3:1.7"),
-    "tubes": ("volume/tubes", 2, 2, 60, 0.6, "--look solid --palette dusk --no-frame --samples 2 --turn 0:60 --tilt 30:12 --zoom 1.3:1.6"),
+    "tubes": ("volume/tubes", 2, 4, 60, 0.6, "--look soft --palette dusk --no-frame --samples 2 --turn 0:60 --tilt 30:12 --zoom 1.3:1.6"),
     "wreath": ("formulas/wreath", 2, 4, 40, 0.1, f"{RELIEF} --palette gold --follow --turn 0:60 --tilt 60:28 --bar-height 9 --zoom 2.2:2.8"),
     "wakes": ("trails/worms-with-a-wake", 2, 1, 200, 1, "--bars smooth --lines 32 --samples 2 --palette neon --turn 0:40 --tilt 55:22 --bar-height 9 --zoom 1.5:2.2"),
     "balls": ("tired/balls", 2, 2, 12, 0.3, "dt=0.05 --look solid --palette lava --endless --fog 60 --samples 2 --turn 10:50 --tilt 15:25 --zoom 1.7:1.35"),
@@ -88,7 +89,7 @@ FADE = 0.4  # seconds
 # Clips of their own with other worlds than the film shows, as in TAKES.
 EXTRAS = {
     "hooded-ball-fine": ("tired/hooded-ball", 2, 4, 30, 0.1, f"--look solid --palette dusk {ALONE} --turn 20:80 --tilt 20:25 --zoom 3.2:3.6"),
-    "one-bell": ("tired/bells", 2, 2, 5, 0.15, f"blend=1 --look solid --palette dusk {ALONE} --turn 30:100 --tilt 20 --zoom 2.8:3.2"),
+    "one-bell": ("tired/bells", 2, 2, 4, 0.1, "--look solid --palette dusk --endless --fog 40 --follow --samples 2 --turn 30:80 --tilt 20 --zoom 2.8:2.2"),
 }
 
 # The same worlds drawn in another way, as clips of their own. name: take, options of ka render
@@ -102,12 +103,12 @@ ALTERNATIVES = {
     "holed-worms-landscape": ("holed-worms", "--bars smooth --lines 32 --samples 2 --palette dusk --turn 0:40 --tilt 55:20 --bar-height 8 --zoom 2:3"),
     "herd-on-white": ("herd", "--bars round --bar-size 1 --samples 2 --palette botanic --turn 20:50 --tilt 35:16 --bar-height 8 --zoom 2.4:3.4"),
     "mitosis-flat": ("mitosis", "--palette dusk --zoom 2.4:1.4"),
-    "bells-in-fog": ("bells", "blend=2 --look solid --endless --fog 55 --follow --palette dusk --turn 30:70 --tilt 20 --zoom 1.8:1.4 --samples 2"),
-    "open-mouth-in-fog": ("open-mouth", "--look solid --endless --fog 60 --follow --palette aurora --turn 0:60 --tilt 10:30 --zoom 1.7 --samples 2"),
+    "bells-in-fog": ("bells", "blend=3 --look solid --endless --fog 55 --follow --palette dusk --turn 30:70 --tilt 20 --zoom 1.8:1.4 --samples 2"),
     "snails-depth-blur": ("snail", "--look solid --endless --follow --palette abyss --turn 10:60 --tilt 12:25 --zoom 1.4 --blur 2 --samples 4"),
     "berries-in-layers": ("berries", f"blend=3 --look layers --palette botanic {ALONE} --turn 0:110 --tilt 25:10 --zoom 3:3.4"),
     "berries-on-white": ("berries", f"blend=3 --look solid --palette botanic {ALONE} --turn 0:110 --tilt 25:10 --zoom 3:3.4"),
     "molecule-glass": ("molecule", "--look glass --palette lava --follow --no-frame --samples 2 --turn 0:90 --tilt 20:10 --zoom 2.6:3"),
+    "tubes-solid": ("tubes", "--look solid --palette dusk --no-frame --samples 2 --turn 0:60 --tilt 30:12 --zoom 1.3:1.6"),
     "balls-in-a-box": ("balls", "--look solid --palette lava --no-frame --samples 2 --turn 20:80 --zoom 1.2:1.3"),
     "divider-0474-solid": ("divider-0474", "--look solid --palette abyss --endless --fog 45 --samples 2 --turn 0:60 --tilt 20:25 --zoom 2.4:2"),
 }
@@ -146,8 +147,10 @@ def simulate(name, work, pictures, few=None):
     content = json.loads(file.read_text(encoding="utf-8"))
     dt, blend = float(own.get("dt", content["world"]["dt"])), int(own.get("blend", 1))
     pace *= 30 / FPS
-    if pace < dt and "keep" not in own: dt = pace  # shorter steps for more pictures; the creatures stay the same, except those with keep=1
     stride = max(1, round(pace / dt))  # steps between pictures
+    if FPS > 30 and "keep" not in own:  # shorter steps for more pictures; the creatures stay the same, except those with keep=1
+        stride = max(1, math.ceil(pace / dt - 1e-6))
+        dt = round(pace / stride, 6)
     per = max(1, stride // blend)  # steps between states; slow takes use a state for more than one picture
     shown = stride * pictures if pace >= dt else round(pace / dt * pictures)  # steps in the take
     first, steps = round(start / dt), round(start / dt) + shown
@@ -197,7 +200,7 @@ def cut(work, music, out):
         sound += f"[{last}][p{i}]acrossfade=d={joint}:c1=qsin:c2=qsin[m{i}];"
         last = f"m{i}"
     film = subprocess.Popen([FFMPEG, "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{WIDTH}x{HEIGHT}", "-r", str(FPS), "-i", "-", "-i", str(music),
-        "-filter_complex", f"[0:v]scale=out_color_matrix=bt709:out_range=tv[v];{sound}[{last}]apad[a]", "-map", "[v]", "-map", "[a]", "-frames:v", str(total), "-shortest",
+        "-filter_complex", f"[0:v]scale=out_color_matrix=bt709:out_range=tv[v];{sound}[{last}]volume={QUIETER}dB,apad[a]", "-map", "[v]", "-map", "[a]", "-frames:v", str(total), "-shortest",
         "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-c:v", "libx264", "-preset", "slow", "-crf", "17", "-pix_fmt", "yuv420p",
         "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", str(out)], stdin=subprocess.PIPE)
     kept, position = [], 0  # the pictures of the take before that overlap with this one
