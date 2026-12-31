@@ -94,7 +94,7 @@ creatures decide.
 ## Searching for creatures
 
 ```powershell
-./src/Cli/bin/Release/net10.0/ka.exe search recipes --random 1,2,3 --count 2000 --out runs/search
+./src/Cli/bin/Release/net10.0/ka.exe search recipes/found recipes/from-v1 --random 1,2,3 --count 2000 --out runs/search
 ```
 
 Expect the first finds after a few minutes. Random recipes mostly freeze or die: in a run with 409 of them none gave a new
@@ -321,6 +321,10 @@ creature is the safest thing to share: it starts alone, and it has already survi
   [an overview](recipes/volume-found/README.md). Among them the first that fly straight, in circles and along a corkscrew.
 - `recipes/volume-shapes/`: knots, linked rings and hollow balls of living matter, and a corkscrew that keeps its hand, from
   [study 7](docs/studies/7-only-in-3d.md).
+- `recipes/tired/`: creatures of matter that gets tired, and crowds that agree on a direction (`flock`, `column`, `comets`,
+  `herd` and, in three dimensions, `balls`), with [an overview](recipes/tired/README.md), from
+  [study 8](docs/studies/8-three-ideas.md).
+- `recipes/formulas/`: seven creatures with other formulas of growth, also from study 8.
 - `recipes/smoothlife.json`: SmoothLife gliders that turn into a net.
 - `recipes/from-v1/`: 63 patterns converted from v1 by `tools/convert_v1.py`, as starting points for search.
 - `recipes/found/`: 35 creatures found by `ka search`, with [an overview](recipes/found/README.md). Each file holds the
@@ -346,6 +350,7 @@ Studies, each with its results:
 5. **[Collisions](docs/studies/5-collisions.md):** what creatures do when they meet. Some multiply.
 6. **[Species](docs/studies/6-species.md):** matter that moves, and three species that keep each other alive.
 7. **[Only in 3D](docs/studies/7-only-in-3d.md):** living knots stay tied, hollow balls hold, a corkscrew changes hands.
+8. **[Three ideas](docs/studies/8-three-ideas.md):** matter that gets tired starts to fly, and crowds of it form flocks.
 
 The steps of M6 and the later milestone M7 (gallery and videos) are in [docs/DESIGN.md](docs/DESIGN.md#8-roadmap).
 

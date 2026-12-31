@@ -1,0 +1,130 @@
+{
+ "schema": 1,
+ "name": "comets",
+ "notes": "Rings that fly with a tail of tired matter, and agree on a direction.",
+ "world": {
+  "size": [
+   512,
+   512
+  ],
+  "dt": 0.1
+ },
+ "channels": [
+  "a",
+  "b",
+  "t"
+ ],
+ "kernels": {
+  "a_from_a": {
+   "rings": [
+    {
+     "r": 9.712,
+     "width": 1.855,
+     "weight": 1
+    }
+   ]
+  },
+  "a_from_b": {
+   "rings": [
+    {
+     "r": 3.486,
+     "width": 2.43,
+     "weight": 1
+    },
+    {
+     "r": 3.969,
+     "width": 2.974,
+     "weight": 0.4922
+    },
+    {
+     "r": 15.02,
+     "width": 2.996,
+     "weight": 0.9427
+    }
+   ]
+  },
+  "b_from_a": {
+   "rings": [
+    {
+     "r": 11.34,
+     "width": 3.683,
+     "weight": 1
+    },
+    {
+     "r": 9.944,
+     "width": 2.652,
+     "weight": 0.7445
+    }
+   ]
+  },
+  "b_from_b": {
+   "rings": [
+    {
+     "r": 17.42,
+     "width": 3.987,
+     "weight": 1
+    },
+    {
+     "r": 13.72,
+     "width": 2.639,
+     "weight": 0.3699
+    }
+   ]
+  }
+ },
+ "init": {
+  "type": "patches",
+  "seed": 1139,
+  "count": 20,
+  "radius": [
+   14,
+   40
+  ],
+  "grain": [
+   1,
+   5
+  ]
+ },
+ "potentials": {
+  "u_a": [
+   {
+    "kernel": "a_from_a",
+    "from": "a",
+    "weight": 1
+   },
+   {
+    "kernel": "a_from_b",
+    "from": "b",
+    "weight": -0.2894
+   }
+  ],
+  "u_b": [
+   {
+    "kernel": "b_from_b",
+    "from": "b",
+    "weight": 1
+   },
+   {
+    "kernel": "b_from_a",
+    "from": "a",
+    "weight": 0
+   }
+  ]
+ },
+ "params": {
+  "mu_a": 0.1809,
+  "sigma_a": 0.02075,
+  "decay_a": 0,
+  "mu_b": 0.05886,
+  "sigma_b": 0.01721,
+  "decay_b": 0,
+  "slow": 0.01255,
+  "drag_a": 1.966,
+  "drag_b": 0.9714
+ },
+ "growth": {
+  "a": "bump(u_a, mu_a, sigma_a) - decay_a*a - drag_a*t",
+  "b": "bump(u_b, mu_b, sigma_b) - decay_b*b - drag_b*t",
+  "t": "slow*(min(a + b, 1) - t)"
+ }
+}

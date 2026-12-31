@@ -1,0 +1,152 @@
+{
+ "schema": 1,
+ "name": "dart",
+ "notes": "From nothing: flies fast with a beaded tail. Passed 12 copies, turned and disturbed, the last at double resolution, and 4 with half the time step. Study 8.",
+ "world": {
+  "size": [
+   256,
+   256
+  ],
+  "dt": 0.1
+ },
+ "channels": [
+  "a",
+  "b",
+  "t"
+ ],
+ "kernels": {
+  "a_from_a": {
+   "rings": [
+    {
+     "r": 5.551,
+     "width": 2.628,
+     "weight": 1,
+     "innerSlope": 1,
+     "outerSlope": 1
+    }
+   ],
+   "angular": 0
+  },
+  "a_from_b": {
+   "rings": [
+    {
+     "r": 15.24,
+     "width": 1.31,
+     "weight": 1,
+     "innerSlope": 1,
+     "outerSlope": 1
+    }
+   ],
+   "angular": 0
+  },
+  "b_from_a": {
+   "rings": [
+    {
+     "r": 15.15,
+     "width": 1.353,
+     "weight": 1,
+     "innerSlope": 1,
+     "outerSlope": 1
+    },
+    {
+     "r": 10.23,
+     "width": 3.412,
+     "weight": -0.2055,
+     "innerSlope": 1,
+     "outerSlope": 1
+    }
+   ],
+   "angular": 0
+  },
+  "b_from_b": {
+   "rings": [
+    {
+     "r": 7.792,
+     "width": 3.599,
+     "weight": 1,
+     "innerSlope": 1,
+     "outerSlope": 1
+    },
+    {
+     "r": 10.37,
+     "width": 2.168,
+     "weight": 0.3564,
+     "innerSlope": 1,
+     "outerSlope": 1
+    },
+    {
+     "r": 14.58,
+     "width": 1.502,
+     "weight": -0.9771,
+     "innerSlope": 1,
+     "outerSlope": 1
+    }
+   ],
+   "angular": 0
+  }
+ },
+ "potentials": {
+  "u_a": [
+   {
+    "kernel": "a_from_a",
+    "from": "a",
+    "weight": 1
+   },
+   {
+    "kernel": "a_from_b",
+    "from": "b",
+    "weight": 0
+   }
+  ],
+  "u_b": [
+   {
+    "kernel": "b_from_b",
+    "from": "b",
+    "weight": 1
+   },
+   {
+    "kernel": "b_from_a",
+    "from": "a",
+    "weight": 0.3953
+   }
+  ]
+ },
+ "params": {
+  "mu_a": 0.2884,
+  "sigma_a": 0.05658,
+  "decay_a": 0,
+  "mu_b": 0.166,
+  "sigma_b": 0.0386,
+  "decay_b": 0.01413,
+  "slow": 0.08457,
+  "drag_a": 1.625,
+  "drag_b": 1.462
+ },
+ "growth": {
+  "a": "bump(u_a, mu_a, sigma_a) - decay_a*a - drag_a*t",
+  "b": "bump(u_b, mu_b, sigma_b) - decay_b*b - drag_b*t",
+  "t": "slow*(min(a + b, 1) - t)"
+ },
+ "init": {
+  "type": "creature",
+  "patch": {
+   "size": [
+    32,
+    36
+   ],
+   "scale": 1,
+   "data": "7ZVLaBNBGIC7m2Q3yb53Z9+zMY+mm3dR+6KCbTXFVmou9XUQBAu+QPCg4OsiKAVBT6XgRfDmwVNBEY/2JIpXi+BBFLy0KKVoXzpukzZNdhfqxYvku8zPfLP/zvwzw7S1tWjRokWLf00oKgBZYsO4v+Wh3dnVtTsXlyM+mlQ6uodGj4yNDPbkIONJQSiZvuHKsZMnxscO9uUh7dK4kNwzcPjo6XMXzhwfHdjboRDNPmzkeg+MX77/+MmjuxOH+vOmKwFjFfork7PfEUKLs7fLJZPCGjXGwMLQ1AKqsfKwV3PlJ+XinXVU54GKuSZIj3xB6Pfa6sry8gpCv8ru9QUnnbxLi29fPH8zv4TQPU99XqL1hZnzgwW75+LcT/Ta4z+gH09ztbA8j1Y9/iP61rsVTyPk8c/Q53q838efQnP1OIs+eTew4ZsJNO31X1H3VjVn1ru8vrL2iq1tdfn9lN8BuvLu2j6NA6Wz1ytpPx/M2pdu3bh5dbh1E/83sB00toPG/k5jVbwaa9SuAds9Tos7+A3YDAIhkiRCuHdArQlFGY7nmGjI3xOMCGRFkSWOxHw8wcnqBpqmimHM44OsojnK0bquiURDaasai8q6oasyAIpumhoTcE0/wDndisAxDCfp0BRDWJPHCMmEGk9HHWgRQoXEmzxOyhCKFEU7ULRq6eEA1uyBZbI0ywui8w8pZtZ9bfo4IVgGy4ONBSpAjpv1/Js+SMd2AWdxVWK2tV3D2vzwcNyGzsoddCNZSpCuw4OFEsVUtQCyanR0phn34SOTpaylSoIgAKO9aAP3CxVJFTJQER0vimY+Y7g3MZLK2xLHcSxDM3w2A8nmBIFIMptk6Wp9opRlw3Cg2YdjNqQohhdFnqFAWnd/T8ppnRYU3TB0TQJJmXA/v2zCkg0TbmCm0pLnGkRjOWhVNbTSBZ97Eu+MW9B0gFa770UqJi1TBRJo7PwD"
+  },
+  "places": [
+   {
+    "x": 128,
+    "y": 128,
+    "z": 0,
+    "angle": 0,
+    "mirror": false
+   }
+  ],
+  "noise": 0,
+  "seed": 1
+ }
+}

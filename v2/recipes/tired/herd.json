@@ -1,0 +1,84 @@
+{
+ "schema": 1,
+ "name": "herd",
+ "notes": "Rings and short chains that travel together.",
+ "world": {
+  "size": [
+   512,
+   512
+  ],
+  "dt": 0.1
+ },
+ "channels": [
+  "a",
+  "t"
+ ],
+ "kernels": {
+  "a_from_a": {
+   "rings": [
+    {
+     "r": 15.34,
+     "width": 2.484,
+     "weight": 1
+    },
+    {
+     "r": 9.909,
+     "width": 3.72,
+     "weight": 0.9292
+    }
+   ]
+  },
+  "a_from_a_too": {
+   "rings": [
+    {
+     "r": 17.08,
+     "width": 1.235,
+     "weight": 1
+    },
+    {
+     "r": 5.388,
+     "width": 3.147,
+     "weight": -0.6023
+    }
+   ]
+  }
+ },
+ "init": {
+  "type": "patches",
+  "seed": 1160,
+  "count": 20,
+  "radius": [
+   14,
+   40
+  ],
+  "grain": [
+   1,
+   5
+  ]
+ },
+ "potentials": {
+  "u_a": [
+   {
+    "kernel": "a_from_a",
+    "from": "a",
+    "weight": 1
+   },
+   {
+    "kernel": "a_from_a_too",
+    "from": "a",
+    "weight": 0.6807
+   }
+  ]
+ },
+ "params": {
+  "mu_a": 0.1966,
+  "sigma_a": 0.07615,
+  "decay_a": 0,
+  "slow": 0.0202,
+  "drag_a": 1.516
+ },
+ "growth": {
+  "a": "bump(u_a, mu_a, sigma_a) - decay_a*a - drag_a*t",
+  "t": "slow*(a - t)"
+ }
+}

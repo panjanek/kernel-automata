@@ -1,0 +1,153 @@
+{
+ "schema": 1,
+ "name": "star",
+ "notes": "A five-pointed star that turns slowly; the second colour shifts what the first one feels. Passed 12 copies, turned and disturbed, the last at double resolution, and 4 with half the time step. Study 8.",
+ "world": {
+  "size": [
+   256,
+   256
+  ],
+  "dt": 0.1
+ },
+ "channels": [
+  "a",
+  "b"
+ ],
+ "kernels": {
+  "a_from_a": {
+   "rings": [
+    {
+     "r": 9.0934,
+     "width": 3.7689,
+     "weight": 1.0322,
+     "innerSlope": 1.0094,
+     "outerSlope": 0.94157,
+     "cutoff": 29.099
+    },
+    {
+     "r": 21.818,
+     "width": 8.1834,
+     "weight": -0.41337,
+     "innerSlope": 0.80057,
+     "outerSlope": 0.87504,
+     "cutoff": 29.091
+    }
+   ],
+   "angular": 0
+  },
+  "b_from_a": {
+   "rings": [
+    {
+     "r": 25.452,
+     "width": 3.9261,
+     "weight": -1.0825,
+     "innerSlope": 0.78522,
+     "outerSlope": 1.0097,
+     "cutoff": 37.407
+    },
+    {
+     "r": 5.7219,
+     "width": 2.0931,
+     "weight": 0.28978,
+     "innerSlope": 0.90138,
+     "outerSlope": 1.2574,
+     "cutoff": 32.716
+    }
+   ],
+   "angular": 0
+  },
+  "b_from_b": {
+   "rings": [
+    {
+     "r": 16.905,
+     "width": 1.9619,
+     "weight": 1.2653,
+     "innerSlope": 0.91331,
+     "outerSlope": 0.87006,
+     "cutoff": 25.313
+    }
+   ],
+   "angular": 0
+  },
+  "a_from_b": {
+   "rings": [
+    {
+     "r": 10.915,
+     "width": 6.3921,
+     "weight": 0.80279,
+     "innerSlope": 0.75935,
+     "outerSlope": 0.82089,
+     "cutoff": 34.926
+    },
+    {
+     "r": 49.016,
+     "width": 30.545,
+     "weight": -0.16598,
+     "innerSlope": 1.1801,
+     "outerSlope": 1.017,
+     "cutoff": 89.553
+    }
+   ],
+   "angular": 0
+  }
+ },
+ "potentials": {
+  "u_a": [
+   {
+    "kernel": "a_from_a",
+    "from": "a",
+    "weight": 1.1346
+   },
+   {
+    "kernel": "a_from_b",
+    "from": "b",
+    "weight": 1.5409
+   }
+  ],
+  "u_b": [
+   {
+    "kernel": "b_from_a",
+    "from": "a",
+    "weight": 1.2295
+   },
+   {
+    "kernel": "b_from_b",
+    "from": "b",
+    "weight": 0.91386
+   }
+  ]
+ },
+ "params": {
+  "mu_a": 0.18492,
+  "sigma_a": 0.019756,
+  "mu_b": 0.10193,
+  "sigma_b": 0.012867,
+  "p1": -0.17855
+ },
+ "growth": {
+  "a": "bump(u_a + p1*b, mu_a, sigma_a)",
+  "b": "bump(u_b, mu_b, sigma_b)"
+ },
+ "init": {
+  "type": "creature",
+  "patch": {
+   "size": [
+    48,
+    48
+   ],
+   "scale": 1,
+   "data": "7ZZNaBNBFMdfo7GGVmgPYo3UIsWuqJhUBFFRWr+QSu+i9ORBsCkWemkhbb2oLRoRD+Yg6EGsePDjJFQqIiLoQRExQkwpprQoFCNFrIWu/XeySXQ3mXmZPQgK+yAw783vvZns7Lz9E3nmGWu+/E/LKht6U0Qt74fEOFA2q2LDVSBIBEB40cbqCp4PTQGGhWcTOtFat5zDN71CXCSNRE5++GatgFTDMoYPXyLauCPvPP0l/gPS6/gdNdrGE2KJmYFVHN7p8AbA1l75GSFnpIdLGAKmimOzXALQL4lxPLniSTK32SVf65IPE21T0ig9/GGicTV/ShJMzCv4T5IN7W0l3FXwd8QCx0vKR1Cp4NdM0xGsdoTexuj5ZeXjuZY9nlpb4J3Y3zn2lWsCdhfGe4Dy931LHF+O1QcCxhUgptkjumbE9U2G/1a/Wnv4wPb1VW4yOsZiB70+75ln/4b5m3YaK/TxUCarB45q84+A74tAjS4vmhXdBl5q4sGc1NDpnpYGGrcqT0DZ+J0demHxojX4iJsaquw6LvwWD2aGU0uHOpq3nkXCHkqjWok/tkTYLWdwErv8PqnC2m/hXcXhOeBnOiqRTG+A4YCkznxe+5WekeJxp2ZN4IGMPyFPGFyQ1TJE0C/lT8s3ZPywR32OlaEtr8RXH2iXb9SEfhWVXBLBfS559Rv0QjL3cMydfmMvDc4XR/p5vni2Cq95/oxTgAPd/EVHX9sfv+U+8IQtn7PR9vqaYNs9E+CbRI6eHH2WzJiFXI6/IabnmgtepCxP0eSI3f2aXc1Nn44nBr2P1f9tSw=="
+  },
+  "places": [
+   {
+    "x": 128,
+    "y": 128,
+    "z": 0,
+    "angle": 0,
+    "mirror": false
+   }
+  ],
+  "noise": 0,
+  "seed": 1
+ }
+}

@@ -1,0 +1,171 @@
+{
+ "schema": 1,
+ "name": "target",
+ "notes": "Two rings, one inside the other, at rest. Passed 12 copies, turned and disturbed, the last at double resolution, and 4 with half the time step. Study 8.",
+ "world": {
+  "size": [
+   256,
+   256
+  ],
+  "dt": 0.1
+ },
+ "channels": [
+  "a",
+  "b"
+ ],
+ "kernels": {
+  "a_from_a": {
+   "rings": [
+    {
+     "r": 6.8406,
+     "width": 2.149,
+     "weight": -1.0703,
+     "innerSlope": 1.0041,
+     "outerSlope": 0.81297,
+     "cutoff": 21.89
+    },
+    {
+     "r": 28.499,
+     "width": 2.2788,
+     "weight": 1.3491,
+     "innerSlope": 1.4926,
+     "outerSlope": 1.5606,
+     "cutoff": 37.998
+    }
+   ],
+   "angular": 0
+  },
+  "b_from_a": {
+   "rings": [
+    {
+     "r": 8.0845,
+     "width": 5.9453,
+     "weight": 0.92336,
+     "innerSlope": 0.77923,
+     "outerSlope": 0.91774,
+     "cutoff": 25.87
+    },
+    {
+     "r": 20.492,
+     "width": 6.2731,
+     "weight": -0.49723,
+     "innerSlope": 1.0891,
+     "outerSlope": 0.74807,
+     "cutoff": 27.322
+    }
+   ],
+   "angular": 0
+  },
+  "b_from_b": {
+   "rings": [
+    {
+     "r": 8.9716,
+     "width": 3.7269,
+     "weight": -0.27759,
+     "innerSlope": 0.9655,
+     "outerSlope": 1.289,
+     "cutoff": 82.025
+    },
+    {
+     "r": 14.205,
+     "width": 5.4112,
+     "weight": 0.56094,
+     "innerSlope": 0.93074,
+     "outerSlope": 1.0861,
+     "cutoff": 75.763
+    },
+    {
+     "r": 36.976,
+     "width": 5.8628,
+     "weight": -0.8592,
+     "innerSlope": 1.0159,
+     "outerSlope": 1.3333,
+     "cutoff": 94.662
+    }
+   ],
+   "angular": 0
+  },
+  "a_from_b": {
+   "rings": [
+    {
+     "r": 13.85,
+     "width": 3.9663,
+     "weight": 0.85406,
+     "innerSlope": 0.82995,
+     "outerSlope": 0.76469,
+     "cutoff": 41.549
+    },
+    {
+     "r": 31.168,
+     "width": 5.6998,
+     "weight": -0.43702,
+     "innerSlope": 0.85546,
+     "outerSlope": 0.75304,
+     "cutoff": 41.142
+    }
+   ],
+   "angular": 0
+  }
+ },
+ "potentials": {
+  "u_a": [
+   {
+    "kernel": "a_from_a",
+    "from": "a",
+    "weight": 0.72238
+   },
+   {
+    "kernel": "a_from_b",
+    "from": "b",
+    "weight": 0.70788
+   }
+  ],
+  "u_b": [
+   {
+    "kernel": "b_from_a",
+    "from": "a",
+    "weight": 1.9902
+   },
+   {
+    "kernel": "b_from_b",
+    "from": "b",
+    "weight": 0.62132
+   }
+  ]
+ },
+ "params": {
+  "mu_a": 0.13118,
+  "sigma_a": 0.01125,
+  "mu_b": 0.050097,
+  "sigma_b": 0.031066,
+  "p1": -0.24821,
+  "p2": 0.069294,
+  "p3": 0.058108
+ },
+ "growth": {
+  "a": "bump(u_a, mu_a, sigma_a)",
+  "b": "bump(u_b, mu_b, sigma_b) + p1*sigmoid(u_b, p2, p3)"
+ },
+ "init": {
+  "type": "creature",
+  "patch": {
+   "size": [
+    54,
+    54
+   ],
+   "scale": 1,
+   "data": "Y2AYBaNgFNAfMHOQrCW0ecOpM9u7ovlI0OO2+Nv7TS21c2/8P5REtKbMO4/9mcAsrb3/24nUlPBiGyecU/K/iyhNYieOsyBxG/8HE6Or/p8qCv/xfmJ07V2Dyvf770BYk/EnX1QBrv9lhHUF/ZdDE3nQTVhX5H9hNJGLEwnrCvsvjSZylwi7LL65oApw/qgkIgxPLkTlu/92I0LXpN+SKPwrx4iJL9Vb25C5Wf+JS8BFH+czwjkR/1cRmXybn1+0hLBEF/5fR3RWidnz7f6snJTmw//udZOQLTmyZx+6dvP0ykYVUgsBcWnO0cJzFIyCUTAK6Ai00yZvOHh4y8w8c6K16E74+x8O/i1xJarSW/wfDRzxIKgp5z8WMJOApjn/sYJLyvg0rfuPA/zTx60JxUtfPv1G1iaDS1MdXM3rHZ1+2moOFctvwYWO4tBkD7dlBdw9zD23YaJt2HUdgUrfzkAWVd8J06aNTVM4VPIaeiNyA1RiETZdhyFyL0IxZA5AtclhatKESk3C0rx/DpEqx5QqgchcwOaMRRC5w5gy2yEyE7DpcnwLkcTsuUDE31vgC15LdHFBaILDm2hi0cU1IOL7sOvqgcgWYzTjIeLbcbT9ILL16OJaEPE92HV1QmRL0cVFIeLnseuaB5FNxBGGr3Sx6toHkbXHlWywdtKMn0IkBTA7UBAJrM3waRC5c5gyphCZP82YUkbQPNaCxcDLEKlb1hgym6EJWweLrgyo3DH0FvJ8qMQWrAF1Ayp7AqXU5Fz+Dypui1VXCCyrP5jIi+hInICJzsZR3EyDF0hXF2RosjJKB/Uf+QETusOKsyOKKP9+v7hz6/FXpALRGGcpyncKV9n73xNPic21C7ueD/b4q4cubJp2yhCqipwOo+t5lU1MveezGVnPhTxi61iuwL59d99/enJqfrrSaCNlxAIA"
+  },
+  "places": [
+   {
+    "x": 128,
+    "y": 128,
+    "z": 0,
+    "angle": 0,
+    "mirror": false
+   }
+  ],
+  "noise": 0,
+  "seed": 1
+ }
+}

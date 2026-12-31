@@ -1,0 +1,289 @@
+{
+ "schema": 1,
+ "name": "creeping-ring",
+ "notes": "Rings in three colours that creep; the growth curve of one is steeper on one side. Passed 12 copies, turned and disturbed, the last at double resolution, and 4 with half the time step. Study 8.",
+ "world": {
+  "size": [
+   256,
+   256
+  ],
+  "dt": 0.1
+ },
+ "channels": [
+  "a",
+  "b",
+  "c"
+ ],
+ "kernels": {
+  "a_from_a": {
+   "rings": [
+    {
+     "r": 8.7117,
+     "width": 5.3714,
+     "weight": 0.90869,
+     "innerSlope": 1.003,
+     "outerSlope": 1.1373,
+     "cutoff": 27.877
+    },
+    {
+     "r": 23.265,
+     "width": 7.746,
+     "weight": -0.32348,
+     "innerSlope": 0.92,
+     "outerSlope": 1.2406,
+     "cutoff": 31.02
+    }
+   ],
+   "angular": 0
+  },
+  "c_from_a": {
+   "rings": [
+    {
+     "r": 18.672,
+     "width": 4.3212,
+     "weight": -1.2161,
+     "innerSlope": 0.81034,
+     "outerSlope": 1.2824,
+     "cutoff": 27.442
+    },
+    {
+     "r": 5.8869,
+     "width": 1.8229,
+     "weight": 0.28164,
+     "innerSlope": 0.79092,
+     "outerSlope": 1.1116,
+     "cutoff": 33.66
+    }
+   ],
+   "angular": 0
+  },
+  "b_from_a": {
+   "rings": [
+    {
+     "r": 22.74,
+     "width": 2.8905,
+     "weight": -1.2608,
+     "innerSlope": 1.0837,
+     "outerSlope": 0.98499,
+     "cutoff": 33.421
+    },
+    {
+     "r": 6.2907,
+     "width": 1.6262,
+     "weight": 0.2592,
+     "innerSlope": 0.98107,
+     "outerSlope": 1.2829,
+     "cutoff": 35.968
+    }
+   ],
+   "angular": 0
+  },
+  "b_from_b": {
+   "rings": [
+    {
+     "r": 23.618,
+     "width": 1.5707,
+     "weight": 0.7058,
+     "innerSlope": 0.80336,
+     "outerSlope": 1.0881,
+     "cutoff": 35.366
+    }
+   ],
+   "angular": 0
+  },
+  "a_from_b": {
+   "rings": [
+    {
+     "r": 12.48,
+     "width": 6.0939,
+     "weight": -0.61728,
+     "innerSlope": 1.2724,
+     "outerSlope": 0.83955,
+     "cutoff": 39.937
+    },
+    {
+     "r": 27.064,
+     "width": 19.219,
+     "weight": 1.8447,
+     "innerSlope": 1.2338,
+     "outerSlope": 0.91744,
+     "cutoff": 70.574
+    }
+   ],
+   "angular": 0
+  },
+  "c_from_b": {
+   "rings": [
+    {
+     "r": 10.179,
+     "width": 4.3713,
+     "weight": 0.69489,
+     "innerSlope": 1.0305,
+     "outerSlope": 1.1869,
+     "cutoff": 32.573
+    },
+    {
+     "r": 34.22,
+     "width": 23.686,
+     "weight": -0.20794,
+     "innerSlope": 0.87567,
+     "outerSlope": 1.2003,
+     "cutoff": 62.52
+    }
+   ],
+   "angular": 0
+  },
+  "c_from_c": {
+   "rings": [
+    {
+     "r": 10.217,
+     "width": 4.4203,
+     "weight": -1.0006,
+     "innerSlope": 0.96451,
+     "outerSlope": 1.0632,
+     "cutoff": 32.696
+    },
+    {
+     "r": 19.699,
+     "width": 7.4098,
+     "weight": 0.35003,
+     "innerSlope": 1.2163,
+     "outerSlope": 1.2135,
+     "cutoff": 26.266
+    }
+   ],
+   "angular": 0
+  },
+  "b_from_c": {
+   "rings": [
+    {
+     "r": 27.615,
+     "width": 2.952,
+     "weight": -0.86332,
+     "innerSlope": 0.92076,
+     "outerSlope": 1.1657,
+     "cutoff": 40.586
+    },
+    {
+     "r": 5.1021,
+     "width": 2.3825,
+     "weight": 0.2903,
+     "innerSlope": 0.84937,
+     "outerSlope": 0.92121,
+     "cutoff": 29.172
+    }
+   ],
+   "angular": 0
+  },
+  "a_from_c": {
+   "rings": [
+    {
+     "r": 27.485,
+     "width": 3.4648,
+     "weight": -1.167,
+     "innerSlope": 1.0435,
+     "outerSlope": 1.2642,
+     "cutoff": 40.395
+    },
+    {
+     "r": 5.0277,
+     "width": 2.5064,
+     "weight": 0.28666,
+     "innerSlope": 0.85238,
+     "outerSlope": 1.05,
+     "cutoff": 28.747
+    }
+   ],
+   "angular": 0
+  }
+ },
+ "potentials": {
+  "u_a": [
+   {
+    "kernel": "a_from_a",
+    "from": "a",
+    "weight": 0.9683
+   },
+   {
+    "kernel": "a_from_b",
+    "from": "b",
+    "weight": 1.1725
+   },
+   {
+    "kernel": "a_from_c",
+    "from": "c",
+    "weight": 1.057
+   }
+  ],
+  "u_b": [
+   {
+    "kernel": "b_from_a",
+    "from": "a",
+    "weight": 1.0741
+   },
+   {
+    "kernel": "b_from_b",
+    "from": "b",
+    "weight": 1.1455
+   },
+   {
+    "kernel": "b_from_c",
+    "from": "c",
+    "weight": 0.986
+   }
+  ],
+  "u_c": [
+   {
+    "kernel": "c_from_a",
+    "from": "a",
+    "weight": 0.79298
+   },
+   {
+    "kernel": "c_from_b",
+    "from": "b",
+    "weight": -0.86462
+   },
+   {
+    "kernel": "c_from_c",
+    "from": "c",
+    "weight": 1.0429
+   }
+  ]
+ },
+ "params": {
+  "mu_a": 0.16509,
+  "sigma_a": 0.024929,
+  "mu_b": 0.086368,
+  "mu_c": 0.031886,
+  "sigma_c": 0.021135,
+  "p1": 0.020116,
+  "p2": 0.0059979
+ },
+ "growth": {
+  "a": "bump(u_a, mu_a, sigma_a)",
+  "b": "skewbump(u_b, mu_b, p1, p2)",
+  "c": "bump(u_c, mu_c, sigma_c)"
+ },
+ "init": {
+  "type": "creature",
+  "patch": {
+   "size": [
+    38,
+    38
+   ],
+   "scale": 1,
+   "data": "Y2AYBbgAKydBJfL2ERl5GRF2snjUyPjVLj1y48GdUytrvURxKdLLWX7r938weLU2QwW7IoPSXR//w8GRAkVsihRztn/5///q0p7upTdByvbHY1HEErTwxf87c0LURUVUfGeDlM2zwlSlVX3639VJFuBgYDecCFR1LQ1Tlcfs52dXe7JDOGx2e////9ejhK6IJ27j+oMN8GASqQMatswUXZVk9po1W1N5YFz2aKCqLfYYgZ5fvXx9LCfCL0BVmzFUyWQXzluXKQDjcqQAVS3FsFEwPqV/XYsmXBPQkz+6MMPVO7h26aIYaOzxhAGNuoglJAzi0yeunRYmy8rAwCwWuBVo1BwsocoX6F8ya8PC8gBrK7/ag8DQ2p3IhSWK1JLDq+Zs2blx1frDT/7//3WgWBlrmtBPKaiYuu7g+dv///95uC5fC0f6Ug+pXbDn4r2Ht0+v7wiXx5lWBUyDc2o7OhvygvVZ8KV7FilNA3010dEyYhQMG8DIxs3DwUxAkbChV2iAo7YoKx41zKshBfSNIA1u3DkNqADMePw/TZcLl6r//x2grAX/45VxZMmX/1Pg7FP/XQSwKjL7vwOJ9zlNkRGbqu1XkWuLK7v1sFp5daskEm/Hf1M2bKoOr0L2/fb/xljDbOMK5NL2wSd1Jmyq5i9OQeL9zRbH6sfwWXMQ8Xf0vwU79vCaO78L5nnb/40iOIJecNbCmV4Q7/5/KIkzHqU2r1i/ftX2N///7+PHl3BKboOSxCMVxtGMNgpGwcgEZqkJcgQVRS4+9fqmBwFFavWLNl/7f5pAdWVa0TVx/euXOvhVqafXti+6fE4ZvyoO35Lu5Qd7CbleJqRqQj1hTzKrqI0mh1FAVwAA"
+  },
+  "places": [
+   {
+    "x": 128,
+    "y": 128,
+    "z": 0,
+    "angle": 0,
+    "mirror": false
+   }
+  ],
+  "noise": 0,
+  "seed": 1
+ }
+}

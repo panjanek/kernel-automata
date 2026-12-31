@@ -1,0 +1,149 @@
+{
+ "schema": 1,
+ "name": "wanderer-0407",
+ "notes": "spinner-0407 used to spin; with matter that tires and rests slowly it wanders. Passed 12 copies, turned and disturbed, the last at double resolution, and 4 with half the time step. Study 8.",
+ "world": {
+  "size": [
+   256,
+   256
+  ],
+  "dt": 0.1
+ },
+ "channels": [
+  "a",
+  "b",
+  "t"
+ ],
+ "kernels": {
+  "a_from_a": {
+   "rings": [
+    {
+     "r": 9,
+     "width": 3,
+     "weight": 1,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 64
+    },
+    {
+     "r": 22,
+     "width": 6,
+     "weight": -0.45,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 64
+    }
+   ],
+   "angular": 0
+  },
+  "b_from_a": {
+   "rings": [
+    {
+     "r": 10,
+     "width": 3.5235,
+     "weight": 0.8,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 64
+    }
+   ],
+   "angular": 0
+  },
+  "b_from_b": {
+   "rings": [
+    {
+     "r": 13.324,
+     "width": 5,
+     "weight": -0.6,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 60.911
+    }
+   ],
+   "angular": 0
+  },
+  "a_from_b": {
+   "rings": [
+    {
+     "r": 12,
+     "width": 4,
+     "weight": 1,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 64
+    },
+    {
+     "r": 26,
+     "width": 7,
+     "weight": -0.6,
+     "innerSlope": 1.2271,
+     "outerSlope": 1,
+     "cutoff": 64
+    }
+   ],
+   "angular": 0
+  }
+ },
+ "potentials": {
+  "u_a": [
+   {
+    "kernel": "a_from_a",
+    "from": "a",
+    "weight": 1
+   },
+   {
+    "kernel": "a_from_b",
+    "from": "b",
+    "weight": 1
+   }
+  ],
+  "u_b": [
+   {
+    "kernel": "b_from_a",
+    "from": "a",
+    "weight": 0.75074
+   },
+   {
+    "kernel": "b_from_b",
+    "from": "b",
+    "weight": 1
+   }
+  ]
+ },
+ "params": {
+  "mu_a": 0.113,
+  "sigma_a": 0.0098995,
+  "mu_b": 0.069461,
+  "sigma_b": 0.014213,
+  "slow": 0.01,
+  "drag_a": 1,
+  "drag_b": 1
+ },
+ "growth": {
+  "a": "bump(u_a, mu_a, sigma_a) - drag_a*t",
+  "b": "bump(u_b, mu_b, sigma_b) - drag_b*t",
+  "t": "slow*(min(a + b, 1) - t)"
+ },
+ "init": {
+  "type": "creature",
+  "patch": {
+   "size": [
+    50,
+    48
+   ],
+   "scale": 1,
+   "data": "7Vl7iFVFGN9zzsyZmXNmzpzHfXj3rnfX9bGWWxalYtIDQtNMJNQspDbaFEKQhF6CihEhIv2j2UMqMcgiEnqohf1nQWhK/0hFGmVGhBFEK5hhTd+c6+49995z7x4h/Ot+e3f3fnO+33y/+R4ze2e7ujpytcXmvs9xVmvWd+vQO78okKNryub49sGc4W8vnf9u78Zndhz/B1ALxrEnNzzy628v1SZ+DjC8HUDM3/f7tnqXB5Xa0hrgLzn5Q6FxcIlSh1oBnEWnT6WNK7UnHWDOPfJz+hOlbksdr2weWZyOmK4upobpbnW0Fd9D6rOU0Z5dIzNbITyVxneuOjPQMopr/nqxaYzep3Yn9fK1Se1Ota8JEb7899sJ9Yvh2998uqYO7Hi/CdH9zYXVNe1z/aN/85heWn+43IiYpM7fXNOWxm6fHdNz6z+d1oiYqv7M1RxWf616Y3SguO5gbyNiihpJdNCEy8ke1fsfe1c2InrVBVbT3mtAzB56oWnleXVpek3bNKMece+CDc35+FKtSxafpvj66MTi0enLmtM6pM4mNKm+3nXu+Kh2y/0Ba0YU1L/1A4vCsUZ8eMa8tNrZofanF5W1+J6ua9IeUKXSEXNX0Z70J1L9kdaacx7yW9b0JfVa835315Bss/v8pE70149MfnAl7rLbQN5SattgbfcdWDE82EXab4rysPpgzxMLp5VKU+c98PjaG7vGA2jZ+dWuLc9v3fTU6vnlzGfBkrUbV1xX6ZnYORU70pGOdCQ+NLBtXYk9Ls2YPWdmn8gM4IOL1+8/fuLDDX0ZAeT6lR+rWE4sz4aoLD2iLsuxWZkWcdP2UYC6uDfTKu48G1tfOHP6+5Of2BkQcmEMOHfglZ2v7t42OwPCvSNGfPTkskVLly+cnCV5gyMA+HHrrOz587YC4sDcK0k5OaWODV9hWW2f32mtjnSkIx25qmIYpmkaRmZz87JYlmVmszcMwxgDmVns9eRakBbLMsYD6HmNqoAPhHE7N4ZlGDCnUXMDgm1ktgbApFVW1cXAO+CFCW5FDFaKRlnFkbK0BrxIi6tFmB8AFrKqcY1DpVcOiCrEQNhu4ISsGFBbOvjStDAlRpeJbMJIvQuE4BtMwN6qBtaK32JsU4IJtYmNUB0CI0t/meAdBI3RQ7YtBKNIP0dJUrGRJgVvsK0ljgP4xNwLmaU5J3NjWLa21KwQsqnjuK7DiA4AQlQEkpgaAK8EKVtDLB0csI+FMazxjLuO51QDk6gZ+IOV2ODEMm1CKXO48DzhEnDBBGfMl1Y1KgkfAKg6gci4YK5FuAgRJhzXcX0grFklQgURBIiehblccAEiXceyGGeOQ7zArTJOIhjVPoAGBUq+L6UMfQ5ZY/ByhS9gHWYy6YbtMAqlDZ5tF2w98OH5mhDBFGhGElwQRpN/trqcEN1AhiUkePDASSA8CBixCReRB0FndddYYEfAh+4QwsEJgMIoiFyXEmY7PPQJZbzuCtrwImqjuKWw50dSiCDKFYrcoYxBRnIho9zz6qrdzxMM1Q4vLIQvwzAI8sWCyx0IneMWSlzIhltup+gg3YOweMfLAakg7O4ucvBXLAV+vgzQho6yiz6OAYYJ6wiiMFeY2FPkMpfvLvVUevuDpossK4gcDMVqGIjzyPfDMJxYzns+Z8iU+SmTc80bg5QCWkb3EPUCPwjCqKfULV0ECyOyP+W+GBAuNJoBheIKSIbnh33lkoAOgMqUlbStQfiEUMsmJnLdUAKo0FspMGhXyEj6ZRwPbGhNGzCuB4sIcuVJFd/FFFuUtviw4kOjYihHk3i+hGCV+isBx8hueXfnSEIsAg0CTSRC6Ye9A6VIojafDJlHkW5D0yQupC9f7K8UI7/tfzM4rNs2oaswFcAqX+7NF6L2xwfsBLBrmbAJ8iCXj3rKUX78jyuwC0FCiAhzMihMyHQM6iMDUSDlhZlPWtjWKNR78H8d3f8B"
+  },
+  "places": [
+   {
+    "x": 128,
+    "y": 128,
+    "z": 0,
+    "angle": 0,
+    "mirror": false
+   }
+  ],
+  "noise": 0,
+  "seed": 1
+ }
+}

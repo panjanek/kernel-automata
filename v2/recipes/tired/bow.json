@@ -1,0 +1,288 @@
+{
+ "schema": 1,
+ "name": "bow",
+ "notes": "A swinging chain of seven cells. It was left when a closed bracelet opened, and needs no tiredness itself. Passed 12 copies, turned and disturbed, the last at double resolution, and 4 with half the time step. Study 8.",
+ "world": {
+  "size": [
+   256,
+   256
+  ],
+  "dt": 0.1
+ },
+ "channels": [
+  "a",
+  "b",
+  "c"
+ ],
+ "kernels": {
+  "a_from_a": {
+   "rings": [
+    {
+     "r": 5.0334,
+     "width": 6.9525,
+     "weight": 0.51581,
+     "innerSlope": 0.8549,
+     "outerSlope": 0.94926,
+     "cutoff": 16.107
+    },
+    {
+     "r": 26.376,
+     "width": 7.3099,
+     "weight": -0.43078,
+     "innerSlope": 1.6018,
+     "outerSlope": 0.92544,
+     "cutoff": 35.166
+    }
+   ],
+   "angular": 0
+  },
+  "c_from_a": {
+   "rings": [
+    {
+     "r": 38.399,
+     "width": 4.2309,
+     "weight": -0.65258,
+     "innerSlope": 0.73666,
+     "outerSlope": 1.4536,
+     "cutoff": 56.436
+    },
+    {
+     "r": 6.4197,
+     "width": 3.4051,
+     "weight": 0.30895,
+     "innerSlope": 1.2576,
+     "outerSlope": 0.93323,
+     "cutoff": 36.706
+    }
+   ],
+   "angular": 0
+  },
+  "b_from_a": {
+   "rings": [
+    {
+     "r": 22.003,
+     "width": 4.3283,
+     "weight": 1.0898,
+     "innerSlope": 1.245,
+     "outerSlope": 0.88904,
+     "cutoff": 32.337
+    },
+    {
+     "r": 11.21,
+     "width": 3.6216,
+     "weight": 0.36542,
+     "innerSlope": 0.64321,
+     "outerSlope": 1.4419,
+     "cutoff": 64.097
+    }
+   ],
+   "angular": 0
+  },
+  "b_from_b": {
+   "rings": [
+    {
+     "r": 14.496,
+     "width": 1.8932,
+     "weight": 0.82664,
+     "innerSlope": 0.77109,
+     "outerSlope": 0.73982,
+     "cutoff": 21.707
+    }
+   ],
+   "angular": 0
+  },
+  "a_from_b": {
+   "rings": [
+    {
+     "r": 16.384,
+     "width": 9.7373,
+     "weight": 1.1059,
+     "innerSlope": 0.79463,
+     "outerSlope": 0.7249,
+     "cutoff": 52.429
+    },
+    {
+     "r": 25.66,
+     "width": 20.109,
+     "weight": -0.28987,
+     "innerSlope": 1.514,
+     "outerSlope": 0.6283,
+     "cutoff": 46.882
+    }
+   ],
+   "angular": 0
+  },
+  "c_from_b": {
+   "rings": [
+    {
+     "r": 11.367,
+     "width": 3.9678,
+     "weight": 0.59222,
+     "innerSlope": 1.2116,
+     "outerSlope": 0.99859,
+     "cutoff": 36.374
+    },
+    {
+     "r": 36.263,
+     "width": 42.288,
+     "weight": -0.16611,
+     "innerSlope": 1.0791,
+     "outerSlope": 0.80463,
+     "cutoff": 66.254
+    }
+   ],
+   "angular": 0
+  },
+  "c_from_c": {
+   "rings": [
+    {
+     "r": 7.9788,
+     "width": 3.4491,
+     "weight": 0.72207,
+     "innerSlope": 0.59379,
+     "outerSlope": 1.6931,
+     "cutoff": 25.533
+    },
+    {
+     "r": 12.596,
+     "width": 4.8438,
+     "weight": -0.54214,
+     "innerSlope": 1.8328,
+     "outerSlope": 1.266,
+     "cutoff": 16.794
+    }
+   ],
+   "angular": 0
+  },
+  "b_from_c": {
+   "rings": [
+    {
+     "r": 15.039,
+     "width": 4.8879,
+     "weight": -1.3047,
+     "innerSlope": 1.2357,
+     "outerSlope": 1.0441,
+     "cutoff": 22.103
+    },
+    {
+     "r": 4.9174,
+     "width": 1.9943,
+     "weight": 0.44718,
+     "innerSlope": 0.78838,
+     "outerSlope": 0.59369,
+     "cutoff": 28.116
+    }
+   ],
+   "angular": 0
+  },
+  "a_from_c": {
+   "rings": [
+    {
+     "r": 26.821,
+     "width": 2.4649,
+     "weight": -1.4821,
+     "innerSlope": 0.84408,
+     "outerSlope": 1.2062,
+     "cutoff": 39.419
+    },
+    {
+     "r": 8.3386,
+     "width": 1.046,
+     "weight": 0.20849,
+     "innerSlope": 1.246,
+     "outerSlope": 1.7262,
+     "cutoff": 47.678
+    }
+   ],
+   "angular": 0
+  }
+ },
+ "potentials": {
+  "u_a": [
+   {
+    "kernel": "a_from_a",
+    "from": "a",
+    "weight": 0.93176
+   },
+   {
+    "kernel": "a_from_b",
+    "from": "b",
+    "weight": 1.6982
+   },
+   {
+    "kernel": "a_from_c",
+    "from": "c",
+    "weight": 0.75173
+   }
+  ],
+  "u_b": [
+   {
+    "kernel": "b_from_a",
+    "from": "a",
+    "weight": 1.623
+   },
+   {
+    "kernel": "b_from_b",
+    "from": "b",
+    "weight": 1.4395
+   },
+   {
+    "kernel": "b_from_c",
+    "from": "c",
+    "weight": 0.96132
+   }
+  ],
+  "u_c": [
+   {
+    "kernel": "c_from_a",
+    "from": "a",
+    "weight": 1.18
+   },
+   {
+    "kernel": "c_from_b",
+    "from": "b",
+    "weight": 1.0511
+   },
+   {
+    "kernel": "c_from_c",
+    "from": "c",
+    "weight": 0.87282
+   }
+  ]
+ },
+ "params": {
+  "mu_a": 0.22213,
+  "sigma_a": 0.017477,
+  "mu_b": 0.13675,
+  "sigma_b": 0.014294,
+  "mu_c": 0.10574,
+  "sigma_c": 0.024895
+ },
+ "growth": {
+  "a": "bump(u_a, mu_a, sigma_a)",
+  "b": "bump(u_b, mu_b, sigma_b)",
+  "c": "bump(u_c, mu_c, sigma_c)"
+ },
+ "init": {
+  "type": "creature",
+  "patch": {
+   "size": [
+    44,
+    106
+   ],
+   "scale": 1,
+   "data": "7ZhNaFNBEIBXY2i1UlOR+hNUrEFEUQtqW4s0/oOXHlIoHgSlqMGL0INWlEYUROgh4EF7qGIQ6l+1tChWvFVBCY0e2rReUpFSo+Iv4g+RmnF3X97LU2FnAqIe5jtk5/Ax7Nud92Y3QjAMwzAMwzAMwzAMwzAMwzAMwzAMwzAMwzAMwzB/gyklvhnFJNPrr67f2bhlCcEuWRM+ezce74rUTcPU4trWh6DpDE5G3IrmBNgsMqtFWy9BHrPr25VwuSeMbnk4DdTEpbst6Xsmg7qebVr9lgqva5HjoFGer9TsfRWmsMST9AwW6BhdCa+ST+lwH+aK19IdELTEIr8APair5Os6WAokebkdDBNkPa6QQRKXJ/T4VsppPLGu3ib1oBVmtxNgSI2HlHsNT7zHVxYa0+URwBc53pexqq4edx0Omt2LbrdfFJAYmfAsy/r0Lit/o0jiBqWOX42ef0aoii7pdFQLsfYxLtcAvKgl1rFU7jnRStS98kspmVw7CqCTyDrGesqE8+92Et87jxzmqpV+grjlShq1NjCCTeKVUxFf8O7x3HYThK70Juc+XY27HXbiR7j7wJnxaSHoJY+pg9I5qveY9GUT9LL8Pfq/3UKeDaDopx7yZ/bC5d6guxOC7kbpaq5F056sElF7pdN7fJg0B4CUHl+qMwV1h3EX4H0uqgIoxVx7/X2Ug0QuShbgAtRQDyiEwhnQC9udJhSZj16Pc1zqdLNa5VIb6GVzrIDWXWZWj0ilzj97mXaRQ/5lgB3y0uBZaL/IBkYAVlnnd9KZ0qs7G83V4+IzAB9QVTeeqSdlt9poVG/Kz0FIBY0Amf1GdVymjalA3Xaa0W0YU/UakkGfUb2t3AMq6kbXQKkjKtjwFduGO1K9ME9F59C0/dLoCcqCnYnXeEwaHyObAv5K/DAS1F29veWwvDDA5gIqF3t7W/NqG/p9dm6GnwlnkZil3iJdpz1729u28/8P/4of"
+  },
+  "places": [
+   {
+    "x": 128,
+    "y": 128,
+    "z": 0,
+    "angle": 0,
+    "mirror": false
+   }
+  ],
+  "noise": 0,
+  "seed": 1
+ }
+}

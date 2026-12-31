@@ -1,0 +1,172 @@
+{
+ "schema": 1,
+ "name": "flower",
+ "notes": "Seven petals around a ring; the second colour is slowed down where there is much of the first. Passed 12 copies, turned and disturbed, the last at double resolution, and 4 with half the time step. Study 8.",
+ "world": {
+  "size": [
+   256,
+   256
+  ],
+  "dt": 0.1
+ },
+ "channels": [
+  "a",
+  "b"
+ ],
+ "kernels": {
+  "a_from_a": {
+   "rings": [
+    {
+     "r": 8.3768,
+     "width": 1.5616,
+     "weight": -1.1253,
+     "innerSlope": 1.1161,
+     "outerSlope": 1.2055,
+     "cutoff": 26.806
+    },
+    {
+     "r": 26.994,
+     "width": 3.6098,
+     "weight": 1.3579,
+     "innerSlope": 1,
+     "outerSlope": 1.0829,
+     "cutoff": 35.992
+    }
+   ],
+   "angular": 0
+  },
+  "b_from_a": {
+   "rings": [
+    {
+     "r": 12.555,
+     "width": 3.6663,
+     "weight": 0.84571,
+     "innerSlope": 1,
+     "outerSlope": 1.0441,
+     "cutoff": 40.175
+    },
+    {
+     "r": 33.937,
+     "width": 4.2041,
+     "weight": -0.38403,
+     "innerSlope": 1.1192,
+     "outerSlope": 0.80738,
+     "cutoff": 45.25
+    }
+   ],
+   "angular": 0
+  },
+  "b_from_b": {
+   "rings": [
+    {
+     "r": 6.5215,
+     "width": 3.5001,
+     "weight": -0.19034,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 59.625
+    },
+    {
+     "r": 12.996,
+     "width": 5,
+     "weight": 0.57006,
+     "innerSlope": 0.97783,
+     "outerSlope": 1,
+     "cutoff": 69.31
+    },
+    {
+     "r": 29.615,
+     "width": 6.2185,
+     "weight": -0.7,
+     "innerSlope": 1.4678,
+     "outerSlope": 0.6474,
+     "cutoff": 75.814
+    }
+   ],
+   "angular": 0
+  },
+  "a_from_b": {
+   "rings": [
+    {
+     "r": 8.6599,
+     "width": 3.6653,
+     "weight": 0.83753,
+     "innerSlope": 1.0864,
+     "outerSlope": 1.0156,
+     "cutoff": 25.98
+    },
+    {
+     "r": 29.282,
+     "width": 6.6367,
+     "weight": -0.39196,
+     "innerSlope": 0.95753,
+     "outerSlope": 1.2093,
+     "cutoff": 38.652
+    }
+   ],
+   "angular": 0
+  }
+ },
+ "potentials": {
+  "u_a": [
+   {
+    "kernel": "a_from_a",
+    "from": "a",
+    "weight": 1
+   },
+   {
+    "kernel": "a_from_b",
+    "from": "b",
+    "weight": 0.84474
+   }
+  ],
+  "u_b": [
+   {
+    "kernel": "b_from_a",
+    "from": "a",
+    "weight": 1
+   },
+   {
+    "kernel": "b_from_b",
+    "from": "b",
+    "weight": 0.91848
+   }
+  ]
+ },
+ "params": {
+  "mu_a": 0.10883,
+  "mu_b": 0.08561,
+  "sigma_b": 0.024431,
+  "p1": 0.74366,
+  "p2": 0.11728,
+  "p3": 0.0084523,
+  "p4": 0.013174,
+  "p5": 0.0037485
+ },
+ "growth": {
+  "a": "skewbump(u_a, mu_a, p4, p5)",
+  "b": "(bump(u_b, mu_b, sigma_b))*(1 - p1*sigmoid(u_a, p2, p3))"
+ },
+ "init": {
+  "type": "creature",
+  "patch": {
+   "size": [
+    56,
+    60
+   ],
+   "scale": 1,
+   "data": "Y2AYBcMO/AcBDdK1TQaTpGoTgOj4T7p9N0DkfnL8h2odBwkBg8Tb30a0jSxI7Nn/X5eRESk7gJZPIl3bY6h/yUsIMrjlHP///4MpepFgXIIccwFDwVVC+s4gpZKJF6xhwhMIaHOD+f2/7awJhgxJIZb2OsqJf779n14+sRGPKxNg+vp35yMJu0/9W0QgzP7+NwfZu7sORZRtXx/B0M5Kji8s9kXVxxC3jMi4CkbjfyFSnw4afzeR+jzR+EFwlhg+bdIdqHzxaVBG1/8H+JJNmzkqX3s9mGr5vwQY5Lq49SWiclVkNEGU2n9WIMk6B7e+ArRQigBT1u3g8gK7PmEpTgaf2ahiBhkQ+h3IHQs9MfTI7fj/5eihW/97L6Dpg6XwN/+xpW+Og1fA9OTTD1El7JiRMpoFphuXrANT/leOVqIGJ4HY9t0lAaK+8jNolKMEJ6FksnY5yCmuIKaxj4OBsQq4OHQ2UiWgz/39//8fEFymguxQb08XN++PXqQXYyGbHBnk/uuQrpFxB9Dm/yqka1wBxILklLogPfVkaLytyMBQQqy+Od1IFi44/X8rUbqc/tusXwrnORw/2kiUttJLZFXuEC3k6MsCEudLSdZn+f//r/f/Z5ERZ0VP/18bbTSOglEwCkY4KGhOVSNdl8SkV/9/bQ8mWd8scEf1b6cQadr6/kPB9QRStE34jwCXs3SJ1CW34z8KON5DjC6u0v/o4NVCgrqYNtyFKt5fmdZ6Gcr+XEdI29GvEIV+UIGoX2D+Qzn8+pa+ACubqoDo5ZSDRZrw65sHVrROCqWbA3aANF59/mB9tqiCM0BiVXj16YL1oQlKgsQeCODtqoCC4Ra66GaQRrwJR+ALUMUMrK7H25kT/g5UkY4uqgJOb3x49KmBVLiji8qARO/hi0I3kAozdFEjkOgxfPqyQSoM0EUzQKJ9THj0dWOJPgaGXSBRKzzaVFaBVMRijBoBwWK8Dc8T/7EMmWRidTwyaD4KUvLOBLX/foqQdQwMq1+BNO4TQRZLAQkZEehbLQQn0CNIGcLxLFBgF6H8Ds1u/5OgfJF4cGHjR7h8iYfk+P+zY70iG3Z8A7PPEFMw2VzCKJiyiCoHpdeiadsiSlwBytSEpOnZrtnEF9guMy69eX56YbGnKhuJFYuUJKk6RsEoGAWkAwA="
+  },
+  "places": [
+   {
+    "x": 128,
+    "y": 128,
+    "z": 0,
+    "angle": 0,
+    "mirror": false
+   }
+  ],
+  "noise": 0,
+  "seed": 1
+ }
+}

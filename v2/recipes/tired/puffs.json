@@ -1,0 +1,152 @@
+{
+ "schema": 1,
+ "name": "puffs",
+ "notes": "From nothing: flies and leaves tired matter in puffs. Passed 12 copies, turned and disturbed, the last at double resolution, and 4 with half the time step. Study 8.",
+ "world": {
+  "size": [
+   256,
+   256
+  ],
+  "dt": 0.1
+ },
+ "channels": [
+  "a",
+  "b",
+  "t"
+ ],
+ "kernels": {
+  "a_from_a": {
+   "rings": [
+    {
+     "r": 9.039,
+     "width": 2.579,
+     "weight": 1,
+     "innerSlope": 1,
+     "outerSlope": 1
+    }
+   ],
+   "angular": 0
+  },
+  "a_from_b": {
+   "rings": [
+    {
+     "r": 2.73,
+     "width": 2.187,
+     "weight": 1,
+     "innerSlope": 1,
+     "outerSlope": 1
+    }
+   ],
+   "angular": 0
+  },
+  "b_from_a": {
+   "rings": [
+    {
+     "r": 11.27,
+     "width": 2.95,
+     "weight": 1,
+     "innerSlope": 1,
+     "outerSlope": 1
+    },
+    {
+     "r": 16.21,
+     "width": 3.416,
+     "weight": 0.02606,
+     "innerSlope": 1,
+     "outerSlope": 1
+    }
+   ],
+   "angular": 0
+  },
+  "b_from_b": {
+   "rings": [
+    {
+     "r": 6.655,
+     "width": 2.694,
+     "weight": 1,
+     "innerSlope": 1,
+     "outerSlope": 1
+    },
+    {
+     "r": 7.379,
+     "width": 3.652,
+     "weight": 0.4731,
+     "innerSlope": 1,
+     "outerSlope": 1
+    },
+    {
+     "r": 15.49,
+     "width": 2.052,
+     "weight": -0.9905,
+     "innerSlope": 1,
+     "outerSlope": 1
+    }
+   ],
+   "angular": 0
+  }
+ },
+ "potentials": {
+  "u_a": [
+   {
+    "kernel": "a_from_a",
+    "from": "a",
+    "weight": 1
+   },
+   {
+    "kernel": "a_from_b",
+    "from": "b",
+    "weight": 0.385
+   }
+  ],
+  "u_b": [
+   {
+    "kernel": "b_from_b",
+    "from": "b",
+    "weight": 1
+   },
+   {
+    "kernel": "b_from_a",
+    "from": "a",
+    "weight": 0.4023
+   }
+  ]
+ },
+ "params": {
+  "mu_a": 0.3171,
+  "sigma_a": 0.05022,
+  "decay_a": 0.0562,
+  "mu_b": 0.3263,
+  "sigma_b": 0.07791,
+  "decay_b": 0,
+  "slow": 0.03981,
+  "drag_a": 1.262,
+  "drag_b": 1.514
+ },
+ "growth": {
+  "a": "bump(u_a, mu_a, sigma_a) - decay_a*a - drag_a*t",
+  "b": "bump(u_b, mu_b, sigma_b) - decay_b*b - drag_b*t",
+  "t": "slow*(min(a + b, 1) - t)"
+ },
+ "init": {
+  "type": "creature",
+  "patch": {
+   "size": [
+    32,
+    32
+   ],
+   "scale": 1,
+   "data": "Y2AYBaNgFIyCUcDAwCavIc/HhEvWdvP////vzgmRYsQq/R8KfnfoMGPKcr/9Dwddyli0/0LI/0zgxpDO+/fUhUEm9wZYwRIlDPmThyCuOgGSv2uJIf/vP0Te4TtIgRu6dNH//2wQ1h2QvCO6fNX//+oQ1k2g9BMNdHm9P/9nQ1gg8+dzYNh/5v9/XxA9HWS8Pab3zb/8/5/NzuAEkm7AFrypn///n3kOJD0fe/QIdM268uLv///l+GLYdMloKh8FOAEjIx5JJnYeHm4OFlzlg6Kega66goQAJzM2QwzCoyNDfJwttBVEuDCLB0G/ms7mysK0SF97PUURDjQrmAzDGxcsnt9bV5wd62+nLcvHguJmaeuIiukrZuRm5mRlpEd7mauIsCNcwMghbR6Q0z6/LdDDPzw+JSU5xFFLkhMuz8IjpusWU9JWEm5uaOURGp+SEeOuL42Q5xFSNPdJjI+PdtVS1LP2jUnLTvQylOaAy/OLa9h6+fmHBDtpS6mYeETnFKV464uzIlwnpWXu4Oru6+9mpqRg5B5fXpXsrsmPFECSyoZWdk4ePr7O5gZmfrn91fF2sijek9cxtXJw8fIP8guOK18wrThYhx01dNQMLGycPYOiMppXrljSmWLBjh642sbWjl4hqZ0Tp0zpzrLFEjd6Zg6e4VkFxQXJHjxYo1bP0t0vOMTfXgJX0tA1MjMzUMGTeGRkJLjxpjwe5gFJ8QA="
+  },
+  "places": [
+   {
+    "x": 128,
+    "y": 128,
+    "z": 0,
+    "angle": 0,
+    "mirror": false
+   }
+  ],
+  "noise": 0,
+  "seed": 1
+ }
+}

@@ -1,0 +1,303 @@
+{
+ "schema": 1,
+ "name": "rotor",
+ "notes": "Two arms that turn quickly inside a disc. Its growth is the largest of three curves. Passed 12 copies, turned and disturbed, the last at double resolution, and 4 with half the time step. Study 8.",
+ "world": {
+  "size": [
+   256,
+   256
+  ],
+  "dt": 0.1
+ },
+ "channels": [
+  "a",
+  "b",
+  "c"
+ ],
+ "kernels": {
+  "a_from_a": {
+   "rings": [
+    {
+     "r": 21.411,
+     "width": 5.7048,
+     "weight": -0.65347,
+     "innerSlope": 1.2931,
+     "outerSlope": 1,
+     "cutoff": 33.305
+    },
+    {
+     "r": 5.9621,
+     "width": 3.8818,
+     "weight": 0.093393,
+     "innerSlope": 1,
+     "outerSlope": 0.99123,
+     "cutoff": 40.166
+    }
+   ],
+   "angular": 0
+  },
+  "c_from_a": {
+   "rings": [
+    {
+     "r": 33.452,
+     "width": 3.2476,
+     "weight": 0.15177,
+     "innerSlope": 0.93684,
+     "outerSlope": 1,
+     "cutoff": 81.188
+    },
+    {
+     "r": 38.885,
+     "width": 10.091,
+     "weight": 0.31875,
+     "innerSlope": 0.81695,
+     "outerSlope": 0.88407,
+     "cutoff": 69.128
+    }
+   ],
+   "angular": 0
+  },
+  "b_from_a": {
+   "rings": [
+    {
+     "r": 10.095,
+     "width": 6.0722,
+     "weight": -1,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 37.562
+    },
+    {
+     "r": 21.002,
+     "width": 9.7445,
+     "weight": 1.0903,
+     "innerSlope": 1.4389,
+     "outerSlope": 1.1003,
+     "cutoff": 28.003
+    }
+   ],
+   "angular": 0
+  },
+  "b_from_b": {
+   "rings": [
+    {
+     "r": 5.0354,
+     "width": 1.737,
+     "weight": 0.90214,
+     "innerSlope": 1.5178,
+     "outerSlope": 1.4846,
+     "cutoff": 34.99
+    },
+    {
+     "r": 9.7806,
+     "width": 6.5572,
+     "weight": -1.3396,
+     "innerSlope": 1,
+     "outerSlope": 1.2261,
+     "cutoff": 24.202
+    }
+   ],
+   "angular": 0
+  },
+  "a_from_b": {
+   "rings": [
+    {
+     "r": 8.6,
+     "width": 4.1994,
+     "weight": -0.80035,
+     "innerSlope": 1,
+     "outerSlope": 0.82129,
+     "cutoff": 32
+    },
+    {
+     "r": 28.091,
+     "width": 5.5269,
+     "weight": 1.1833,
+     "innerSlope": 0.82122,
+     "outerSlope": 1,
+     "cutoff": 37.455
+    }
+   ],
+   "angular": 0
+  },
+  "c_from_b": {
+   "rings": [
+    {
+     "r": 12.582,
+     "width": 4.0579,
+     "weight": -0.051975,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 77.404
+    },
+    {
+     "r": 35.562,
+     "width": 7.5462,
+     "weight": 0.42751,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 74.838
+    }
+   ],
+   "angular": 0
+  },
+  "c_from_c": {
+   "rings": [
+    {
+     "r": 9.5967,
+     "width": 3.8524,
+     "weight": 0.12892,
+     "innerSlope": 0.85597,
+     "outerSlope": 0.84335,
+     "cutoff": 32
+    },
+    {
+     "r": 23.196,
+     "width": 9.3667,
+     "weight": -0.48748,
+     "innerSlope": 1.9247,
+     "outerSlope": 1.5586,
+     "cutoff": 48.923
+    }
+   ],
+   "angular": 0
+  },
+  "b_from_c": {
+   "rings": [
+    {
+     "r": 10.917,
+     "width": 3.9644,
+     "weight": -0.051577,
+     "innerSlope": 0.8328,
+     "outerSlope": 0.79956,
+     "cutoff": 51.386
+    },
+    {
+     "r": 53.328,
+     "width": 8,
+     "weight": 0.35,
+     "innerSlope": 0.84659,
+     "outerSlope": 0.86499,
+     "cutoff": 90.78
+    }
+   ],
+   "angular": 0
+  },
+  "a_from_c": {
+   "rings": [
+    {
+     "r": 11.006,
+     "width": 3.2476,
+     "weight": -0.051975,
+     "innerSlope": 1,
+     "outerSlope": 0.9718,
+     "cutoff": 58.696
+    },
+    {
+     "r": 28.839,
+     "width": 6.591,
+     "weight": 0.35,
+     "innerSlope": 1.1929,
+     "outerSlope": 1.1902,
+     "cutoff": 51.269
+    }
+   ],
+   "angular": 0
+  }
+ },
+ "potentials": {
+  "u_a": [
+   {
+    "kernel": "a_from_a",
+    "from": "a",
+    "weight": 0.81272
+   },
+   {
+    "kernel": "a_from_b",
+    "from": "b",
+    "weight": -0.7729
+   },
+   {
+    "kernel": "a_from_c",
+    "from": "c",
+    "weight": -0.44444
+   }
+  ],
+  "u_b": [
+   {
+    "kernel": "b_from_a",
+    "from": "a",
+    "weight": -0.2923
+   },
+   {
+    "kernel": "b_from_b",
+    "from": "b",
+    "weight": 0.67667
+   },
+   {
+    "kernel": "b_from_c",
+    "from": "c",
+    "weight": 1.3643
+   }
+  ],
+  "u_c": [
+   {
+    "kernel": "c_from_a",
+    "from": "a",
+    "weight": -1
+   },
+   {
+    "kernel": "c_from_b",
+    "from": "b",
+    "weight": 1.3096
+   },
+   {
+    "kernel": "c_from_c",
+    "from": "c",
+    "weight": 0.67667
+   }
+  ]
+ },
+ "params": {
+  "mu_a": 0.066605,
+  "sigma_a": 0.03015,
+  "mu_b": 0.098627,
+  "sigma_b": 0.021413,
+  "mu_c": 0.051831,
+  "sigma_c": 0.01901,
+  "p1": 0.46364,
+  "p2": 0.097719,
+  "p3": 0.049178,
+  "p4": 0.086218,
+  "p5": 0.030532,
+  "p6": 0.12827,
+  "p7": 0.026727
+ },
+ "growth": {
+  "a": "max(max((bump(u_a, mu_a, sigma_a))*(1 - p1*sigmoid(u_b, p2, p3)), bump(u_a, p4, p5)), bump(u_a, p6, p7))",
+  "b": "bump(u_b, mu_b, sigma_b)",
+  "c": "bump(u_c, mu_c, sigma_c)"
+ },
+ "init": {
+  "type": "creature",
+  "patch": {
+   "size": [
+    40,
+    40
+   ],
+   "scale": 1,
+   "data": "Y2AYBVQFFqefvbmzkZCq2/9hwBaPqlP/kQEbLmUP/qMCKezKnvxHB8LYlF35jwmwqcOi7P8dTGXvsan7T5xx//9HEakOw8AihFSJ7Efc6p6gSOFW9xQu84OBIR63ulK4zL/nt/B5GLs3/hKpzo5IdUTG237i1P1iICoh/MGRTokyDUPhezwZhA9hmCCBHCcOTIhvNUfLp1EwqEHwxkmpOoQUiUZ++3oj3cURf3JWip3z//9e/0BfFUMjPMo0Wnc//P9YTFzZNthVAY+6pj37t52NB+sIYsStzGpxX2Hb1GxwAeWph1tdep2rc+nclliQZ9UDmXGqKwhV1ChqMzYJkGFg4Izzwqku20dUqnSC6bISUIVq2pnKwIDdkbFx8prtl789ngvmld2s5OAXY8eizrzWPWo7sGCpAvMc/z9iF1LHFjwcda1zL//8/58bzDP4/19W0d8Lm4GOHfOmT/n/Xw3M0fv/f9r0LTPUsahjdfI3Uv3/3wHMsQeVbe/OZGHzCZcIO0P7rTww+zJQ2bNpixZh9TNQULC6RxzIUms7eOtktEzgMhlcwciV7A8kRULlW6q4GGR7LHCnrnhQe8TErDyAgUGy3QR3RIfJg0pfv0JzYHpYxINbnaGvCAODQEhttGfGliZ86drB29bU6M7/N6/f7cKfTbSt7Db+/vv72iwhfKqAkurLbt1eGK1FINcZpHYvWa4xWkSNglEwCkbBKBgFAw4A"
+  },
+  "places": [
+   {
+    "x": 128,
+    "y": 128,
+    "z": 0,
+    "angle": 0,
+    "mirror": false
+   }
+  ],
+  "noise": 0,
+  "seed": 1
+ }
+}

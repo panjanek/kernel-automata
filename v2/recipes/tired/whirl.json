@@ -1,0 +1,103 @@
+{
+ "schema": 1,
+ "name": "whirl",
+ "notes": "From nothing: one kind of matter that tires, going round in small circles. Passed 12 copies, turned and disturbed, the last at double resolution, and 4 with half the time step. Study 8.",
+ "world": {
+  "size": [
+   256,
+   256
+  ],
+  "dt": 0.1
+ },
+ "channels": [
+  "a",
+  "t"
+ ],
+ "kernels": {
+  "a_from_a": {
+   "rings": [
+    {
+     "r": 4.478,
+     "width": 2.595,
+     "weight": 1,
+     "innerSlope": 1,
+     "outerSlope": 1
+    },
+    {
+     "r": 17.51,
+     "width": 2.95,
+     "weight": -0.9067,
+     "innerSlope": 1,
+     "outerSlope": 1
+    }
+   ],
+   "angular": 0
+  },
+  "a_from_a_too": {
+   "rings": [
+    {
+     "r": 14.48,
+     "width": 3.486,
+     "weight": 1,
+     "innerSlope": 1,
+     "outerSlope": 1
+    },
+    {
+     "r": 17.79,
+     "width": 3.858,
+     "weight": 0.3946,
+     "innerSlope": 1,
+     "outerSlope": 1
+    }
+   ],
+   "angular": 0
+  }
+ },
+ "potentials": {
+  "u_a": [
+   {
+    "kernel": "a_from_a",
+    "from": "a",
+    "weight": 1
+   },
+   {
+    "kernel": "a_from_a_too",
+    "from": "a",
+    "weight": -0.6593
+   }
+  ]
+ },
+ "params": {
+  "mu_a": 0.1426,
+  "sigma_a": 0.02727,
+  "decay_a": 0,
+  "slow": 0.06212,
+  "drag_a": 1.065
+ },
+ "growth": {
+  "a": "bump(u_a, mu_a, sigma_a) - decay_a*a - drag_a*t",
+  "t": "slow*(a - t)"
+ },
+ "init": {
+  "type": "creature",
+  "patch": {
+   "size": [
+    32,
+    30
+   ],
+   "scale": 1,
+   "data": "Y2AYQYCJm5cJtyyPUUzt9IX9gTikpfyrJs1deezj/5Mu2KTFghv76uIdDTzW/H+fhynN7lrfVx2oCGJ6PbmUiCGvmNo7ocCJD8RktN24QBVd3rhk5tzGYEkwW8mhMxlNmtm6Ztn25dXmYI6gO0+SKJrPzSvXXri5KQoi78IpLYJmgHr2kpv/H3dB3GLPiOE+Qb/OQ9//PwkGhZOlDhb/q8Z0L538/z8zu5SlBSsWeWZlFwupz/+Tg7xNObAHMDsHw8TiAg9ZhlEwCrABRiYmJkZcksycgmJS0lJi/OzYlDDxSCooq6iqqWtqqEhwYkiziiqoKEiJi4lLyqlq6aoKoZUSbJLKCmJCwqJi4uJiYlKqetpiKApYJJRlhQSFxSSA9ksAVSjq6wgjO1tQSU5QQEhUUlZRSUFOWkJMTMlQkwsp3cspCQkIikjKq2rpaKopykiKiasbyyJ8IagiKSAgLCGnpmtiZmKgqSQjISZtoA3PRExSKkJA06WVdUztnBwsDTUVpcXF1Y3gLmCVVwRqF5dTN7TzDw92ttBTlZUUl0dYwKEkD7JdUcssoHlmlb+tobq8pLi0kRITQl5QUERKSdsyd9nlWaF2RhrykmJShirwIFBSBMtrmQb2Liz3tTZUl5MQk0LoZ2BQERYUkZBX17fyDPK0M9FRlhEXlTFCzubiwMCTVtLQN7UwM9JRlZMSE1U2QIkAISERCRkldS0dbQ0VOSlxUXE9tAgERo6EtLyikqIC0HOiosoYMSwkLAKMHyCQEBMVxVbECAkLi4iKiYmJiojKYU1gwkAgAgRiarhTqKSUvLoeSYkaAA=="
+  },
+  "places": [
+   {
+    "x": 128,
+    "y": 128,
+    "z": 0,
+    "angle": 0,
+    "mirror": false
+   }
+  ],
+  "noise": 0,
+  "seed": 1
+ }
+}

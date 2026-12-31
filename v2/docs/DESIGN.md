@@ -324,17 +324,21 @@ differ from the 22 known ones: 12 dividers, 10 spinners, 8 gliders, 4 wobblers a
    decides about division, and kernels that look a little to one side give creatures a common heading.
 5. **[Collisions](studies/5-collisions.md).** Every species has its own way of meeting. Two gliders that never divide
    alone multiply when they meet.
+6. **[Species](studies/6-species.md)** belongs to M5: three species keep each other alive.
+7. **[Only in 3D](studies/7-only-in-3d.md)** belongs to M6: living knots stay tied, hollow balls hold.
+8. **[Three ideas](studies/8-three-ideas.md)** from the table below: tired matter makes creatures fly and crowds agree on a
+   direction, in flat worlds and in volumes. Other formulas give more unusual shapes, a preferred side gains nothing.
 
 **Ideas for later searches**, partly from the paper by Hong and Song (section 3). The first map is one start in each of 20
 worlds of 256² with a ring of radius 6, made to see that the engine can do it, not to judge the idea:
 
 | Idea | What it takes | First map |
 |---|---|---|
-| *Vary the formula, not only its numbers.* In the paper, 1000 random formulas filled 136 niches, against 291 for 125 000 trials with fixed forms | A generator of formulas in `ka search` | |
-| *Tired matter.* A second, slow channel holds growth back, as in nerve cells. This kind of growth function was the most frequent one in the paper's archive | Only a recipe: `"a": "bump(u, mu, sigma) - drag*tired"`, `"tired": "slow*(a - tired)"` | 11 active, 2 at rest, 7 dead |
+| *Vary the formula, not only its numbers* (done). In the paper, 1000 random formulas filled 136 niches, against 291 for 125 000 trials with fixed forms | `ka search --formulas 0.7` | As many finds as with numbers alone, somewhat more unusual ones: [study 8](studies/8-three-ideas.md) |
+| *Tired matter* (done). A second, slow channel holds growth back, as in nerve cells. This kind of growth function was the most frequent one in the paper's archive | Only a recipe: `"a": "bump(u, mu, sigma) - drag*tired"`, `"tired": "slow*(a - tired)"` | 11 active, 2 at rest, 7 dead. Resting creatures start to fly, and crowds of them form flocks: study 8 |
 | *Curvature.* The growth centre shifts with how sharply the density bends. This is the paper's main find; it gives concentric rings | Only a recipe: a kernel of a narrow minus a wide blob, `"bump(u, mu + shift*cos(fold*curve), sigma)"` | 1 active, 13 at rest, 6 dead |
 | *Growth towards a target* instead of adding and cutting off at 0 and 1 (Asymptotic Lenia, 2021) | Only a recipe: `"gauss(u, mu, sigma) - a"` | 17 at rest, 3 dead |
-| *A preferred side as scaffolding.* Lopsided kernels make movers easy to find. Take the preference away step by step and see who still moves | A search that follows a creature while `skew` goes to 0 | |
+| *A preferred side as scaffolding* (done). Lopsided kernels make movers easy to find. Take the preference away step by step and see who still moves | A search that follows a creature while `skew` goes to 0 | No gain: the same tries without the preference give as many movers. Study 8 |
 | *Species that mutate.* Does a circle of species arise by itself? | Tags that change a little when matter changes hands | |
 
 **Steps for M6**, a large milestone. Each step is useful alone, and the first two decide whether the rest is worth it:

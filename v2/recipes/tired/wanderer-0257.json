@@ -1,0 +1,173 @@
+{
+ "schema": 1,
+ "name": "wanderer-0257",
+ "notes": "wobbler-0257 with tired matter wanders and leaves a tail. Passed 12 copies, turned and disturbed, the last at double resolution, and 4 with half the time step. Study 8.",
+ "world": {
+  "size": [
+   256,
+   256
+  ],
+  "dt": 0.1
+ },
+ "channels": [
+  "a",
+  "b",
+  "t"
+ ],
+ "kernels": {
+  "a_from_a": {
+   "rings": [
+    {
+     "r": 9.738,
+     "width": 2.3258,
+     "weight": -1.2816,
+     "innerSlope": 1.0087,
+     "outerSlope": 1.2471,
+     "cutoff": 31.162
+    },
+    {
+     "r": 26.303,
+     "width": 2.4421,
+     "weight": 1.5863,
+     "innerSlope": 0.84057,
+     "outerSlope": 1.1601,
+     "cutoff": 35.071
+    }
+   ],
+   "angular": 0
+  },
+  "b_from_a": {
+   "rings": [
+    {
+     "r": 12.112,
+     "width": 4.8085,
+     "weight": 1.201,
+     "innerSlope": 1.0119,
+     "outerSlope": 1.1156,
+     "cutoff": 38.758
+    },
+    {
+     "r": 22.454,
+     "width": 7.4412,
+     "weight": -0.39617,
+     "innerSlope": 1.0914,
+     "outerSlope": 1.0388,
+     "cutoff": 29.939
+    }
+   ],
+   "angular": 0
+  },
+  "b_from_b": {
+   "rings": [
+    {
+     "r": 8.2352,
+     "width": 2.3856,
+     "weight": -0.19365,
+     "innerSlope": 0.78134,
+     "outerSlope": 0.79605,
+     "cutoff": 75.293
+    },
+    {
+     "r": 9.5091,
+     "width": 5.8961,
+     "weight": 0.62748,
+     "innerSlope": 0.88322,
+     "outerSlope": 0.94735,
+     "cutoff": 50.715
+    },
+    {
+     "r": 22.401,
+     "width": 8.969,
+     "weight": -0.7668,
+     "innerSlope": 0.85235,
+     "outerSlope": 0.95564,
+     "cutoff": 57.348
+    }
+   ],
+   "angular": 0
+  },
+  "a_from_b": {
+   "rings": [
+    {
+     "r": 8.7442,
+     "width": 4.0341,
+     "weight": 0.85969,
+     "innerSlope": 0.80732,
+     "outerSlope": 1.0924,
+     "cutoff": 26.233
+    },
+    {
+     "r": 19.855,
+     "width": 8.0735,
+     "weight": -0.3268,
+     "innerSlope": 0.82899,
+     "outerSlope": 0.87265,
+     "cutoff": 26.209
+    }
+   ],
+   "angular": 0
+  }
+ },
+ "potentials": {
+  "u_a": [
+   {
+    "kernel": "a_from_a",
+    "from": "a",
+    "weight": 0.89341
+   },
+   {
+    "kernel": "a_from_b",
+    "from": "b",
+    "weight": 1.1202
+   }
+  ],
+  "u_b": [
+   {
+    "kernel": "b_from_a",
+    "from": "a",
+    "weight": 0.79426
+   },
+   {
+    "kernel": "b_from_b",
+    "from": "b",
+    "weight": 1.1847
+   }
+  ]
+ },
+ "params": {
+  "mu_a": 0.096052,
+  "sigma_a": 0.0098321,
+  "mu_b": 0.069588,
+  "sigma_b": 0.023911,
+  "slow": 0.05,
+  "drag_a": 1,
+  "drag_b": 1
+ },
+ "growth": {
+  "a": "bump(u_a, mu_a, sigma_a) - drag_a*t",
+  "b": "bump(u_b, mu_b, sigma_b) - drag_b*t",
+  "t": "slow*(min(a + b, 1) - t)"
+ },
+ "init": {
+  "type": "creature",
+  "patch": {
+   "size": [
+    56,
+    54
+   ],
+   "scale": 1,
+   "data": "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"
+  },
+  "places": [
+   {
+    "x": 128,
+    "y": 128,
+    "z": 0,
+    "angle": 0,
+    "mirror": false
+   }
+  ],
+  "noise": 0,
+  "seed": 1
+ }
+}

@@ -1,0 +1,57 @@
+{
+ "schema": 1,
+ "name": "flock",
+ "notes": "The smallest rule that flocks: one kind of matter, one ring, and tiredness t. Creatures start with random headings; after about 400 units of time all fly the same way. With drag 0.4 or less they rest.",
+ "world": {
+  "size": [
+   512,
+   512
+  ],
+  "dt": 0.1
+ },
+ "channels": [
+  "a",
+  "t"
+ ],
+ "kernels": {
+  "ring": {
+   "rings": [
+    {
+     "r": 10,
+     "width": 3.5
+    }
+   ]
+  }
+ },
+ "potentials": {
+  "u": [
+   {
+    "kernel": "ring",
+    "from": "a"
+   }
+  ]
+ },
+ "params": {
+  "mu": 0.07,
+  "sigma": 0.016,
+  "drag": 1.4,
+  "slow": 0.035
+ },
+ "growth": {
+  "a": "bump(u, mu, sigma) - drag*t",
+  "t": "slow*(a - t)"
+ },
+ "init": {
+  "type": "patches",
+  "seed": 1,
+  "grain": [
+   1,
+   5
+  ],
+  "radius": [
+   14,
+   40
+  ],
+  "count": 20
+ }
+}

@@ -1,0 +1,110 @@
+{
+ "schema": 1,
+ "name": "small-comet",
+ "notes": "From nothing: the smallest rule with a lone flier here: one kind of matter that tires. Passed 12 copies, turned and disturbed, the last at double resolution, and 4 with half the time step. Study 8.",
+ "world": {
+  "size": [
+   256,
+   256
+  ],
+  "dt": 0.1
+ },
+ "channels": [
+  "a",
+  "t"
+ ],
+ "kernels": {
+  "a_from_a": {
+   "rings": [
+    {
+     "r": 4.488,
+     "width": 2.783,
+     "weight": 1,
+     "innerSlope": 1,
+     "outerSlope": 1
+    },
+    {
+     "r": 13.25,
+     "width": 1.902,
+     "weight": -0.9547,
+     "innerSlope": 1,
+     "outerSlope": 1
+    }
+   ],
+   "angular": 0
+  },
+  "a_from_a_too": {
+   "rings": [
+    {
+     "r": 14.29,
+     "width": 1.372,
+     "weight": 1,
+     "innerSlope": 1,
+     "outerSlope": 1
+    },
+    {
+     "r": 6.568,
+     "width": 2.11,
+     "weight": 0.8234,
+     "innerSlope": 1,
+     "outerSlope": 1
+    },
+    {
+     "r": 16.57,
+     "width": 3.642,
+     "weight": -0.4457,
+     "innerSlope": 1,
+     "outerSlope": 1
+    }
+   ],
+   "angular": 0
+  }
+ },
+ "potentials": {
+  "u_a": [
+   {
+    "kernel": "a_from_a",
+    "from": "a",
+    "weight": 1
+   },
+   {
+    "kernel": "a_from_a_too",
+    "from": "a",
+    "weight": 0.1185
+   }
+  ]
+ },
+ "params": {
+  "mu_a": 0.2312,
+  "sigma_a": 0.07114,
+  "decay_a": 0.005522,
+  "slow": 0.318,
+  "drag_a": 1.523
+ },
+ "growth": {
+  "a": "bump(u_a, mu_a, sigma_a) - decay_a*a - drag_a*t",
+  "t": "slow*(a - t)"
+ },
+ "init": {
+  "type": "creature",
+  "patch": {
+   "size": [
+    32,
+    32
+   ],
+   "scale": 1,
+   "data": "Y2AYBXAgqGOsLc2FSzZt++O3t7a2BauyY5Uuv/TnPxB825Srz4FFOv3S3/9g8GNzmgoThrRYaWu4oVXGsrt//t+b7sGHIa8Vog/SJFV39tubrWnyGPKeQeJgWn/q7ddHK3XQLWAO8OEHM4QaLrw62WDIjK7fN1AUTKtPufv+eLUuhgOto3TAdPHZP593Zypi2M/l7S7BwGDSffn3/xdzfQQw/R+3/9WHTz9BAbA3R50ZSwBVXADL/t9fYsyJNYDT9334//nExEgNdlwxpGxhpSfNOZqORwHpgJGZlYObm4MFM2tyC4jKqhs5+EeE+djqyAqwo6kwtHD0DksuaurprCtI9LdRF+VEUWDj4huRUtQ0ecGC6T0NhYkBNmrC7IzIGTc4Ni2vrKaxuiAzIzs7LcrDRI6XBSEtp6iioWtoZm1vbWnj7B0cFekHNIANYYCktJySmpaesZGOtr6pjYt3kK+9tjgnQl5MQloepEBXXV3b0Nze3d/XUVeSC+FCUQkpOUVVoLyGuo6RlZN3sL+jrgSSflGgfmV1HUNjfT1jaxf/yJgge01RZA+ApY0s7B0d3QJjMzLj/SwU+VmQ86S2qVNAfGHL1FnTJ7RXZYU7a4txIPufwTsoOiWvqn3qnBm9dXnRbvrIrgMDR3ffkJjU/MrasvQgK1URDowYUgcCNVVlRTkpYR42Jixxy8Q4mr5xAAA="
+  },
+  "places": [
+   {
+    "x": 128,
+    "y": 128,
+    "z": 0,
+    "angle": 0,
+    "mirror": false
+   }
+  ],
+  "noise": 0,
+  "seed": 1
+ }
+}

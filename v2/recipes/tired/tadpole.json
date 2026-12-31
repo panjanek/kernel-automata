@@ -1,0 +1,175 @@
+{
+ "schema": 1,
+ "name": "tadpole",
+ "notes": "Flies in wide curves. Tired matter and changed formulas. Passed 12 copies, turned and disturbed, the last at double resolution, and 4 with half the time step. Study 8.",
+ "world": {
+  "size": [
+   256,
+   256
+  ],
+  "dt": 0.1
+ },
+ "channels": [
+  "a",
+  "b",
+  "t"
+ ],
+ "kernels": {
+  "a_from_a": {
+   "rings": [
+    {
+     "r": 12.728,
+     "width": 1.5192,
+     "weight": -0.82526,
+     "innerSlope": 1.092,
+     "outerSlope": 0.7948,
+     "cutoff": 40.731
+    },
+    {
+     "r": 32.592,
+     "width": 2.8238,
+     "weight": 1.2812,
+     "innerSlope": 0.9277,
+     "outerSlope": 0.86272,
+     "cutoff": 43.457
+    }
+   ],
+   "angular": 0
+  },
+  "b_from_a": {
+   "rings": [
+    {
+     "r": 9.5179,
+     "width": 4.1289,
+     "weight": -1.3259,
+     "innerSlope": 1.1142,
+     "outerSlope": 1.1422,
+     "cutoff": 30.457
+    },
+    {
+     "r": 19.261,
+     "width": 7.6493,
+     "weight": -0.64382,
+     "innerSlope": 0.93925,
+     "outerSlope": 1.3045,
+     "cutoff": 25.68
+    }
+   ],
+   "angular": 0
+  },
+  "b_from_b": {
+   "rings": [
+    {
+     "r": 6.2701,
+     "width": 2.9834,
+     "weight": -0.17722,
+     "innerSlope": 0.96529,
+     "outerSlope": 1.1675,
+     "cutoff": 57.327
+    },
+    {
+     "r": 9.093,
+     "width": 4.6938,
+     "weight": 0.64519,
+     "innerSlope": 0.94863,
+     "outerSlope": 0.84822,
+     "cutoff": 48.496
+    },
+    {
+     "r": 19.301,
+     "width": 8.4856,
+     "weight": -0.89725,
+     "innerSlope": 0.92227,
+     "outerSlope": 1.3314,
+     "cutoff": 49.409
+    }
+   ],
+   "angular": 0
+  },
+  "a_from_b": {
+   "rings": [
+    {
+     "r": 13.526,
+     "width": 4.1687,
+     "weight": 0.58359,
+     "innerSlope": 0.88302,
+     "outerSlope": 1.3046,
+     "cutoff": 40.579
+    },
+    {
+     "r": 32.038,
+     "width": 9.124,
+     "weight": -0.4287,
+     "innerSlope": 0.74834,
+     "outerSlope": 0.83283,
+     "cutoff": 42.29
+    }
+   ],
+   "angular": 0
+  }
+ },
+ "potentials": {
+  "u_a": [
+   {
+    "kernel": "a_from_a",
+    "from": "a",
+    "weight": 0.77204
+   },
+   {
+    "kernel": "a_from_b",
+    "from": "b",
+    "weight": 1.0422
+   }
+  ],
+  "u_b": [
+   {
+    "kernel": "b_from_a",
+    "from": "a",
+    "weight": 1.0149
+   },
+   {
+    "kernel": "b_from_b",
+    "from": "b",
+    "weight": 1.6968
+   }
+  ]
+ },
+ "params": {
+  "mu_a": 0.10529,
+  "sigma_a": 0.0084041,
+  "mu_b": 0.052508,
+  "sigma_b": 0.029834,
+  "slow": 0.25,
+  "drag_a": 2.555,
+  "drag_b": 2,
+  "p1": 0.0033406,
+  "p2": 2.9496
+ },
+ "growth": {
+  "a": "bump(u_a, mu_a, sigma_a) - drag_a*t",
+  "b": "bump((u_b + p1*t)*(1 + p2*(u_a)), mu_b, sigma_b) - drag_b*t",
+  "t": "slow*(min(a + b, 1) - t)"
+ },
+ "init": {
+  "type": "creature",
+  "patch": {
+   "size": [
+    40,
+    42
+   ],
+   "scale": 1,
+   "data": "Y2AYBaNgFBACzDzEqWPnJk4dJ5Hq2Im0l4mPSI8IsBCnjouHWAM5iHShACcjcUEtyDqa3kbBKKAK4JFVVZUX4mRhwquKRdU+KDY+0stMjp8Nj0oug8Ccuo6u1qo0HwNJXpzZlNcspqJ7+rwF86d3lYSZywmwY8/4PMYZfUs3bN+9Z/uKOb2lYWZyglgV8sTN3nv24oVz5y5ePr93ZnuOr74MPxumMv1JF99+fPP07s0btx+9eHxmbnWcvZoYFzO6Mp21//////Li3q0bN++/+v73y+XJmV6GsgLoBvJNePH/y60DW3cdP3v57ut/////O1sWaq4szIHmwoAD7+7tWtrf0j5r29GrL4Dq/v/eEGenJsqJFop5+0+u6SjLjI/P6lx9+N5PoLr/9wtcNDEc6NNQlxgRHejq6BLRvubsB5C6/zM9tDDU2Ufqq2vZuZjqahqFTdr1EKxuq4+WKAeqvYzekXoMPKqWugqS0iZlqy7+AKk74q8phOZfHp8wQwYGIQ0dKSEBxfC5R16D1B31V+VDqy14PMLNORmYJFUlhXglXSbtug9St8tXAb1oZ7cPdxQFJgQpSRF+SZvuLdeAFv9c7CmFUfkYhPiqAJOfsLi4sLRt18bz7/7/v9vkJIgRu5KeYZacDMxCMvJSym4TNp1+9O7Z9kwzLClQLzhAi0FCxdBQxyx+3pZjl64c6IxWxZb6LKODTIMjE8MCozvXb925Y21/oQv2OtQmcebmbUsnd0/avGX57Ok9ZSEqOJK9+/X/v95eOXxk+6zejprsID1c1Z3k8mdfP949taIuKzM2wE4Vd36Tjm3qrY0x1TfWUZbkGi3KRsEwAIxMzExMBBuCjMys7OzsbKzM+FUysXJwcfNwc3Gw4avfGFnYuXgFBAUF+Hm42FlwWc7MzisioyAvIy0tJSHMz8OB3URGNl5xDRNLK3NDLVUVZUUZYV4OFkZMx3PwimnZegUE+Xs6WRrqaGtrqUrycaB4hhHodh4xZSPPmPTMjOSYUD9XW1NjYxNjHWlelBqYm09IwdA5JLuytrq0ICslJsTXxdbSysbWSleUG8lmZQ19G/+E7LLWnu7WmtL8jMRIoNV2do7OLjZq/OwIAx3cAmKzi6obWtrbWhurinNS48K8XB0dXdw83UyQKxn/8KS84oKc9OTUnKLK2rK8jMToYDdnZzd3Ly87JR5EuevuE5WenRjqH+DvE5tVVlGYlRIf6eHs4u7h5e2ixcsGd6CJmXNAUEBgQICvh1tUVllxbnpyXKiLsxtQnZseP0KdkZmNmY1bQKC/j7uLV1xeWUFWWlK0K8hAbzd9AYQ6YwtLQyMnH5A6V6eg1JKSvKy0BB8noEc8nHSQmgfGFhb6+naeQHUerk4esfllRXlZKYEOdvaOTtaqvCxI6sz19axc/QJ8vdycHcOzysuKctOC7SwtrSwNpLiQIsTc3EDH3Mk7wA9kYEh6eWVpQUaAlbGhoa4SSiPC1NxI28je09/fz9vDOSS9srq8MN3dRFtdVUEEtS63MNXRsXHzAyn0jM6prakoSLbTUZSRFOJhQ01Y5gbaFi4+fkAQlVVRX1OWG2YqLyIETKnobRwzC1s3P19vr/D86traisIUe1VhPh4uDlaMhO8dFB4eHBCSWVFRXpKX7KYpws2JNSfFpqUlx8XExicnJsQGWqsIsbOysGDNmUlpyfFR/k4WRgZaihK8LIyMuLJvcLC/o768lKS4iABmEw2lfaAmLcjDxcXJwYq/AcvAywEsV5iZiShahnT5CQA="
+  },
+  "places": [
+   {
+    "x": 128,
+    "y": 128,
+    "z": 0,
+    "angle": 0,
+    "mirror": false
+   }
+  ],
+  "noise": 0,
+  "seed": 1
+ }
+}

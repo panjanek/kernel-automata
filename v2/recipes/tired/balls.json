@@ -1,0 +1,58 @@
+{
+ "schema": 1,
+ "name": "balls",
+ "notes": "The same in three dimensions. Smoke fills the volume, balls condense out of it, and then they agree on a direction.",
+ "world": {
+  "size": [
+   64,
+   64,
+   64
+  ],
+  "dt": 0.1
+ },
+ "channels": [
+  "a",
+  "t"
+ ],
+ "kernels": {
+  "ring": {
+   "rings": [
+    {
+     "r": 5.5,
+     "width": 2
+    }
+   ]
+  }
+ },
+ "potentials": {
+  "u": [
+   {
+    "kernel": "ring",
+    "from": "a"
+   }
+  ]
+ },
+ "params": {
+  "mu": 0.045,
+  "sigma": 0.0104,
+  "drag": 1.4,
+  "slow": 0.035
+ },
+ "growth": {
+  "a": "bump(u, mu, sigma) - drag*t",
+  "t": "slow*(a - t)"
+ },
+ "init": {
+  "type": "patches",
+  "seed": 4,
+  "grain": [
+   1,
+   5
+  ],
+  "radius": [
+   6,
+   13
+  ],
+  "count": 6
+ }
+}
