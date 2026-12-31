@@ -70,6 +70,17 @@ If only one small creature is in the box, its copies stand in rows, and that loo
   along an axis hides it a little.
 - **Cut surfaces at the edge of a box** can be a feature: in `tubes` they show the rings inside.
 
+## The film
+
+`tools/film.py` holds 40 takes, one for each picked pattern, and cuts them to the bars of the music: most last two bars (5.4 seconds), quiet
+ones three, fast ones one. `python tools/film.py screenplay` prints which pattern is seen when. What making it taught:
+
+- **Look at stills from the real run.** A finer run takes another course after some time: a camera that was aimed at a creature in a coarse
+  preview found an empty place. Followed creatures are safe.
+- **Slowing a take down also shortens what one sees of the world's time.** The glider and the spinner no longer met until the take began later.
+- **Thin skins need fine runs.** The hood of `hooded-ball` is a closed shell with 256 cells to a side, and shreds with 128, although the creature
+  is the same. `--look soft` shows it well with 128 too.
+
 ## Why some clips shook
 
 `berries`, `centipede` and a few others looked as if pictures were missing. In a steady motion the change from one picture to the next is

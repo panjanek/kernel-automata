@@ -5,7 +5,8 @@
   python tools/film.py cut WORK MUSIC OUT.mp4               joins the takes and the music
   python tools/film.py screenplay                           when which pattern is seen
 
-Finished takes are not made again. KA_EXE names the program and KA_FFMPEG ffmpeg. A take is a run that saves a state for every
+Finished takes are not made again. KA_EXE names the program and KA_FFMPEG ffmpeg. KA_FILM is the size and rate of the film, for example
+3840x2160x60; use a WORK folder of its own for each. A take is a run that saves a state for every
 picture, up to 5 GB, which are deleted when it is drawn.
 """
 import json, os, shutil, subprocess, sys
@@ -17,7 +18,7 @@ from catalog import body
 ROOT = Path(__file__).resolve().parent.parent
 KA = os.environ.get("KA_EXE", str(ROOT / "src/Cli/bin/Release/net10.0/ka.exe"))
 FFMPEG = os.environ.get("KA_FFMPEG", "ffmpeg")
-FPS, WIDTH, HEIGHT = 30, 1920, 1080
+WIDTH, HEIGHT, FPS = map(int, os.environ.get("KA_FILM", "1920x1080x30").split("x"))
 
 # "Push Thru" has 89 beats a minute, four to a bar, and its first bar starts after 0.474 s. Two parts are played twice, at places
 # where the bars before and after the jump sound most alike: after bar 25 follows bar 17 again, after bar 57 bar 49.
@@ -30,8 +31,10 @@ END = FIRST_BAR + BARS * BAR + MUSIC_END - (FIRST_BAR + 64 * BAR)
 RELIEF = "--bars smooth --lines 16 --samples 2"
 ALONE = "--follow --no-frame --samples 2"
 
-# name: recipe, bars of music, pixels per unit, time in the world at the start, time per picture, options
-# options may hold dt=V (another time step), blend=N (every picture is the mean of N states) and fade=S (seconds of the cross-fade before it)
+# name: recipe, bars of music, pixels per unit, time in the world at the start, time per picture at 30 pictures a second, options
+# options may hold dt=V (another time step), track=N (steps between looks at the creature, for those that run in
+# circles), blend=N (every picture is the mean of N states), keep=1 (never shorten the time step) and fade=S (seconds of
+# the cross-fade before it)
 TAKES = {
     # quiet beginning
     "medusa": ("tired/medusa", 4, 4, 20, 0.2, f"{RELIEF} --palette abyss --follow --turn 0:0:25:70 --tilt 90:90:45:18 --bar-height 0.3:0.3:9:11 --zoom 1.2:1.3:1.5:1.9"),
@@ -39,44 +42,44 @@ TAKES = {
     "flower": ("formulas/flower", 2, 4, 60, 0.3, f"{RELIEF} --palette gold --follow --turn 0:50 --tilt 65:30 --bar-height 9 --zoom 3:3.6"),
     # drums: single creatures on the move
     "beetle": ("tired/beetle", 2, 4, 40, 0.2, "--palette lava --follow --zoom 2.4:3"),
-    "glider-meets-spinner": ("collisions/glider-meets-spinner", 2, 4, 0, 0.2, "--palette neon --at 118:124,128:122 --zoom 2.2:1.6"),
-    "divider-that-stopped": ("chiral/divider-that-stopped", 2, 4, 40, 0.1, "--palette dusk --follow --zoom 1.9"),
+    "glider-meets-spinner": ("collisions/glider-meets-spinner", 2, 4, 34, 0.2, "--palette neon --at 138,99:154,147 --zoom 1.3:1.65"),
+    "divider-that-stopped": ("chiral/divider-that-stopped", 2, 4, 40, 0.1, "track=2 --palette dusk --follow --zoom 1.9"),
     "satellites": ("colours/swirls-plus-0090", 2, 4, 40, 0.1, "--palette abyss --follow --zoom 3.4:2.8"),
     # all instruments: crowds
     "mitosis": ("from-v1/mitosis", 2, 2, 60, 0.5, "fade=0.2 --bars square --bar-size 1 --palette dusk --turn 0:40 --tilt 60:16 --bar-height 9 --zoom 2.2:3.2"),
-    "ragged-cells": ("found/divider-0113", 2, 4, 40, 0.5, "--palette neon --zoom 2:1.4"),
+    "ragged-cells": ("found/divider-0113", 2, 4, 40, 0.5, "--palette neon --at 158,146:135,128 --zoom 2:1.25"),
     "hexagon-cells": ("found/divider-1325", 2, 4, 60, 0.4, f"{RELIEF} --palette aurora --turn 10:50 --tilt 50:22 --bar-height 9 --zoom 1.8:2.4"),
     "two-make-many": ("collisions/two-make-many", 2, 2, 40, 0.9, "blend=9 --palette lava --zoom 3.4:2:1.1"),
-    "clock": ("tired/clock", 2, 4, 50, 0.3, "--palette gold --at 82,175 --zoom 2.2:1.5"),
+    "clock": ("tired/clock", 2, 4, 50, 0.3, "--palette gold --at 104,96:112,96 --zoom 2.2:1.5"),
     "herd": ("tired/herd", 2, 2, 200, 0.6, "--bars round --bar-size 1 --samples 2 --palette neon --turn 20:50 --tilt 35:16 --bar-height 8 --zoom 2.4:3.4"),
-    "formation": ("collisions/formation", 2, 2, 200, 0.5, "--bars smooth --lines 32 --samples 2 --palette abyss --turn 0:15 --tilt 60:38 --bar-height 12 --zoom 1.1:1.3 --at 395:420,240"),
+    "formation": ("collisions/formation", 2, 2, 200, 0.5, "--bars smooth --lines 32 --samples 2 --palette abyss --turn 0:15 --tilt 60:38 --bar-height 12 --zoom 1.1:1.3 --at 395,240:420,240"),
     "five-species": ("species/five-in-a-circle", 2, 2, 60, 1.2, "blend=4 --palette neon --zoom 2:1.3"),
     "centipede": ("tired/centipede", 2, 4, 40, 0.1, "dt=0.05 blend=4 --palette lava --follow --zoom 1.9:1.6"),
     "ladder": ("tired/ladder", 2, 4, 40, 0.1, f"{RELIEF} --palette abyss --follow --turn 10:60 --tilt 40:20 --bar-height 9 --zoom 1.6:2"),
     "snakes": ("from-v1/snakes", 2, 2, 60, 0.5, "--bars round --bar-size 1 --samples 2 --palette aurora --turn 10:40 --tilt 34:16 --bar-height 9 --zoom 2.2:3.2"),
     "holed-worms": ("from-v1/ch3-worms2", 2, 2, 100, 0.6, "--palette dusk --zoom 2:1.4"),
     # the quiet middle: three dimensions
-    "ball": ("volume-found/glider-0154", 2, 2, 20, 0.1, f"fade=1 --look solid --palette abyss {ALONE} --turn 0:60 --tilt 15:30 --zoom 2.4:2.8"),
+    "ball": ("volume-found/glider-0154", 2, 2, 20, 0.1, f"fade=1 --look solid --palette abyss {ALONE} --turn 25:95 --tilt 22:15 --zoom 2.6:3"),
     "molecule": ("tired/molecule", 3, 2, 30, 0.1, f"fade=1 --look solid --palette lava {ALONE} --turn 0:90 --tilt 20:10 --zoom 2.6:3"),
-    "hooded-ball": ("tired/hooded-ball", 3, 2, 30, 0.1, f"fade=1 --look solid --palette dusk {ALONE} --turn 0:90 --tilt 15:25 --zoom 3.2:3.8"),
-    "berries": ("tired/berries", 3, 2, 20, 0.1, f"fade=1 blend=3 --look solid --palette neon {ALONE} --turn 0:110 --tilt 25:10 --zoom 3:3.4"),
+    "hooded-ball": ("tired/hooded-ball", 3, 2, 30, 0.1, f"fade=1 --look soft --palette dusk {ALONE} --turn 0:90 --tilt 15:25 --zoom 3.2:3.8"),
+    "berries": ("tired/berries", 3, 2, 20, 0.1, f"fade=1 blend=3 keep=1 --look solid --palette neon {ALONE} --turn 0:110 --tilt 25:10 --zoom 3:3.4"),
     "folding-ring": ("volume-shapes/folding-ring", 3, 1, 20, 0.5, "fade=1 --look solid --palette abyss --no-frame --samples 2 --turn -10:20:60 --tilt 8:20:25 --zoom 2.2:1.4:1.25"),
     "beehive": ("tired/beehive", 2, 2, 30, 0.1, f"fade=1 --look solid --palette gold {ALONE} --turn 0:70 --tilt 20:35 --zoom 2.4:2.8"),
     # all instruments again
     "stingray": ("tired/stingray", 2, 4, 40, 0.1, f"fade=0.2 {RELIEF} --palette dusk --follow --turn 0:50 --tilt 50:24 --bar-height 13 --zoom 1.2:1.6"),
-    "divider-3d": ("volume/divider", 2, 2, 15, 0.2, "--look solid --palette lava --endless --fog 42 --samples 2 --turn 0:60 --tilt 20:25 --zoom 2.6:2"),
+    "divider-3d": ("volume/divider", 2, 2, 97, 0.2, "--look solid --palette lava --endless --fog 45 --samples 2 --at 24,40.2,15.7 --turn 0:60 --tilt 20:25 --zoom 2.4:1.6"),
     "open-mouth": ("volume-found/spinner-0438", 1, 2, 30, 0.1, f"--look solid --palette aurora {ALONE} --turn 0:60 --tilt 10:30 --zoom 2.6"),
     "snail": ("tired/snail", 1, 2, 30, 0.1, f"--look solid --palette abyss {ALONE} --turn 10:60 --tilt 12:25 --zoom 2.4"),
     "brain": ("volume-found/worm-1203", 1, 2, 20, 0.1, f"blend=2 --look solid --palette dusk {ALONE} --turn 0:60 --tilt 25:10 --zoom 3.4"),
     "bowls": ("tired/bowls", 1, 2, 60, 0.2, "--look solid --palette aurora --endless --samples 2 --turn 0:30 --tilt 20:30 --zoom 1.3:1.5"),
     "bells": ("tired/bells", 2, 2, 20, 0.4, "blend=2 --look solid --endless --palette dusk --turn 30:70 --tilt 20 --zoom 2:1.2:0.9"),
     "two-crowns": ("tired/two-crowns", 2, 4, 40, 0.2, f"{RELIEF} --palette lava --follow --turn 0:50 --tilt 45:22 --bar-height 11 --zoom 1.3:1.6"),
-    "divider-0474": ("volume-found/divider-0474", 2, 2, 10, 0.2, "--look glass --palette abyss --endless --fog 45 --samples 2 --turn 0:60 --tilt 20:25 --zoom 2.4:2"),
+    "divider-0474": ("volume-found/divider-0474", 2, 2, 2, 0.2, "--look glass --palette abyss --endless --fog 45 --samples 2 --turn 0:60 --tilt 20:25 --zoom 2.4:2"),
     "frill": ("tired/frill", 2, 4, 40, 0.2, f"{RELIEF} --palette aurora --follow --turn 0:50 --tilt 50:22 --bar-height 11 --zoom 1.3:1.7"),
     "tubes": ("volume/tubes", 2, 2, 60, 0.6, "--look solid --palette dusk --no-frame --samples 2 --turn 0:60 --tilt 30:12 --zoom 1.3:1.6"),
     "wreath": ("formulas/wreath", 2, 4, 40, 0.1, f"{RELIEF} --palette gold --follow --turn 0:60 --tilt 60:28 --bar-height 9 --zoom 2.2:2.8"),
     "wakes": ("trails/worms-with-a-wake", 2, 1, 200, 1, "--bars smooth --lines 32 --samples 2 --palette neon --turn 0:40 --tilt 55:22 --bar-height 9 --zoom 1.5:2.2"),
-    "balls": ("tired/balls", 2, 2, 5, 0.3, "dt=0.05 --look solid --palette lava --no-frame --samples 2 --turn 20:80 --zoom 1.4:1.6"),
+    "balls": ("tired/balls", 2, 2, 12, 0.3, "dt=0.05 --look solid --palette lava --endless --fog 60 --samples 2 --turn 10:50 --tilt 15:25 --zoom 1.7:1.35"),
     # the last chord: back to the flat picture
     "crown": ("tired/crown", 4, 4, 40, 0.1, f"{RELIEF} --palette abyss --follow --turn 60:20:0:0 --tilt 18:40:90:90 --bar-height 11:9:0.3:0.3 --zoom 1.7:1.4:1.2:1"),
 }
@@ -84,6 +87,7 @@ FADE = 0.4  # seconds
 
 # Clips of their own with other worlds than the film shows, as in TAKES.
 EXTRAS = {
+    "hooded-ball-fine": ("tired/hooded-ball", 2, 4, 30, 0.1, f"--look solid --palette dusk {ALONE} --turn 20:80 --tilt 20:25 --zoom 3.2:3.6"),
     "one-bell": ("tired/bells", 2, 2, 5, 0.15, f"blend=1 --look solid --palette dusk {ALONE} --turn 30:100 --tilt 20 --zoom 2.8:3.2"),
 }
 
@@ -91,7 +95,7 @@ EXTRAS = {
 ALTERNATIVES = {
     "medusa-in-fog": ("medusa", f"{RELIEF} --palette abyss --follow --turn 0:0:25:70 --tilt 90:90:45:18 --bar-height 0.3:0.3:9:11 --zoom 1.2:1.3:1.5:1.9 --fog 150"),
     "medusa-depth-blur": ("medusa", "--bars smooth --lines 16 --palette dusk --follow --turn 0:70 --tilt 35:14 --bar-height 11 --zoom 1.5:2 --blur 1.5 --samples 4"),
-    "stingray-flat": ("stingray", "--palette dusk --follow --zoom 1.6:1.9"),
+    "stingray-flat": ("stingray", "--palette dusk --follow --zoom 1:1.15"),
     "frill-flat": ("frill", "--palette aurora --follow --zoom 1.3:1.6"),
     "wreath-flat": ("wreath", "--palette gold --follow --zoom 2.6:3"),
     "centipede-landscape": ("centipede", f"blend=4 {RELIEF} --palette lava --follow --turn 20:60 --tilt 40:22 --bar-height 9 --zoom 1.8:2.2"),
@@ -104,6 +108,7 @@ ALTERNATIVES = {
     "berries-in-layers": ("berries", f"blend=3 --look layers --palette botanic {ALONE} --turn 0:110 --tilt 25:10 --zoom 3:3.4"),
     "berries-on-white": ("berries", f"blend=3 --look solid --palette botanic {ALONE} --turn 0:110 --tilt 25:10 --zoom 3:3.4"),
     "molecule-glass": ("molecule", "--look glass --palette lava --follow --no-frame --samples 2 --turn 0:90 --tilt 20:10 --zoom 2.6:3"),
+    "balls-in-a-box": ("balls", "--look solid --palette lava --no-frame --samples 2 --turn 20:80 --zoom 1.2:1.3"),
     "divider-0474-solid": ("divider-0474", "--look solid --palette abyss --endless --fog 45 --samples 2 --turn 0:60 --tilt 20:25 --zoom 2.4:2"),
 }
 
@@ -140,13 +145,16 @@ def simulate(name, work, pictures, few=None):
     file = ROOT / "recipes" / f"{recipe}.json"
     content = json.loads(file.read_text(encoding="utf-8"))
     dt, blend = float(own.get("dt", content["world"]["dt"])), int(own.get("blend", 1))
+    pace *= 30 / FPS
+    if pace < dt and "keep" not in own: dt = pace  # shorter steps for more pictures; the creatures stay the same, except those with keep=1
     stride = max(1, round(pace / dt))  # steps between pictures
     per = max(1, stride // blend)  # steps between states; slow takes use a state for more than one picture
-    first, steps = round(start / dt), round(start / dt) + stride * pictures
-    if few: per, scale, blend = stride * pictures // few, min(scale, few_scale(content)), 1
+    shown = stride * pictures if pace >= dt else round(pace / dt * pictures)  # steps in the take
+    first, steps = round(start / dt), round(start / dt) + shown
+    if few: per, scale, blend = shown // few, min(scale, few_scale(content)), 1
     run = work / "runs" / f"{name}-{scale}-{dt}-{first}-{per}-{steps}"
     if not (run / "states" / f"{steps:08}.npz").exists():
-        ka("run", file, *body(content), "--scale", scale, "--steps", steps, "--states-every", per, "--states-from", first, "--set", f"world.dt={dt}", "--out", run, "--force")
+        ka("run", file, *body(content), "--scale", scale, "--steps", steps, "--states-every", per, "--states-from", first, "--set", f"world.dt={dt}", *(["--track-every", own["track"]] if "track" in own else []), "--out", run, "--force")
     return run, blend
 
 
@@ -168,7 +176,9 @@ def full(work, names):
             unfinished.replace(clip)
             print(clip.stem, flush=True)
         shutil.rmtree(run / "states")  # up to 5 GB
-    with ThreadPoolExecutor(2) as pool: list(pool.map(one, names))
+    with ThreadPoolExecutor(2) as pool: jobs = {name: pool.submit(one, name) for name in names}
+    failed = [f"{name}: {job.exception()}" for name, job in jobs.items() if job.exception()]
+    if failed: raise SystemExit("\n".join(failed))
 
 
 def cut(work, music, out):
