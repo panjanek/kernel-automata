@@ -61,10 +61,10 @@ internal sealed class Pictures(GpuContext? gpu, Palette palette, VolumeOptions v
     public Image Again(Camera camera, int width, int height, Box? part) => painter!.Draw(palette, camera, volume.Look, width, height, part);
 
     /// <param name="merged">So many cells in a row become one bar.</param>
-    public void LoadBars((float[] Values, int Channels) layer, Grid grid, int merged)
+    public void LoadBars((float[] Values, int Channels) layer, Grid grid, int merged, BarShape shape)
     {
         var view = new View(0, 0, grid.Width, grid.Height, grid.Width / merged, grid.Height / merged);
-        (bars ??= new BarPainter(Gpu)).Load(view.Apply(layer.Values, layer.Channels, grid.Width, grid.Height), layer.Channels, view.OutputWidth, view.OutputHeight, palette);
+        (bars ??= new BarPainter(Gpu)).Load(view.Apply(layer.Values, layer.Channels, grid.Width, grid.Height), layer.Channels, view.OutputWidth, view.OutputHeight, palette, shape);
     }
 
     /// <summary>The world loaded last by <see cref="LoadBars"/>. All lengths are in bars.</summary>

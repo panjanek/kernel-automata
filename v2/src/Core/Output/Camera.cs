@@ -44,14 +44,20 @@ public enum Material
 /// <param name="Endless">Repeats the box in all directions, as the world does, until it fades into the background.</param>
 /// <param name="Grain">Size of beads, distance of dots and layers, in pixels of the state.</param>
 /// <param name="Samples">Rays per pixel and direction; 2 means four rays.</param>
-public sealed record VolumeLook(double Density = 1, bool Frame = true, Material Material = Material.Soft, bool Endless = false, double Grain = 1, int Samples = 1);
+/// <param name="Fog">Among endless copies: so far from the middle of the scene, in pixels of the state, everything has vanished. 0: no fog.</param>
+/// <param name="Blur">Among endless copies: see <see cref="BarLook"/>.</param>
+public sealed record VolumeLook(double Density = 1, bool Frame = true, Material Material = Material.Soft, bool Endless = false, double Grain = 1, int Samples = 1,
+    double Fog = 0, double Blur = 0);
 
 public enum BarShape { Square, Round, Smooth }
 
 /// <summary>How a flat world becomes a landscape: matter stands on the plane as high as its value.</summary>
 /// <param name="Height">Height of a full cell, in pixels of the state.</param>
 /// <param name="Samples">Rays per pixel and direction.</param>
-public sealed record BarLook(BarShape Shape = BarShape.Square, double Height = 10, int Samples = 3);
+/// <param name="Lines">Distance of the lines of a faint grid on the plane, in pixels of the state; it fades in as the camera leaves the view from above. 0: none.</param>
+/// <param name="Fog">So far from what the camera looks at everything has vanished, in pixels of the state. 0: only the horizon is hazy.</param>
+/// <param name="Blur">Width of a point at the horizon in percent of the picture's height; what the camera looks at stays sharp. 0: everything is sharp.</param>
+public sealed record BarLook(BarShape Shape = BarShape.Square, double Height = 10, int Samples = 3, double Lines = 0, double Fog = 0, double Blur = 0);
 
 /// <summary>A part of a volume in pixels of the state; may reach across the edges of the world.</summary>
 public sealed record Box(double Left, double Top, double Front, double Width, double Height, double Depth);

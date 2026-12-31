@@ -16,7 +16,7 @@ internal static class VolumeShaders
         layout(binding = 1) uniform sampler3D second;
         layout(binding = 3) uniform sampler2D shades;
         uniform vec3 world, corner, extent, background;
-        uniform float density, full, light, endless;
+        uniform float density, full, light, endless, alone;
         const int CHANNELS = {{channels}};
         const vec3 LAMP = normalize(vec3(-0.45, -0.8, -0.4)); // towards the lamp
 
@@ -49,7 +49,7 @@ internal static class VolumeShaders
             float passed = 0.0, step = max(1.5, max(extent.x, max(extent.y, extent.z)) / 48.0);
             for (float t = step; t < 40.0 * step; t += step) {
                 vec3 q = inside + LAMP * t;
-                if (endless < 0.5 && (any(lessThan(q, corner)) || any(greaterThan(q, corner + extent)))) break;
+                if (alone > 0.5 && (any(lessThan(q, corner)) || any(greaterThan(q, corner + extent)))) break;
                 passed += opacity(amount(q, 1.0)) * step;
             }
             imageStore(result, at, vec4(exp(-0.55 * passed)));
@@ -74,7 +74,8 @@ internal static class VolumeShaders
     private const string Common = """
         layout(binding = 2) uniform sampler3D shadows;
         uniform vec3 ahead, right;
-        uniform float frame, grain, distance, lens, reach;
+        uniform float frame, grain, distance, lens, reach, fog, aperture;
+        vec3 seat, sight; // where the present ray starts and where it goes
 
         // the mixed colour of the matter at p in this much light
         vec3 shade(vec3 p, float bright) {
@@ -102,7 +103,11 @@ internal static class VolumeShaders
         }
         // among endless copies: things fade with the distance, and what is right in front of the camera does not block the view
         float clear(float t) { return endless < 0.5 ? 1.0 : 1.0 - smoothstep(0.3, 1.0, t / reach); }
-        float present(float t) { return endless < 0.5 ? 1.0 : smoothstep(0.45, 0.80, t / distance); }
+        float present(float t) {
+            if (endless < 0.5) return 1.0;
+            float near = smoothstep(0.45, 0.80, t / distance);
+            return fog > 0.0 ? near * (1.0 - smoothstep(0.55, 1.0, length(seat + sight * t - corner - 0.5 * extent) / fog)) : near;
+        }
 
         // what matter that shines by itself adds; on a light background, what it takes away
         vec3 ray_color(vec3 p, float m) { return light > 0.5 ? 1.02 - shade(p, 1.0) : 1.25 * pow(shade(p, 0.35 + 0.45 * m), vec3(1.5)); }
@@ -337,7 +342,11 @@ internal static class VolumeShaders
         vec3 look(vec2 at) {
             vec3 middle = corner + 0.5 * extent, down = cross(ahead, right), eye = middle - ahead * distance;
             vec2 place = (at - 0.5 * size) / (0.5 * min(size.x, size.y));
-            vec3 ray = normalize(ahead + lens * (place.x * right + place.y * down));
+            vec3 way = ahead + lens * (place.x * right + place.y * down), shift = aperture * (opening.x * right + opening.y * down);
+            vec3 ray = normalize(way - shift / distance); // all rays of a pixel meet at the distance that is in focus
+            eye += shift;
+            seat = eye;
+            sight = ray;
             float blur = 2.0 * lens / min(size.x, size.y); // width of a pixel at distance 1
 
             // a little light in the middle of the background gives depth

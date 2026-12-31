@@ -72,7 +72,7 @@ public sealed class VolumePainter : IDisposable
 
         for (int t = 0; t < textures.Length; t++) GL.BindTextureUnit(t, textures[t]);
         GL.BindTextureUnit(3, shades.Value.Texture);
-        if (shadowOf != (palette, box, look.Density, look.Endless))
+        if (shadowOf != (palette, box, look.Density, look.Endless && look.Fog == 0))
         {
             SetScene(shadower, palette, look, box);
             GL.BindImageTexture(0, shadow, 0, true, 0, TextureAccess.WriteOnly, SizedInternalFormat.R16f);
@@ -80,7 +80,7 @@ public sealed class VolumePainter : IDisposable
             shadower.Dispatch((w + 3) / 4, (h + 3) / 4, (d + 3) / 4);
             GL.MemoryBarrier(MemoryBarrierFlags.TextureFetchBarrierBit);
             gpu.Finish();
-            shadowOf = (palette, box, look.Density, look.Endless);
+            shadowOf = (palette, box, look.Density, look.Endless && look.Fog == 0);
         }
         GL.BindTextureUnit(2, shadow);
 
@@ -96,6 +96,8 @@ public sealed class VolumePainter : IDisposable
         double lens = Math.Tan((look.Endless ? 25 : 14) * Math.PI / 180), distance = radius * 1.05 * Math.Sqrt(1 + 1 / (lens * lens));
         painter.Set("distance", look.Endless ? distance / camera.Zoom : distance);
         painter.Set("lens", look.Endless ? lens : lens / camera.Zoom);
+        painter.Set("fog", look.Endless ? look.Fog : 0);
+        painter.Set("aperture", look.Endless ? look.Blur / 100 * lens * distance / camera.Zoom : 0);
         painter.Set("reach", look.Endless ? distance / camera.Zoom + EndlessReach * 2 * radius : 0.0);
         return canvas.Draw(painter, width, height, look.Samples);
     }
@@ -120,6 +122,7 @@ public sealed class VolumePainter : IDisposable
         shader.Set("background", palette.Background.R, palette.Background.G, palette.Background.B);
         shader.Set("light", palette.HasLightBackground ? 1.0 : 0.0);
         shader.Set("endless", look.Endless ? 1.0 : 0.0);
+        shader.Set("alone", look.Endless && look.Fog == 0 ? 0.0 : 1.0); // copies that nobody sees throw no shadow
     }
 
     /// <summary>One row of colours per channel, from the dark to a glare.</summary>

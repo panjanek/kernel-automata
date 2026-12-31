@@ -21,6 +21,8 @@ public static class RenderCommand
           --height N          height of the picture in pixels (default: like the width, for bars 9/16 of it); a flat
                               picture is cut to this shape
           --frames N          spreads the states over N pictures; one state is enough for a walk around it
+          --blend N           every picture is the mean of N states in a row (default 1); calms matter that flickers from
+                              state to state, and blurs fast motion like a film camera
           --fps N             frames per second (default 30)
           --quality N         0 lossless, 16 default, larger is smaller and worse
           --ffmpeg PATH       default: the variable {FfmpegVariable}, then the search path
@@ -35,6 +37,10 @@ public static class RenderCommand
                               --tilt from 90 (from above) to 2 (default 14)
           --bar-height V      height of a full pixel in world units (default 10); may change like the camera
           --bar-size V        width of a bar in world units (default: one pixel of the state)
+          --lines V           faint lines on the plane every V world units; they appear as the camera leaves the view from above
+          --fog V             hides what is further than V world units from what the camera looks at
+          --blur V            depth blur: width of a point at the horizon in percent of the picture's height, e.g. 1; needs
+                              --samples 4 or more
         {VolumeOptions.Help}
           --slice Z           draws the layer at this depth as if it were a flat world
         """;
@@ -48,6 +54,7 @@ public static class RenderCommand
         var palette = PaletteOption.Read(args);
         int? outputHeight = (int?)args.Integer("height", 16), frames = (int?)args.Integer("frames", 1);
         double? slice = args.Number("slice", orZero: true);
+        int blend = (int)(args.Integer("blend", 1) ?? 1);
         double framesPerSecond = args.Number("fps") ?? 30;
         int quality = (int)(args.Integer("quality", 0) ?? 16);
         if (quality > 51) throw new UsageException("--quality must be 0 to 51");
@@ -67,6 +74,7 @@ public static class RenderCommand
         var barHeight = VolumeOptions.Frames(args, "bar-height", above: 0) ?? new(10);
         int merged = Merged(args.Number("bar-size"), run.Scale, grid);
         var volume = VolumeOptions.Read(args, run.Scale, tilt: bars ? 14 : 25);
+        double lines = args.Number("lines") ?? 0;
         int barSamples = VolumeOptions.Samples(args) ?? 3;
         var zoom = VolumeOptions.Frames(args, "zoom", above: 0) ?? new(1);
         int axes = flat ? 2 : 3;
@@ -76,6 +84,8 @@ public static class RenderCommand
         if (places != null && follow != null) throw new UsageException("use either --at or --follow");
         if (bars && !flat) throw new UsageException("--bars needs a flat world, or --slice in a volume");
         if (bars && crop != null) throw new UsageException("use --at and --zoom instead of --crop with --bars");
+        if (volume.Look is { Endless: false, Fog: > 0 } or { Endless: false, Blur: > 0 } && !bars) throw new UsageException("--fog and --blur need --endless or --bars");
+        if (lines > 0 && !bars) throw new UsageException("--lines needs --bars");
         if (follow != null && slice != null) throw new UsageException("--follow does not work with --slice");
         if (grid.IsFlat && slice != null) throw new UsageException("--slice works only for worlds with three dimensions");
         if (crop != null && crop.Length != (flat ? 4 : 6)) throw new UsageException($"--crop must be {(flat ? "X,Y,WIDTH,HEIGHT" : "X,Y,Z,WIDTH,HEIGHT,DEPTH")} here");
@@ -96,8 +106,8 @@ public static class RenderCommand
             var waiting = new Queue<Task<Image>>();
             for (int n = 0; n < count && !cancel.IsCancellationRequested; n++)
             {
-                var (state, seen) = (StateOf(n), ViewAt(n));
-                waiting.Enqueue(Task.Run(() => pictures.Flat(Layer(run.Read(state.Path)), grid, seen)));
+                var (state, seen) = (IndexOf(n), ViewAt(n));
+                waiting.Enqueue(Task.Run(() => pictures.Flat(Layer(Read(state)), grid, seen)));
                 if (waiting.Count >= OutputFile.Workers) Use(waiting.Dequeue().GetAwaiter().GetResult()); // frames enter the video in order
             }
             while (waiting.TryDequeue(out var next)) Use(next.GetAwaiter().GetResult());
@@ -105,22 +115,22 @@ public static class RenderCommand
         else
         {
             // the next state is read from disk while the GPU draws
-            string? shown = null;
-            (string Path, Task<float[]> State)? ahead = null;
+            int? shown = null;
+            (int Index, Task<float[]> State)? ahead = null;
             for (int n = 0; n < count && !cancel.IsCancellationRequested; n++)
             {
-                string path = StateOf(n).Path;
-                if (path != shown)
+                int index = IndexOf(n);
+                if (index != shown)
                 {
-                    float[] state = ahead?.Path == path ? ahead.Value.State.GetAwaiter().GetResult() : run.Read(path);
-                    if (bars) pictures.LoadBars(Layer(state), grid, merged);
+                    float[] state = ahead?.Index == index ? ahead.Value.State.GetAwaiter().GetResult() : Read(index);
+                    if (bars) pictures.LoadBars(Layer(state), grid, merged, shape);
                     else pictures.Load(model, state);
                 }
-                shown = path;
-                string next = StateOf(Math.Min(n + 1, count - 1)).Path;
-                if (next != shown && ahead?.Path != next) ahead = (next, Task.Run(() => run.Read(next)));
+                shown = index;
+                int next = IndexOf(Math.Min(n + 1, count - 1));
+                if (next != shown && ahead?.Index != next) ahead = (next, Task.Run(() => Read(next)));
                 var camera = volume.CameraAt(ShareOf(n)) with { Zoom = zoom.AtFactor(ShareOf(n)), At = PlaceAt(n, bars ? run.Scale / merged : run.Scale) };
-                Use(bars ? pictures.Bars(camera, new BarLook(shape, barHeight.At(ShareOf(n)) * run.Scale / merged, barSamples), grid.Width / (double)merged, view.OutputWidth, view.OutputHeight)
+                Use(bars ? pictures.Bars(camera, new BarLook(shape, barHeight.At(ShareOf(n)) * run.Scale / merged, barSamples, lines * run.Scale / merged, volume.Look.Fog / merged, volume.Look.Blur), grid.Width / (double)merged, view.OutputWidth, view.OutputHeight)
                     : pictures.Again(camera, view.OutputWidth, view.OutputHeight, box));
             }
         }
@@ -136,7 +146,24 @@ public static class RenderCommand
             interrupted = drawn < count ? true : (bool?)null,
         };
 
-        (long Step, string Path) StateOf(int picture) => states[(int)((long)picture * states.Length / count)];
+        int IndexOf(int picture) => (int)((long)picture * states.Length / count);
+
+        long StepOf(int picture) => states[IndexOf(picture)].Step;
+
+        // the mean of a state and those that follow it
+        float[] Read(int index)
+        {
+            float[] state = run.Read(states[index].Path);
+            int last = Math.Min(index + blend, states.Length) - 1;
+            for (int i = index + 1; i <= last; i++)
+            {
+                float[] more = run.Read(states[i].Path);
+                for (int k = 0; k < state.Length; k++) state[k] += more[k];
+            }
+            if (last > index)
+                for (int k = 0; k < state.Length; k++) state[k] /= last - index + 1;
+            return state;
+        }
 
         double ShareOf(int picture) => count == 1 ? 0 : picture / (count - 1.0);
 
@@ -144,7 +171,7 @@ public static class RenderCommand
 
         Place? PlaceAt(int picture, double pixelsPerUnit)
         {
-            double[]? at = follow != null ? follow.At(StateOf(picture).Step) : places?.Select(p => p.At(ShareOf(picture))).ToArray();
+            double[]? at = follow != null ? follow.At(StepOf(picture)) : places?.Select(p => p.At(ShareOf(picture))).ToArray();
             return at == null ? null : new(at[0] * pixelsPerUnit, at[1] * pixelsPerUnit, at.Length > 2 ? at[2] * pixelsPerUnit : 0);
         }
 
@@ -160,7 +187,7 @@ public static class RenderCommand
         void Use(Image picture)
         {
             film?.Add(picture);
-            if (!video) picture.Save(Path.Combine(output, $"{(frames == null ? StateOf(drawn).Step : drawn):D8}.png"));
+            if (!video) picture.Save(Path.Combine(output, $"{(frames == null ? StepOf(drawn) : drawn):D8}.png"));
             drawn++;
         }
 

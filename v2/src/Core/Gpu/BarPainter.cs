@@ -19,33 +19,47 @@ public sealed class BarPainter(GpuContext gpu) : IDisposable
     private readonly Canvas canvas = new(gpu);
     private readonly Dictionary<(int, BarShape), ComputeShader> painters = [];
     private readonly int[] textures = new int[2];
-    private int tops;
+    private int tops, relief;
     private (int Texture, Palette Palette)? inks;
     private (int Width, int Height, int Channels) loaded;
+    private BarShape shape;
 
-    /// <summary>Takes over a state, which can then be drawn any number of times. Both sides must be powers of two.</summary>
+    /// <summary>Takes over a state, which can then be drawn any number of times in this shape. Both sides must be powers of two.</summary>
     /// <param name="shown">[channel][y][x], see <see cref="SimulationModel.Show"/>.</param>
-    public void Load(float[] shown, int channels, int width, int height, Palette palette)
+    public void Load(float[] shown, int channels, int width, int height, Palette palette, BarShape shape)
     {
         if (loaded != (width, height, channels)) Allocate(width, height, channels);
+        this.shape = shape;
         int cells = width * height;
         for (int t = 0; t * ChannelsPerTexture < channels; t++)
         {
+            int first = t * ChannelsPerTexture;
             var values = new Half[cells * ChannelsPerTexture];
-            for (int c = 0; c < ChannelsPerTexture && t * ChannelsPerTexture + c < channels; c++)
-                for (int i = 0; i < cells; i++)
-                    values[i * ChannelsPerTexture + c] = (Half)(shown[(t * ChannelsPerTexture + c) * cells + i] / palette.Full);
+            Parallel.For(0, height, y =>
+            {
+                for (int i = y * width; i < (y + 1) * width; i++)
+                    for (int c = 0; c < ChannelsPerTexture && first + c < channels; c++)
+                        values[i * ChannelsPerTexture + c] = (Half)(shown[(first + c) * cells + i] / palette.Full);
+            });
             GL.TextureSubImage2D(textures[t], 0, 0, 0, width, height, PixelFormat.Rgba, PixelType.HalfFloat, values);
             GL.GenerateTextureMipmap(textures[t]);
         }
 
         // Channels in the same cell do not simply add up, so that a full cell stays the highest there is.
         var top = new float[cells];
-        for (int i = 0; i < cells; i++)
+        Parallel.For(0, height, y =>
         {
-            float missing = 1;
-            for (int c = 0; c < channels; c++) missing *= 1 - Math.Clamp(shown[c * cells + i] / palette.Full, 0, 1);
-            top[i] = 1 - missing;
+            for (int i = y * width; i < (y + 1) * width; i++)
+            {
+                float missing = 1;
+                for (int c = 0; c < channels; c++) missing *= 1 - Math.Clamp(shown[c * cells + i] / palette.Full, 0, 1);
+                top[i] = 1 - missing;
+            }
+        });
+        if (shape == BarShape.Smooth)
+        {
+            GL.TextureSubImage2D(relief, 0, 0, 0, width, height, PixelFormat.Red, PixelType.Float, top);
+            top = Widened(top, width, height);
         }
         // every further level holds the highest of four, so that rays can jump over what is lower than they are
         for (int level = 0, w = width, h = height; ; level++)
@@ -75,12 +89,14 @@ public sealed class BarPainter(GpuContext gpu) : IDisposable
     public Image Draw(Camera camera, BarLook look, double wide, int width, int height)
     {
         if (inks is not { } ink) throw new InvalidOperationException("no state is loaded");
+        if (look.Shape != shape) throw new InvalidOperationException($"the state was loaded for {shape} bars");
         var (worldWidth, worldHeight, channels) = loaded;
         if (!painters.TryGetValue((channels, look.Shape), out var painter))
             painters[(channels, look.Shape)] = painter = new ComputeShader($"bars, {look.Shape}", BarShaders.Paint(channels, look.Shape));
         for (int t = 0; t < 2; t++) GL.BindTextureUnit(t, textures[t]);
         GL.BindTextureUnit(2, tops);
         GL.BindTextureUnit(3, ink.Texture);
+        GL.BindTextureUnit(4, relief);
 
         var at = camera.At ?? new Place(worldWidth / 2.0, worldHeight / 2.0);
         var (sinTurn, cosTurn) = Math.SinCos(camera.Turn * Math.PI / 180);
@@ -97,6 +113,12 @@ public sealed class BarPainter(GpuContext gpu) : IDisposable
         painter.Set("haze", Math.Max(distance * 1.5, 0) + 1.3 * Math.Max(worldWidth, worldHeight));
         painter.Set("background", ink.Palette.Background.R, ink.Palette.Background.G, ink.Palette.Background.B);
         painter.Set("light", ink.Palette.HasLightBackground ? 1 : 0);
+        painter.Set("middle", at.X, at.Y);
+        painter.Set("fog", look.Fog);
+        painter.Set("lines", look.Lines);
+        painter.Set("ruled", Math.Clamp(cosTilt * 3, 0, 1));
+        painter.Set("focus", distance);
+        painter.Set("aperture", look.Blur / 100 * Lens * distance);
         return canvas.Draw(painter, width, height, look.Samples);
     }
 
@@ -117,6 +139,7 @@ public sealed class BarPainter(GpuContext gpu) : IDisposable
         for (int t = 0; t < textures.Length; t++)
             textures[t] = Texture(SizedInternalFormat.Rgba16f, levels, TextureMinFilter.LinearMipmapLinear, TextureMagFilter.Linear);
         tops = Texture(SizedInternalFormat.R32f, levels, TextureMinFilter.NearestMipmapNearest, TextureMagFilter.Nearest);
+        relief = Texture(SizedInternalFormat.R32f, 1, TextureMinFilter.Linear, TextureMagFilter.Linear);
         loaded = (width, height, channels);
 
         int Texture(SizedInternalFormat format, int count, TextureMinFilter min, TextureMagFilter mag)
@@ -133,9 +156,35 @@ public sealed class BarPainter(GpuContext gpu) : IDisposable
 
     private void Free()
     {
-        foreach (int texture in textures.Append(tops)) if (texture != 0) GL.DeleteTexture(texture);
+        foreach (int texture in (int[])[.. textures, tops, relief]) if (texture != 0) GL.DeleteTexture(texture);
         Array.Clear(textures);
-        (tops, loaded) = (0, default);
+        (tops, relief, loaded) = (0, 0, default);
+    }
+
+    /// <summary>The highest value up to two cells away: so far a cell reaches in a smooth surface.</summary>
+    private static float[] Widened(float[] values, int width, int height)
+    {
+        const int Reach = 2;
+        var rows = new float[values.Length];
+        Parallel.For(0, height, y =>
+        {
+            for (int x = 0; x < width; x++)
+            {
+                float most = 0;
+                for (int d = -Reach; d <= Reach; d++) most = Math.Max(most, values[y * width + ((x + d) & (width - 1))]);
+                rows[y * width + x] = most;
+            }
+        });
+        var result = new float[values.Length];
+        Parallel.For(0, height, y =>
+        {
+            for (int d = -Reach; d <= Reach; d++)
+            {
+                int row = ((y + d) & (height - 1)) * width;
+                for (int x = 0; x < width; x++) result[y * width + x] = Math.Max(result[y * width + x], rows[row + x]);
+            }
+        });
+        return result;
     }
 
     /// <summary>What matter lets through of the background, one row per channel, as in flat pictures.</summary>

@@ -15,9 +15,10 @@ internal static class BarShaders
         layout(binding = 1) uniform sampler2D second;
         layout(binding = 2) uniform sampler2D tops;
         layout(binding = 3) uniform sampler2D inks;
+        layout(binding = 4) uniform sampler2D relief;
         uniform vec3 eye, ahead, right, over, background;
-        uniform vec2 world;
-        uniform float lens, high, haze, light, levels;
+        uniform vec2 world, middle;
+        uniform float lens, high, haze, light, levels, fog, lines, ruled, focus, aperture;
         const int CHANNELS = {{channels}};
         const vec3 LAMP = normalize(vec3(-0.55, -0.45, 0.62)); // towards the lamp
         // Bars stand without gaps, because otherwise one could look between the rows up to the horizon. A groove is drawn instead.
@@ -44,7 +45,7 @@ internal static class BarShaders
     } + Look + Canvas.Main;
 
     private const string Square = """
-        const int LOOSE = 0; // how far, in cells, a body may reach out of its own cell
+        const bool SURFACE = false;
         bool meets(vec3 o, vec3 d, float from, float to, vec2 cell, float size, float height, out Hit hit) {
             vec3 a = (vec3(cell * size, -1.0) - o) / d, b = (vec3((cell + 1.0) * size, height) - o) / d;
             vec3 low = min(a, b), last = max(a, b);
@@ -58,7 +59,7 @@ internal static class BarShaders
         """;
 
     private const string Round = """
-        const int LOOSE = 0;
+        const bool SURFACE = false;
         bool meets(vec3 o, vec3 d, float from, float to, vec2 cell, float size, float height, out Hit hit) {
             float radius = 0.5 * size;
             vec2 center = (cell + 0.5) * size, p = o.xy - center;
@@ -74,13 +75,28 @@ internal static class BarShaders
 
         """;
 
-    // a surface through the tops of all cells
+    // One surface over all cells, made of cubic splines: neither its slope nor its curvature jumps anywhere, so that no ripples
+    // appear on steep walls. A cell reaches two cells far, which the tops already take into account.
     private const string Smooth = """
-        const int LOOSE = 1;
+        const bool SURFACE = true;
         float ground(vec2 p) {
-            vec2 q = p - 0.5, c = floor(q), f = q - c;
-            f = f * f * (3.0 - 2.0 * f);
-            return mix(mix(top(c, 0), top(c + vec2(1, 0), 0), f.x), mix(top(c + vec2(0, 1), 0), top(c + vec2(1, 1), 0), f.x), f.y);
+            vec2 q = p - 0.5, c = floor(q), f = q - c, g = 1.0 - f;
+            vec2 a = g * g * g / 6.0, b = (4.0 - 6.0 * f * f + 3.0 * f * f * f) / 6.0, e = f * f * f / 6.0, low = a + b;
+            // four mixed reads instead of sixteen single ones
+            vec2 one = (c - 0.5 + b / low) / world, two = (c + 1.5 + e / (1.0 - low)) / world;
+            return high * mix(mix(textureLod(relief, two, 0.0).r, textureLod(relief, vec2(one.x, two.y), 0.0).r, low.x),
+                mix(textureLod(relief, vec2(two.x, one.y), 0.0).r, textureLod(relief, one, 0.0).r, low.x), low.y);
+        }
+        // the slope exactly; mixed reads are too coarse for it
+        vec2 rise(vec2 p) {
+            vec2 q = p - 0.5, c = floor(q), f = q - c, g = 1.0 - f;
+            mat4x2 w = mat4x2(g * g * g / 6.0, (4.0 - 6.0 * f * f + 3.0 * f * f * f) / 6.0, (4.0 - 6.0 * g * g + 3.0 * g * g * g) / 6.0, f * f * f / 6.0);
+            mat4x2 d = mat4x2(-0.5 * g * g, 1.5 * f * f - 2.0 * f, 2.0 * g - 1.5 * g * g, 0.5 * f * f);
+            vec2 sum = vec2(0.0);
+            for (int y = 0; y < 4; y++)
+                for (int x = 0; x < 4; x++)
+                    sum += texelFetch(relief, ivec2(mod(c + vec2(x - 1, y - 1), world)), 0).r * vec2(d[x].x * w[y].y, w[x].x * d[y].y);
+            return high * sum;
         }
         bool meets(vec3 o, vec3 d, float from, float to, vec2 cell, float size, float height, out Hit hit) {
             const int STEPS = 4;
@@ -95,11 +111,9 @@ internal static class BarShaders
                         if (q.z < ground(q.xy)) t = middle; else before = middle;
                     }
                     p = o + d * t;
-                    const vec2 D = vec2(0.5, 0.0);
                     float g = ground(p.xy);
                     if (g < 0.004 * high) return false; // the floor
-                    vec3 n = vec3(ground(p.xy - D.xy) - ground(p.xy + D.xy), ground(p.xy - D.yx) - ground(p.xy + D.yx), 1.0);
-                    hit = Hit(t, normalize(n), p.xy, g);
+                    hit = Hit(t, normalize(vec3(-rise(p.xy), 1.0)), p.xy, g);
                     return true;
                 }
                 before = t;
@@ -110,16 +124,6 @@ internal static class BarShaders
         """;
 
     private const string Look = """
-        // the highest top near a block; LOOSE blocks also count their neighbours
-        float highest(vec2 block, int level) {
-            float t = top(block, level);
-            for (int i = 0; i < 8 * LOOSE; i++) {
-                int k = i < 4 ? i : i + 1;
-                t = max(t, top(block + vec2(k % 3 - 1, k / 3 - 1), level));
-            }
-            return t;
-        }
-
         // Follows a ray over the plane. It looks at large blocks first and jumps over those that lie below it.
         bool follow(vec3 o, vec3 d, float far, float blur, out Hit hit) {
             d += vec3(equal(d, vec3(0.0))) * 1e-6;
@@ -135,7 +139,7 @@ internal static class BarShaders
                 vec2 block = floor((o.xy + d.xy * (t + tiny)) / size);
                 vec2 way = ((block + step(0.0, d.xy)) * size - o.xy) / d.xy;
                 float leave = max(min(way.x, way.y), t + tiny), end = min(leave, last);
-                float height = highest(block, level);
+                float height = top(block, level);
                 if (height < 0.004 * high || min(o.z + d.z * t, o.z + d.z * end) >= height) {
                     t = leave;
                     level = min(level + 1, int(levels));
@@ -162,13 +166,28 @@ internal static class BarShaders
             return exp(-hidden);
         }
 
+        // How much of a pixel the lines of the grid cover, t away from the camera. Lines thinner than a pixel become fainter instead.
+        float grid(vec2 p, vec3 ray, float t, float blur) {
+            if (lines <= 0.0) return 0.0;
+            float thin = 0.012 * lines;
+            vec2 wide = blur * t * max(vec2(1.0), abs(ray.xy) / max(abs(ray.z), 0.02)), off = abs(fract(p / lines + 0.5) - 0.5) * lines;
+            vec2 cover = thin / max(vec2(thin), 0.5 * wide) * (1.0 - smoothstep(vec2(thin), thin + wide, off));
+            return ruled * max(cover.x, cover.y);
+        }
+        const vec3 LINE = vec3(0.10, 0.12, 0.165);
+        // very bright places keep their colour instead of turning white
+        vec3 bounded(vec3 c) {
+            float most = max(c.r, max(c.g, c.b));
+            return most > 0.8 ? c * (1.0 - 0.2 * exp(-(most - 0.8) / 0.2)) / most : c;
+        }
+
         vec3 color(Hit hit, vec3 o, vec3 ray, float blur) {
             vec3 p = o + ray * hit.t;
-            vec2 place = LOOSE > 0 ? hit.cell : hit.cell + 0.5;
+            vec2 place = SURFACE ? hit.cell : hit.cell + 0.5;
             float share = clamp(p.z / hit.top, 0.0, 1.0), level = clamp(log2(blur * hit.t), 0.0, 4.0);
-            vec3 own = ink(place, level, LOOSE > 0 ? 1.0 : share);
+            vec3 own = ink(place, level, SURFACE ? 1.0 : share);
             Hit other;
-            float lit = follow(p + hit.normal * (LOOSE > 0 ? 0.08 : 0.01), LAMP, 12.0 * high, blur, other) ? 0.0 : 1.0;
+            float lit = follow(p + hit.normal * (SURFACE ? 0.08 : 0.01), LAMP, 12.0 * high, blur, other) ? 0.0 : 1.0;
             float bright = 0.42 * mix(0.35, 1.0, open(p)) + 0.75 * lit * max(dot(hit.normal, LAMP), 0.0);
             float shine = lit * pow(max(dot(hit.normal, normalize(LAMP - ray)), 0.0), 30.0);
             if (GROOVE > 0.0) {
@@ -177,27 +196,31 @@ internal static class BarShaders
                 float line = smoothstep(0.5 - GROOVE - wide, 0.5 - GROOVE + wide, max(border.x, border.y));
                 bright *= 1.0 - 0.45 * line * (1.0 - smoothstep(0.1, 0.5, wide));
             }
+            // the lines of the plane climb over a surface and show its shape
+            float line = SURFACE ? 0.6 * hit.normal.z * grid(p.xy, ray, hit.t, blur) : 0.0;
             // on a dark background matter also shines by itself
-            return light > 0.5 ? own * (0.62 + 0.80 * bright) + 0.10 * shine : own * (0.28 + 0.85 * bright) + 0.22 * shine * own;
+            return light > 0.5 ? own * (0.62 + 0.80 * bright) + 0.10 * shine - line * LINE : bounded(own * (0.28 + 0.85 * bright) + 0.22 * shine * own + line * LINE);
         }
 
         vec3 look(vec2 at) {
             vec2 place = (at - 0.5 * size) / (0.5 * size.y);
-            vec3 ray = normalize(ahead + lens * (place.x * right - place.y * over));
+            vec3 way = ahead + lens * (place.x * right - place.y * over), shift = aperture * (opening.x * right + opening.y * over), from = eye + shift;
+            vec3 ray = normalize(way - shift / focus); // all rays of a pixel meet at the distance that is in focus
             float blur = 2.0 * lens / size.y; // width of a pixel at distance 1
             const float NOWHERE = 1e5;
-            float far = min(ray.z < 0.0 ? -eye.z / ray.z : NOWHERE, 4.0 * haze);
+            float far = min(ray.z < 0.0 ? -from.z / ray.z : NOWHERE, 4.0 * haze);
             Hit hit;
             float t = far;
             vec3 seen;
-            if (follow(eye, ray, far, blur, hit)) {
+            if (follow(from, ray, far, blur, hit)) {
                 t = hit.t;
-                seen = color(hit, eye, ray, blur);
+                seen = color(hit, from, ray, blur);
             } else if (ray.z < 0.0 && far < 4.0 * haze) {
-                vec3 p = eye + ray * far;
+                vec3 p = from + ray * far;
                 Hit other;
                 float lit = follow(p + vec3(0, 0, 0.01), LAMP, 12.0 * high, blur, other) ? 0.0 : 1.0;
                 vec3 tile = light > 0.5 ? background * (0.80 + 0.12 * lit + 0.08 * open(p)) : background + vec3(0.020, 0.024, 0.033) * (0.4 + 0.6 * lit) * open(p);
+                tile += (light > 0.5 ? -1.0 : 1.0) * grid(p.xy, ray, far, blur) * LINE;
                 // a polished floor
                 vec3 up = vec3(ray.xy, -ray.z);
                 float mirror = 0.05 + 0.40 * pow(1.0 - up.z, 5.0);
@@ -205,6 +228,7 @@ internal static class BarShaders
                 seen = mix(tile, image, mirror);
             } else return sky(ray);
             float clear = exp(-pow(t / haze, 2.0) * 1.2);
+            if (fog > 0.0) clear *= 1.0 - smoothstep(0.35 * fog, fog, length((from + ray * t).xy - middle));
             return mix(horizon(), seen, clear);
         }
 

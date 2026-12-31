@@ -21,6 +21,8 @@ internal sealed class Canvas(GpuContext gpu) : IDisposable
         layout(std430, binding = 4) writeonly buffer PictureBuffer { uint P[]; };
         uniform vec2 size, tile;
         uniform float samples;
+        // where in the round opening of the lens this ray starts, in shares of its radius
+        vec2 opening;
         """;
 
     public const string Main = """
@@ -32,6 +34,7 @@ internal sealed class Canvas(GpuContext gpu) : IDisposable
             for (int i = 0; i < n * n; i++) {
                 // rows and columns are a little shifted against each other, so that edges get more steps
                 vec2 grid = vec2(i % n, i / n), shift = (grid + (grid.yx + 0.5) / float(n)) / float(n);
+                opening = sqrt(float(i) / float(n * n)) * vec2(cos(2.39996 * float(i)), sin(2.39996 * float(i)));
                 sum += clamp(look(vec2(pixel) + shift), 0.0, 1.0);
             }
             P[pixel.y * int(size.x) + pixel.x] = packUnorm4x8(vec4(sum / float(n * n), 1.0));

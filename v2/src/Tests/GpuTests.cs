@@ -305,6 +305,12 @@ public class GpuTests
         var where = Differences(endless, empty, size);
         Assert.That(where.Select(p => (p.X < size / 2, p.Y < size / 2)).Distinct().Count(), Is.EqualTo(4));
 
+        // fog hides all of them except the one the camera looks at
+        var toBall = new Camera(20, 20, 1, new Place(44, 24, 32));
+        (x, y, pixels) = Changed(painter, palette, toBall, look with { Endless = true, Fog = 24 }, size);
+        Assert.That((x, y), Is.EqualTo((63.5, 63.5)).Within(3));
+        Assert.That(pixels, Is.InRange(60, 1500));
+
         (double, double, int) Changed(VolumePainter painter, Palette palette, Camera camera, VolumeLook look, int size)
         {
             var picture = painter.Draw(palette, camera, look, size, size);
@@ -340,16 +346,67 @@ public class GpuTests
         Assert.That(far.Min(p => p.Y), Is.InRange(8, 30));
         Assert.That(far.Count(p => p.X < 50 && p.Y < 45), Is.GreaterThan(10), "copies to the left");
 
-        (int X, int Y)[] Seen(Camera camera, double x, double y)
+        // fog leaves only the disc in the middle, and a lens leaves its place as it is
+        var wide = new Camera(0, 40, 0.5);
+        var alone = Seen(wide, 32, 32, look with { Fog = 30 });
+        Assert.That(alone.Length, Is.GreaterThan(30));
+        Assert.That((alone.Min(p => p.X), alone.Max(p => p.X)), Is.EqualTo((79.5, 79.5)).Within(12));
+        Assert.That(Seen(wide, 32, 32).Max(p => p.X), Is.GreaterThan(130), "without fog there are copies");
+        var soft = Seen(wide, 32, 32, look with { Fog = 30, Blur = 4, Samples = 4 });
+        Assert.That((soft.Average(p => p.X), soft.Average(p => p.Y)), Is.EqualTo((alone.Average(p => p.X), alone.Average(p => p.Y))).Within(1.5));
+
+        (int X, int Y)[] Seen(Camera camera, double x, double y, BarLook? other = null)
         {
-            painter.Load(new float[64 * 64], 1, 64, 64, Palette.Default);
+            var look = other ?? new BarLook(shape, 3, 2);
+            painter.Load(new float[64 * 64], 1, 64, 64, Palette.Default, shape);
             var empty = painter.Draw(camera, look, 64, width, height);
             var state = new float[64 * 64];
             for (int i = 0; i < state.Length; i++)
                 if (Math.Pow(i % 64 + 0.5 - x, 2) + Math.Pow(i / 64 + 0.5 - y, 2) < 25) state[i] = 1;
-            painter.Load(state, 1, 64, 64, Palette.Default);
+            painter.Load(state, 1, 64, 64, Palette.Default, shape);
             return Differences(painter.Draw(camera, look, 64, width, height), empty, width);
         }
+    }
+
+    [Test]
+    public void LinesOnThePlaneAppearWhenTheCameraTilts([Values("neon", "paper")] string colors)
+    {
+        const int width = 320, height = 180;
+        Assert.That(Palette.TryGet(colors, out var palette));
+        using var painter = new BarPainter(gpu);
+        painter.Load(new float[64 * 64], 1, 64, 64, palette, BarShape.Square);
+        Image Draw(double tilt, double lines) => painter.Draw(new Camera(0, tilt), new BarLook(Lines: lines), 64, width, height);
+        Assert.That(Draw(90, 8).Rgb, Is.EqualTo(Draw(90, 0).Rgb), "nothing disturbs the view from above");
+
+        // 45 degrees above the plane, looking at the middle of the world, which is on a line
+        var (plain, ruled) = (Draw(45, 0), Draw(45, 8));
+        int Change(int x, int y) => Math.Abs(ruled.Rgb[3 * (y * width + x)] - plain.Rgb[3 * (y * width + x)]);
+        Assert.That(Change(159, 60), Is.GreaterThan(8), "the line through the middle that leads to the horizon");
+        Assert.That(Enumerable.Range(145, 30).Count(x => Change(x, 75) > 8), Is.LessThan(8), "thin lines");
+        Assert.That(Enumerable.Range(0, width * height).Count(i => Change(i % width, i / width) > 5), Is.InRange(width * height / 100, width * height / 4));
+    }
+
+    /// <summary>A steep wall that runs at an angle through the cells is equally bright along its whole length.</summary>
+    [Test]
+    public void SmoothSurfacesHaveNoRipples()
+    {
+        const int size = 256, period = 48; // a cell is 16 pixels wide, and the wall meets the cells in the same way every 3 cells
+        using var painter = new BarPainter(gpu);
+        var state = new float[64 * 64];
+        for (int i = 0; i < state.Length; i++) state[i] = (float)(1 / (1 + Math.Exp(-1.3 * (i / 64 + (i % 64 - 32) / 3.0 - 31.5))));
+        painter.Load(state, 1, 64, 64, Palette.Default, BarShape.Smooth);
+        var picture = painter.Draw(new Camera(0, 90, 4), new BarLook(BarShape.Smooth, 14, 2), 64, size, size);
+        double largest = 0;
+        foreach (int off in new[] { -6, 0, 6, 12 }) // below, at and above half of its height
+        {
+            double[] line = [.. Enumerable.Range(40, 176).Select(x => (X: x, Y: (int)Math.Round(127.5 + off - (x - 127.5) / 3)))
+                .Select(p => Enumerable.Range(0, 3).Sum(k => (double)picture.Rgb[3 * (p.Y * size + p.X) + k]))];
+            // the light changes slowly over the picture, ripples come back in every period
+            double ripple = Enumerable.Range(period / 2, line.Length - period).Max(i => Math.Abs(line[i] - line[(i - period / 2)..(i + period / 2)].Average())) / line.Average();
+            TestContext.Out.WriteLine($"at {off}: brightness {line.Average():0}, ripples of {ripple:P1}");
+            largest = Math.Max(largest, ripple);
+        }
+        Assert.That(largest, Is.LessThan(0.035), "0.055 with straight or simply rounded joints between cells");
     }
 
     /// <summary>Where two pictures are clearly different.</summary>

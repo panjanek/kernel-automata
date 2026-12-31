@@ -16,6 +16,8 @@ internal sealed record VolumeOptions(Keyframes Turn, Keyframes Tilt, VolumeLook 
           --density V         1 shows the inside of soft creatures (default), more is solid, less like an X-ray picture
           --grain V           size of beads, distance of dots and layers in world units (default 1)
           --endless           repeats the world in all directions instead of drawing a box
+          --fog V             with --endless: hides what is further than V world units from the middle of the scene
+          --blur V            with --endless: depth blur, see --bars
           --samples N         N x N rays per pixel; smoother edges, slower (default 1, or 2 for solid, beads and layers)
           --no-frame          leaves out the edges of the box
         """;
@@ -32,7 +34,8 @@ internal sealed record VolumeOptions(Keyframes Turn, Keyframes Tilt, VolumeLook 
         var material = Name(args, "look", Material.Soft);
         int samples = Samples(args) ?? (material is Material.Solid or Material.Beads or Material.Layers ? 2 : 1);
         return new(Frames(args, "turn") ?? Default.Turn, Frames(args, "tilt") ?? new(tilt),
-            new VolumeLook(args.Number("density") ?? 1, !args.Flag(NoFrame), material, args.Flag(Endless), (args.Number("grain") ?? 1) * scale, samples));
+            new VolumeLook(args.Number("density") ?? 1, !args.Flag(NoFrame), material, args.Flag(Endless), (args.Number("grain") ?? 1) * scale, samples,
+                (args.Number("fog") ?? 0) * scale, args.Number("blur") ?? 0));
     }
 
     public Camera CameraAt(double share) => new(Turn.At(share), Tilt.At(share));

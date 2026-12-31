@@ -23,6 +23,7 @@ public static class RunCommand
           --track-every N     steps between looks at the creatures; 0 turns tracking off (default 1 unit of time)
           --frames-every N    steps between PNG frames (default: only the last state)
           --states-every N    steps between saved states (default: only the last state)
+          --states-from N     first step to save (default 0)
           --watch A,B         channels that make up the creatures (default all)
         {PaletteOption.Help}
         {VolumeOptions.Help}
@@ -44,6 +45,7 @@ public static class RunCommand
         long metricsEvery = args.Integer("metrics-every", 1) ?? Math.Max(1, steps / 100);
         long framesEvery = args.Integer("frames-every", 1) ?? steps;
         long statesEvery = args.Integer("states-every", 1) ?? steps;
+        long statesFrom = args.Integer("states-from", 0) ?? 0;
         long? trackOption = args.Integer("track-every", 0);
         var palette = PaletteOption.Read(args);
         var volume = VolumeOptions.Read(args);
@@ -83,13 +85,13 @@ public static class RunCommand
         float[] state = engine.ReadState();
         Track();
         Measure(null);
-        Save(framesEvery < steps, statesEvery < steps);
+        Save(framesEvery < steps, statesEvery < steps && statesFrom == 0);
         while (step < steps && !cancel.IsCancellationRequested && observations.Last?.IsValid != false)
         {
             long next = new[] { NextMultiple(metricsEvery), NextMultiple(framesEvery), NextMultiple(statesEvery), NextMultiple(trackEvery), NextTile(), steps }.Min();
             bool measure = next % metricsEvery == 0 || next == steps;
             bool tile = next == NextTile();
-            bool frame = next % framesEvery == 0 || next == steps, full = next % statesEvery == 0 || next == steps;
+            bool frame = next % framesEvery == 0 || next == steps, full = (next % statesEvery == 0 && next >= statesFrom) || next == steps;
             float[]? previous = null, earlier = null;
             simulating.Start();
             if (measure)
@@ -125,7 +127,7 @@ public static class RunCommand
         if (interrupted)
         {
             state = engine.ReadState();
-            Save(step % framesEvery != 0, step % statesEvery != 0); // unless already saved above
+            Save(step % framesEvery != 0, step % statesEvery != 0 || step < statesFrom); // unless already saved above
         }
         background.Finish();
         if (tiles.Count > 0)
