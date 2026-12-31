@@ -168,7 +168,7 @@ internal static class BarShaders
             float share = clamp(p.z / hit.top, 0.0, 1.0), level = clamp(log2(blur * hit.t), 0.0, 4.0);
             vec3 own = ink(place, level, LOOSE > 0 ? 1.0 : share);
             Hit other;
-            float lit = follow(p + hit.normal * 0.01, LAMP, 12.0 * high, blur, other) ? 0.0 : 1.0;
+            float lit = follow(p + hit.normal * (LOOSE > 0 ? 0.08 : 0.01), LAMP, 12.0 * high, blur, other) ? 0.0 : 1.0;
             float bright = 0.42 * mix(0.35, 1.0, open(p)) + 0.75 * lit * max(dot(hit.normal, LAMP), 0.0);
             float shine = lit * pow(max(dot(hit.normal, normalize(LAMP - ray)), 0.0), 30.0);
             if (GROOVE > 0.0) {
