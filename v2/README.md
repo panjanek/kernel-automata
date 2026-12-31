@@ -308,6 +308,7 @@ are joined by an even change, more by a smooth curve that stands still between e
 | `--width`, `--height` | Size of the picture. A flat world is cut to this shape |
 | `--frames 240` | Spreads the saved states over so many pictures. One state is enough for a walk around it |
 | `--blend 2` | Every picture is the mean of so many saved states in a row. Calms matter that flickers from step to step, see below. With `--follow` the mean moves along with the creature, which stays sharp |
+| `--between` | With `--frames`: also draws the moments between two saved states, as a mix of both. For slow motion, or for more pictures than there are steps |
 | `--fog 60` | Hides what is further than so many world units from what the camera looks at: one creature instead of rows of copies. Landscapes and `--endless` |
 | `--blur 1` | Depth blur: width of a point at the horizon in percent of the picture's height. Needs `--samples 4`. Landscapes and `--endless` |
 
@@ -331,6 +332,7 @@ faint grid on the plane, with a line every 16 units; it appears as the camera le
 | `--density 1` | Larger makes `soft` bodies more solid, smaller shows the inside like an X-ray picture |
 | `--grain 1` | Size of beads, distance of dots and layers, in world units |
 | `--samples 2` | 2 x 2 rays per pixel, for smoother edges |
+| `--wires 0.4` | Draws the edges of the box as grey wires, in percent of the picture's height, instead of faint lines |
 | `--no-frame` | Leaves out the edges of the box |
 | `--slice 32` | The layer at this depth, drawn like a flat world, also as bars |
 
@@ -350,7 +352,7 @@ can change the creature: [looks.md](docs/looks.md#why-some-clips-shook) lists ex
 
 **One glider without copies.** `--follow --no-frame` moves the box along with the creature, so that it is never cut in half.
 
-**The film.** `tools/film.py` holds the 39 takes of the film and joins them on the bars of the music.
+**The film.** `tools/film.py` holds the 36 takes of the film and joins them on the bars of the music.
 
 **The clips.** `tools/clips.py` holds a list of finished shots, each a recipe with its length, camera and colours, and draws them:
 

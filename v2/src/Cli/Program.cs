@@ -57,7 +57,7 @@ try
         "sweep" => SweepCommand.Run(new Arguments(args[1..], ["force", .. VolumeOptions.Flags]), cancel.Token),
         "isolate" => IsolateCommand.Run(new Arguments(args[1..], ["force", .. VolumeOptions.Flags]), cancel.Token),
         "search" => SearchCommand.Run(new Arguments(args[1..], "force", "as-given", "flow", "volume"), cancel.Token),
-        "render" => RenderCommand.Run(new Arguments(args[1..], ["force", FollowPath.Flag, .. VolumeOptions.Flags]), cancel.Token),
+        "render" => RenderCommand.Run(new Arguments(args[1..], ["force", FollowPath.Flag, RenderCommand.Between, .. VolumeOptions.Flags]), cancel.Token),
         "sheet" => SheetCommand.Run(new Arguments(args[1..], ["force", .. VolumeOptions.Flags])),
         "bench" => BenchCommand.Run(new Arguments(args[1..], "volume")),
         "selftest" => SelfTestCommand.Run(new Arguments(args[1..])),

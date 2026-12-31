@@ -149,4 +149,18 @@ public class DrawingTests
         RenderCommand.AddMoved(sum, World(2 + dx, 1 + dy, dz), grid, grid.IsFlat ? [dx, dy] : [dx, dy, dz]);
         Assert.That(sum, Is.EqualTo(World(2, 1, 0).Select(v => 2 * v)));
     }
+
+    [Test]
+    public void PicturesBetweenStatesMixBoth()
+    {
+        Assert.That(RenderCommand.MixOf(3, 1, 9), Is.EqualTo(new double[] { 1 }));
+        Assert.That(RenderCommand.MixOf(3.25, 1, 9), Is.EqualTo(new[] { 0.75, 0.25 }).Within(1e-9));
+        Assert.That(RenderCommand.MixOf(3.5, 3, 9), Is.EqualTo(new[] { 1, 2, 2, 1 }.Select(s => s / 6.0)).Within(1e-9));
+        Assert.That(RenderCommand.MixOf(7, 4, 9), Is.EqualTo(new[] { 0.5, 0.5 }).Within(1e-9), "only two are left");
+        Assert.That(RenderCommand.MixOf(8, 1, 9), Is.EqualTo(new double[] { 1 }));
+
+        // the mean moment of the states moves as evenly as the pictures
+        double Moment(double position) => RenderCommand.MixOf(position, 2, 9).Select((share, i) => share * ((int)position + i)).Sum();
+        Assert.That(new[] { 2, 2.3, 2.9, 3, 3.4 }.Select(p => Moment(p) - p), Is.All.EqualTo(0.5).Within(1e-9));
+    }
 }

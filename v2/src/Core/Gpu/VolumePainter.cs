@@ -97,6 +97,7 @@ public sealed class VolumePainter : IDisposable
         painter.Set("distance", look.Endless ? distance / camera.Zoom : distance);
         painter.Set("lens", look.Endless ? lens : lens / camera.Zoom);
         painter.Set("fog", look.Endless ? look.Fog : 0);
+        painter.Set("wires", look.Endless ? 0 : look.Wires / 100 * lens / camera.Zoom * distance);
         painter.Set("aperture", look.Endless ? look.Blur / 100 * lens * distance / camera.Zoom : 0);
         painter.Set("reach", look.Endless ? distance / camera.Zoom + EndlessReach * 2 * radius : 0.0);
         return canvas.Draw(painter, width, height, look.Samples);

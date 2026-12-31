@@ -74,7 +74,7 @@ internal static class VolumeShaders
     private const string Common = """
         layout(binding = 2) uniform sampler3D shadows;
         uniform vec3 ahead, right;
-        uniform float frame, grain, distance, lens, reach, fog, aperture;
+        uniform float frame, wires, grain, distance, lens, reach, fog, aperture;
         vec3 seat, sight; // where the present ray starts and where it goes
 
         // the mixed colour of the matter at p in this much light
@@ -364,14 +364,17 @@ internal static class VolumeShaders
                 far = h > 0.0 ? min(far, -b + sqrt(h)) : near;
             }
             vec3 color = vec3(0.0), passed = vec3(1.0);
-            vec3 line = light > 0.5 ? background * 0.55 : vec3(0.30, 0.34, 0.42);
+            // the edges are faint lines, or wires that are thicker where they are nearer
+            bool wired = wires > 0.0;
+            vec3 line = wired ? (light > 0.5 ? background * 0.45 : vec3(0.52)) : light > 0.5 ? background * 0.55 : vec3(0.30, 0.34, 0.42);
             if (near < far) {
-                float thick = 0.9 * blur;
-                float front = frame * 0.55 * (1.0 - smoothstep(0.6 * thick * near, 1.6 * thick * near, edge(eye + ray * near)));
+                float thick = wired ? max(wires, 0.9 * blur * near) : 0.9 * blur * near;
+                float front = frame * (wired ? 1.0 : 0.55) * (1.0 - smoothstep(thick - 0.4 * blur * near, thick + 0.6 * blur * near, edge(eye + ray * near)));
                 color = line * front;
                 passed = vec3(1.0 - front);
                 march(at, eye, ray, near, far, back, color, passed);
-                float behind = frame * 0.35 * (1.0 - smoothstep(0.6 * thick * far, 1.6 * thick * far, edge(eye + ray * far)));
+                thick = wired ? max(wires, 0.9 * blur * far) : 0.9 * blur * far;
+                float behind = frame * (wired ? 0.6 : 0.35) * (1.0 - smoothstep(thick - 0.4 * blur * far, thick + 0.6 * blur * far, edge(eye + ray * far)));
                 color += passed * behind * line;
                 passed *= 1.0 - behind;
             }

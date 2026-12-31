@@ -46,8 +46,9 @@ public enum Material
 /// <param name="Samples">Rays per pixel and direction; 2 means four rays.</param>
 /// <param name="Fog">Among endless copies: so far from the middle of the scene, in pixels of the state, everything has vanished. 0: no fog.</param>
 /// <param name="Blur">Among endless copies: see <see cref="BarLook"/>.</param>
+/// <param name="Wires">Draws the edges of the box as grey wires so thick, in percent of the picture's height. 0: as faint lines.</param>
 public sealed record VolumeLook(double Density = 1, bool Frame = true, Material Material = Material.Soft, bool Endless = false, double Grain = 1, int Samples = 1,
-    double Fog = 0, double Blur = 0);
+    double Fog = 0, double Blur = 0, double Wires = 0);
 
 public enum BarShape { Square, Round, Smooth }
 

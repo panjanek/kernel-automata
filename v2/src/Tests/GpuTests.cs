@@ -281,6 +281,26 @@ public class GpuTests
     }
 
     [Test]
+    public void WiresAreTheEdgesOfTheBox([Values("neon", "paper")] string colors)
+    {
+        const int size = 200;
+        using var painter = new VolumePainter(gpu);
+        Assert.That(Palette.TryGet(colors, out var palette));
+        painter.Load(new float[64 * 64 * 64], 1, new Grid(64, 64, 64));
+        int Covered(double wires, bool frame = true, bool endless = false)
+        {
+            var look = new VolumeLook(Frame: frame, Wires: wires, Endless: endless, Samples: 2);
+            var camera = new Camera(30, 25);
+            return Differences(painter.Draw(palette, camera, look, size, size), painter.Draw(palette, camera, look with { Frame = false }, size, size), size).Length;
+        }
+        int faint = Covered(0), thin = Covered(1), thick = Covered(3);
+        Assert.That(faint, Is.GreaterThan(300));
+        Assert.That(thick, Is.InRange(2 * thin, 4 * thin));
+        Assert.That(Covered(1, frame: false), Is.Zero);
+        Assert.That(Covered(1, endless: true), Is.Zero);
+    }
+
+    [Test]
     public void EveryMaterialShowsTheBodyWhereItIs([Values] Material material, [Values("neon", "paper")] string colors)
     {
         const int size = 128;

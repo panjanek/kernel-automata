@@ -92,3 +92,6 @@ body lengths per unit of time.
 | [saucers](saucers.json) | 0.07 | Saucers that divide. |
 | [scaly-ball](scaly-ball.json) | 0.04 | A ball of scales under a green skin. |
 | [snail](snail.json) | 0.18 | A ball that turns around its own tail. |
+
+[restless-molecule](restless-molecule.json) (speed 0.01) was made for the film from `molecule`, with twice the drag on its second channel: its balls
+merge, split and change places. It lived 5000 steps from two starts, but has not been through the full test.

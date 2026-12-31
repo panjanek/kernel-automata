@@ -10,6 +10,9 @@ public static class RenderCommand
 {
     private const string FfmpegVariable = "KA_FFMPEG", VideoExtension = ".mp4";
 
+    /// <summary>The option that mixes neighbouring states.</summary>
+    public const string Between = "between";
+
     public const string Help = $"""
         ka render <run folder> --out FILE.mp4 or DIR [options]
 
@@ -24,6 +27,8 @@ public static class RenderCommand
           --blend N           every picture is the mean of N states in a row (default 1); calms matter that flickers from
                               state to state, and blurs fast motion like a film camera; with --follow it moves along
                               with the creature, which stays sharp
+          --between           draws the moments between two saved states too, as a mix of both; for smooth and slow motion
+                              when a creature takes only few steps, or needs more pictures than there are states
           --fps N             frames per second (default 30)
           --quality N         0 lossless, 16 default, larger is smaller and worse
           --ffmpeg PATH       default: the variable {FfmpegVariable}, then the search path
@@ -56,6 +61,7 @@ public static class RenderCommand
         int? outputHeight = (int?)args.Integer("height", 16), frames = (int?)args.Integer("frames", 1);
         double? slice = args.Number("slice", orZero: true);
         int blend = (int)(args.Integer("blend", 1) ?? 1);
+        bool between = args.Flag(Between);
         double framesPerSecond = args.Number("fps") ?? 30;
         int quality = (int)(args.Integer("quality", 0) ?? 16);
         if (quality > 51) throw new UsageException("--quality must be 0 to 51");
@@ -65,6 +71,7 @@ public static class RenderCommand
         // some options depend on what is drawn
         var run = new RunReader(source);
         var states = run.States.Where(s => s.Step >= from && s.Step <= to).ToArray();
+        if (between && frames == null) throw new UsageException($"--{Between} needs --frames");
         if (states.Length == 0)
             throw new UsageException($"{source} has no saved states{(run.States.Count > 0 ? " between these steps" : "; use ka run with --states-every")}");
 
@@ -107,8 +114,13 @@ public static class RenderCommand
             var waiting = new Queue<Task<Image>>();
             for (int n = 0; n < count && !cancel.IsCancellationRequested; n++)
             {
-                var (state, seen) = (IndexOf(n), ViewAt(n));
-                waiting.Enqueue(Task.Run(() => pictures.Flat(Layer(Read(state)), grid, seen)));
+                double position = PositionOf(n);
+                int picture = n;
+                waiting.Enqueue(Task.Run(() =>
+                {
+                    var (state, place) = Read(position);
+                    return pictures.Flat(Layer(state), grid, ViewAt(picture, place));
+                }));
                 if (waiting.Count >= OutputFile.Workers) Use(waiting.Dequeue().GetAwaiter().GetResult()); // frames enter the video in order
             }
             while (waiting.TryDequeue(out var next)) Use(next.GetAwaiter().GetResult());
@@ -116,21 +128,22 @@ public static class RenderCommand
         else
         {
             // the next state is read from disk while the GPU draws
-            int? shown = null;
-            (int Index, Task<float[]> State)? ahead = null;
+            double? shown = null;
+            double[]? place = null;
+            (double Position, Task<(float[], double[]?)> State)? ahead = null;
             for (int n = 0; n < count && !cancel.IsCancellationRequested; n++)
             {
-                int index = IndexOf(n);
-                if (index != shown)
+                double position = PositionOf(n);
+                if (position != shown)
                 {
-                    float[] state = ahead?.Index == index ? ahead.Value.State.GetAwaiter().GetResult() : Read(index);
+                    (float[] state, place) = ahead?.Position == position ? ahead.Value.State.GetAwaiter().GetResult() : Read(position);
                     if (bars) pictures.LoadBars(Layer(state), grid, merged, shape);
                     else pictures.Load(model, state);
                 }
-                shown = index;
-                int next = IndexOf(Math.Min(n + 1, count - 1));
-                if (next != shown && ahead?.Index != next) ahead = (next, Task.Run(() => Read(next)));
-                var camera = volume.CameraAt(ShareOf(n)) with { Zoom = zoom.AtFactor(ShareOf(n)), At = PlaceAt(n, bars ? run.Scale / merged : run.Scale) };
+                shown = position;
+                double next = PositionOf(Math.Min(n + 1, count - 1));
+                if (next != shown && ahead?.Position != next) ahead = (next, Task.Run(() => Read(next)));
+                var camera = volume.CameraAt(ShareOf(n)) with { Zoom = zoom.AtFactor(ShareOf(n)), At = PlaceAt(n, place, bars ? run.Scale / merged : run.Scale) };
                 Use(bars ? pictures.Bars(camera, new BarLook(shape, barHeight.At(ShareOf(n)) * run.Scale / merged, barSamples, lines * run.Scale / merged, volume.Look.Fog / merged, volume.Look.Blur), grid.Width / (double)merged, view.OutputWidth, view.OutputHeight)
                     : pictures.Again(camera, view.OutputWidth, view.OutputHeight, box));
             }
@@ -149,38 +162,42 @@ public static class RenderCommand
 
         int IndexOf(int picture) => (int)((long)picture * states.Length / count);
 
-        long StepOf(int picture) => states[IndexOf(picture)].Step;
+        // counted in states; a fraction lies between two of them
+        double PositionOf(int picture) => between ? Math.Max(states.Length - blend, 0) * ShareOf(picture) : IndexOf(picture);
 
-        // the mean of a state and those that follow it, moved so that the creature the camera follows is in the same place in all
-        float[] Read(int index)
+        // The mean of the states from here on, moved so that the creature the camera follows is in the same place in all, and that place.
+        (float[], double[]?) Read(double position)
         {
-            float[] state = run.Read(states[index].Path);
-            int last = Math.Min(index + blend, states.Length) - 1;
-            for (int i = index + 1; i <= last; i++)
+            int start = (int)position;
+            double[] shares = MixOf(position, blend, states.Length);
+            float[] state = run.Read(states[start].Path);
+            if (shares.Length > 1) for (int k = 0; k < state.Length; k++) state[k] *= (float)shares[0];
+            double[]? place = follow?.At(states[start].Step);
+            for (int i = 1; i < shares.Length; i++)
             {
-                double[] moved = follow == null ? [0, 0] : [.. follow.At(states[i].Step).Zip(follow.At(states[index].Step), (to, start) => (to - start) * run.Scale)];
-                AddMoved(state, run.Read(states[i].Path), grid, [.. moved.Select(m => (int)Math.Round(m))]);
+                // whole pixels only; the camera makes up for the rest
+                double[] moved = place == null ? [0, 0] : [.. follow!.At(states[start + i].Step).Zip(follow.At(states[start].Step), (to, from) => (to - from) * run.Scale)];
+                AddMoved(state, run.Read(states[start + i].Path), grid, [.. moved.Select(m => (int)Math.Round(m))], (float)shares[i]);
+                if (place != null) place = [.. place.Zip(moved, (at, m) => at + shares[i] * (m - Math.Round(m)) / run.Scale)];
             }
-            if (last > index)
-                for (int k = 0; k < state.Length; k++) state[k] /= last - index + 1;
-            return state;
+            return (state, place);
         }
 
         double ShareOf(int picture) => count == 1 ? 0 : picture / (count - 1.0);
 
         int Even(int size) => video ? (size + 1) / 2 * 2 : size;
 
-        Place? PlaceAt(int picture, double pixelsPerUnit)
+        Place? PlaceAt(int picture, double[]? followed, double pixelsPerUnit)
         {
-            double[]? at = follow != null ? follow.At(StepOf(picture)) : places?.Select(p => p.At(ShareOf(picture))).ToArray();
+            double[]? at = followed ?? places?.Select(p => p.At(ShareOf(picture))).ToArray();
             return at == null ? null : new(at[0] * pixelsPerUnit, at[1] * pixelsPerUnit, at.Length > 2 ? at[2] * pixelsPerUnit : 0);
         }
 
         // the part of a flat world in this picture
-        View ViewAt(int picture)
+        View ViewAt(int picture, double[]? followed)
         {
             double larger = zoom.AtFactor(ShareOf(picture)), wide = view.Width / larger, high = view.Height / larger;
-            var at = PlaceAt(picture, run.Scale) ?? new(view.Left + view.Width / 2, view.Top + view.Height / 2);
+            var at = PlaceAt(picture, followed, run.Scale) ?? new(view.Left + view.Width / 2, view.Top + view.Height / 2);
             return larger == 1 && follow == null && places == null ? view : view with { Left = at.X - wide / 2, Top = at.Y - high / 2, Width = wide, Height = high };
         }
 
@@ -188,7 +205,7 @@ public static class RenderCommand
         void Use(Image picture)
         {
             film?.Add(picture);
-            if (!video) picture.Save(Path.Combine(output, $"{(frames == null ? StepOf(drawn) : drawn):D8}.png"));
+            if (!video) picture.Save(Path.Combine(output, $"{(frames == null ? states[drawn].Step : drawn):D8}.png"));
             drawn++;
         }
 
@@ -214,10 +231,28 @@ public static class RenderCommand
             : throw new UsageException($"--bar-size must be {string.Join(", ", new[] { 1, 2, 4, 8 }.Select(m => m / scale))} or so in this run, got {barSize}");
     }
 
+    /// <summary>
+    /// How much the states from this position on take part in a picture. Together they are 1. When the position moves on evenly,
+    /// every state comes and goes evenly too.
+    /// </summary>
+    /// <param name="position">Counted in states. A fraction lies between two of them.</param>
+    /// <param name="blend">How many states in a row are averaged.</param>
+    /// <param name="count">All states there are; behind the last one the mean gets shorter.</param>
+    public static double[] MixOf(double position, int blend, int count)
+    {
+        int start = (int)position;
+        double late = position - start;
+        double[] shares = [1 - late, .. Enumerable.Repeat(1.0, blend - 1), .. late > 0 ? new[] { late } : []];
+        shares = shares[..Math.Min(shares.Length, count - start)];
+        double sum = shares.Sum();
+        return [.. shares.Select(s => s / sum)];
+    }
+
     /// <summary>Adds the values that lie further by so many pixels, across the edges of the world.</summary>
     /// <param name="sum">[plane][z][y][x], as <paramref name="more"/>.</param>
     /// <param name="moved">x, y and in a volume z.</param>
-    public static void AddMoved(float[] sum, float[] more, Grid grid, int[] moved)
+    /// <param name="share">The values are multiplied by this.</param>
+    public static void AddMoved(float[] sum, float[] more, Grid grid, int[] moved, float share = 1)
     {
         static int Wrap(int at, int size) => ((at % size) + size) % size;
         int width = grid.Width, layer = width * grid.Height, planes = sum.Length / grid.Cells, dx = Wrap(moved[0], width);
@@ -225,7 +260,7 @@ public static class RenderCommand
         {
             int y = row % grid.Height, z = row / grid.Height % grid.Depth, plane = row / (grid.Height * grid.Depth);
             int from = plane * grid.Cells + (moved.Length > 2 ? Wrap(z + moved[2], grid.Depth) : z) * layer + Wrap(y + moved[1], grid.Height) * width, to = row * width;
-            for (int x = 0; x < width; x++) sum[to + x] += more[from + (x + dx < width ? x + dx : x + dx - width)];
+            for (int x = 0; x < width; x++) sum[to + x] += share * more[from + (x + dx < width ? x + dx : x + dx - width)];
         });
     }
 
