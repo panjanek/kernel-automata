@@ -28,6 +28,7 @@ public static class SearchCommand
           --count N           recipes to try (default 1000)
           --minutes M         start no new round after this time
           --change C          largest change of a number (default 0.25, which is about a quarter)
+          --watch A,B         channels that make up the creatures, in all given recipes at the same places (default all)
           --distance D        how different creatures must be; larger keeps fewer, 0 keeps all (default 1)
           --trials N          repetitions of the survival test (default 6)
           --seed N            another seed tries other recipes (default 1)
@@ -50,6 +51,7 @@ public static class SearchCommand
         double? zoom = args.Number("zoom");
         int trials = (int)(args.Integer("trials", 1) ?? 6);
         long seed = args.Integer("seed", 0) ?? 1;
+        string[]? watch = args.Text("watch")?.Split(',');
         string? outPath = args.Text("out");
         var palette = PaletteOption.Read(args);
         bool force = args.Flag("force"), asGiven = args.Flag("as-given"), flow = args.Flag("flow"), volume = args.Flag("volume");
@@ -73,7 +75,10 @@ public static class SearchCommand
             given = fitting;
         }
         if (asGiven) count = given.Length;
-        var plan = new SearchPlan(given, random ?? (given.Length == 0 ? [1, 2, 3] : []), seed, change, distance, trials, flow, volume);
+        if (watch != null && (given.Length == 0 || random != null)) throw new UsageException("--watch needs given recipes, and recipes from nothing have no channels to leave out");
+        int[][] watched = [.. given.Select(g => StartOptions.Channels(watch, g)).OfType<int[]>()];
+        if (watched.Any(w => !w.SequenceEqual(watched[0]))) throw new UsageException("the channels of --watch must have the same places in all given recipes");
+        var plan = new SearchPlan(given, random ?? (given.Length == 0 ? [1, 2, 3] : []), seed, change, distance, trials, flow, volume, watched.FirstOrDefault());
 
         using var gpu = new GpuContext();
         using var pictures = new Pictures(gpu, palette, VolumeOptions.Default);
@@ -112,7 +117,7 @@ public static class SearchCommand
             known = search.Archive.Count(a => a.Known),
             kinds = search.Archive.Where(a => !a.Known).GroupBy(a => a.Traits.Kind).OrderBy(g => g.Key).ToDictionary(g => g.Key, g => g.Count()),
             results = search.Experiments.GroupBy(e => e.Result).OrderByDescending(g => g.Count()).ToDictionary(g => g.Key, g => g.Count()),
-            plan = new { given = paths, asGiven, random = plan.RandomChannels, flow, volume, seed, change, distance, trials },
+            plan = new { given = paths, asGiven, random = plan.RandomChannels, flow, volume, watch, seed, change, distance, trials },
             seconds = Math.Round(total.Elapsed.TotalSeconds, 1),
             gpu = gpu.Name,
             driver = gpu.DriverVersion,

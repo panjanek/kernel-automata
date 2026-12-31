@@ -10,8 +10,10 @@ namespace KernelAutomata.Core.Search;
 /// <param name="Volume">Searches in worlds with three dimensions. Flat recipes are carried over, see <see cref="Variation.Carry"/>.</param>
 /// <param name="Amount">Largest change of a number, see <see cref="Variation.Mutate"/>.</param>
 /// <param name="Distance">How different a creature must be from all others, see <see cref="Traits.DistanceTo"/>.</param>
+/// <param name="Watched">Channels that make up the creatures, the same numbers in all recipes. Default: all.</param>
 public sealed record SearchPlan(
-    IReadOnlyList<Recipe> Given, IReadOnlyList<int> RandomChannels, long Seed = 1, double Amount = 0.25, double Distance = 1, int Trials = 6, bool Flow = false, bool Volume = false);
+    IReadOnlyList<Recipe> Given, IReadOnlyList<int> RandomChannels, long Seed = 1, double Amount = 0.25, double Distance = 1, int Trials = 6, bool Flow = false, bool Volume = false,
+    IReadOnlyList<int>? Watched = null);
 
 /// <param name="From">What it was made from: a recipe, another creature or "random".</param>
 /// <param name="Known">Comes from an unchanged recipe the search was given.</param>
@@ -118,7 +120,7 @@ public sealed class CreatureSearch
 
         // 1. see what grows from noise
         var fromNoise = trials.Where(t => t.Patch == null).ToArray();
-        var worlds = batch.RunFor([.. fromNoise.Select(t => new SimulationModel(WithStart(t)))], plan.Volume ? ExploringTimeInVolumes : ExploringTime, null, cancel, 0.5);
+        var worlds = batch.RunFor([.. fromNoise.Select(t => new SimulationModel(WithStart(t)))], plan.Volume ? ExploringTimeInVolumes : ExploringTime, plan.Watched, cancel, 0.5);
         var candidates = trials.Where(t => t.Patch != null).Select(t => (Trial: t, Patch: t.Patch!)).ToList();
         if (cancel.IsCancellationRequested) return false;
         for (int i = 0; i < worlds.Length; i++)
@@ -126,7 +128,7 @@ public sealed class CreatureSearch
             string outcome = Outcome.Classify(worlds[i]!.Metrics);
             Note(fromNoise[i], outcome is "active" ? "no creature" : outcome is "invalid" ? "dead" : outcome);
             if (outcome is "active" or "filled")
-                candidates.AddRange(Candidates.Pick(worlds[i]!.Model, worlds[i]!.State, null, CreaturesPerWorld).Select(p => (fromNoise[i], p)));
+                candidates.AddRange(Candidates.Pick(worlds[i]!.Model, worlds[i]!.State, plan.Watched, CreaturesPerWorld).Select(p => (fromNoise[i], p)));
         }
 
         // 2. let each creature live alone for a while
@@ -134,7 +136,7 @@ public sealed class CreatureSearch
         var alone = candidates.Select(c => (c.Trial, Recipe: SurvivalTest.Alone(c.Trial.Recipe, c.Patch, largest: largest))).ToArray();
         foreach (var (trial, _) in alone.Where(a => a.Recipe == null)) Note(trial, "too large");
         alone = [.. alone.Where(a => a.Recipe != null)];
-        var settled = test.Settle([.. alone.Select(a => a.Recipe!)], null, cancel);
+        var settled = test.Settle([.. alone.Select(a => a.Recipe!)], plan.Watched, cancel);
         if (cancel.IsCancellationRequested) return false;
         var promising = new List<(Trial Trial, Patch Patch, Verdict Settled)>();
         for (int i = 0; i < settled.Length; i++)
@@ -179,7 +181,7 @@ public sealed class CreatureSearch
         experiments.AddRange(trials.Select(t => new Experiment(t.Number, t.Source, t.From, t.Recipe.Channels.Length, results[t.Number])));
         return true;
 
-        TestedCreature[] Repeat(int[] numbers) => test.Repeat([.. promising.Select(p => (p.Trial.Recipe, p.Patch, p.Settled))], null, cancel, numbers, largest);
+        TestedCreature[] Repeat(int[] numbers) => test.Repeat([.. promising.Select(p => (p.Trial.Recipe, p.Patch, p.Settled))], plan.Watched, cancel, numbers, largest);
 
         TestedCreature[] Join(TestedCreature[] before, int[] numbers) =>
             numbers.Length == 0 || cancel.IsCancellationRequested ? before : [.. before.Zip(Repeat(numbers), SurvivalTest.Join)];

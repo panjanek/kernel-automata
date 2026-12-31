@@ -129,7 +129,10 @@ steadily), `glider` (gets somewhere) or `wobbler` (moves without getting anywher
 repeats it, for example to check a shared creature on another computer.
 
 `ka search folder --as-given --distance 0` puts recipes made elsewhere, for example by a script, through the same tests
-without changing them, and keeps every survivor. The studies in `tools/studies` work this way.
+without changing them, and keeps every survivor. The studies in `tools/studies` work this way. With `--trials 1` the test
+is a quick look, 4 to 5 times faster: one copy as it is and one disturbed. `--watch a,b` leaves out channels that are not
+part of the body, such as a trail. Recipes that differ in their formulas of growth run side by side like those that differ
+only in numbers.
 
 `tools/replay.py creature.json` plays a creature with nothing but Python and NumPy. It is slow and independent of the GPU
 engine, so what lives in both does not depend on either.

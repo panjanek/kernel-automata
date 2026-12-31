@@ -28,9 +28,9 @@ public sealed class Batch(GpuContext gpu, int threads)
     public IEnumerable<(int Index, BatchResult Result)> Run(
         IReadOnlyList<SimulationModel> models, long steps, IReadOnlyList<int>? watched = null, CancellationToken cancel = default, double skip = 0.5)
     {
-        // worlds can share an engine when their shaders are the same
-        var groups = models.Select((Model, Index) => (Model, Index))
-            .GroupBy(m => (m.Model.Structure.Signature, m.Model.Grid, m.Model.Scale));
+        // worlds can share an engine when they differ only in numbers and in their formulas of growth
+        var groups = models.Select((Model, Index) => (Model, Index)).OrderBy(m => m.Model.Structure.Signature, StringComparer.Ordinal)
+            .GroupBy(m => (m.Model.Structure.Layout, m.Model.Grid, m.Model.Scale));
         foreach (var group in groups)
         {
             var structure = group.First().Model.Structure;
@@ -65,7 +65,7 @@ public sealed class Batch(GpuContext gpu, int threads)
         var first = models[0];
         var grid = first.Grid;
         watched ??= [.. Enumerable.Range(0, first.Structure.Channels)];
-        using var engine = new Engine(gpu, first.Structure, first.Grid, models.Length);
+        using var engine = new Engine(gpu, ModelStructure.Together([.. models.Select(m => m.Structure)]), first.Grid, models.Length);
         for (int w = 0; w < models.Length; w++) engine.Load(w, models[w]);
 
         var trackers = models.Select(m => new CreatureTracker(grid, m.Scale, m.Recipe.World.Dt)).ToArray();

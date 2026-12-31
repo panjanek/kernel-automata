@@ -89,6 +89,39 @@ public class GpuTests
         return test.Repeat([.. settled.Where(s => s.Patch != null).Select(s => (recipe, s.Patch!, s.Verdict))], null, default);
     }
 
+    [TestCase("found", "spinner-0647", 300)]
+    [TestCase("volume", "pulser", 60)]
+    public void WorldsWithDifferentFormulasGiveTheSameTogetherAsAlone(string folder, string name, int steps)
+    {
+        var recipe = RecipeFile.Load(Path.Combine(TestRecipes.Folder(), folder, name + ".json"));
+        string channel = recipe.Channels[^1], formula = recipe.Growth[channel];
+        SimulationModel World(string growth, params (string Name, double Value)[] more)
+        {
+            var copy = RecipeFile.Copy(recipe);
+            copy.Growth[channel] = growth;
+            foreach (var (param, value) in more) copy.Params[param] = value;
+            return new SimulationModel(copy);
+        }
+        SimulationModel[] worlds =
+        [
+            World(formula), World($"min({formula}, 0.8)"), World($"{formula} - loss*{channel}", ("loss", 0.02)),
+            World($"{formula} - loss*{channel}", ("loss", 0.05)), World($"mix({formula}, -{channel}, share*(1 - more))", ("share", 0.1), ("more", 0.5)),
+        ];
+        Assert.That(worlds.Select(w => w.Structure.Signature).Distinct().Count(), Is.EqualTo(4));
+        Assert.That(worlds.Select(w => w.Structure.Layout).Distinct().Count(), Is.EqualTo(1));
+
+        var batch = new Batch(gpu, 4);
+        var together = batch.Run(worlds, steps).OrderBy(r => r.Index).Select(r => r.Result.State).ToArray();
+        for (int w = 0; w < worlds.Length; w++)
+        {
+            float[] alone = batch.Run([worlds[w]], steps).Single().Result.State;
+            double largest = alone.Zip(together[w], (a, b) => Math.Abs((double)a - b)).Max();
+            TestContext.Out.WriteLine($"world {w}: largest difference {largest:E1}");
+            Assert.That(largest, Is.LessThan(1e-6), $"world {w}");
+        }
+        Assert.That(together[0].Zip(together[2], (a, b) => Math.Abs(a - b)).Max(), Is.GreaterThan(0.01), "the formulas matter");
+    }
+
     [Test]
     public void GliderSurvivesAloneAndCanBeReplayedFromItsFile()
     {
@@ -150,6 +183,22 @@ public class GpuTests
         Assert.That(search.Experiments.Select(e => (e.Number, e.From, e.Result)),
             Is.EqualTo(new[] { (1, "spinner-0647", "new"), (2, "starving", "dies alone"), (3, "spinner-0647", "new") }));
         Assert.That(search.Archive.Select(a => a.Traits.Kind), Is.EqualTo(new[] { "spinner", "spinner" }), "distance 0 keeps equal ones");
+    }
+
+    [Test]
+    public void SearchMeasuresOnlyWatchedChannels()
+    {
+        // the crawler is repelled by a trail that lingers for a hundred units of time
+        var crawler = RecipeFile.Load(Path.Combine(TestRecipes.Folder(), "trails", "crawler.json"));
+        double SizeWith(int[]? watched)
+        {
+            var search = new CreatureSearch(new Batch(gpu, 4), new SearchPlan([crawler], [], Distance: 0, Trials: 2, Watched: watched));
+            Assert.That(search.TryGiven(0, 1, default));
+            return search.Archive.Count == 0 ? double.PositiveInfinity : search.Archive[0].Traits.Size;
+        }
+        double body = SizeWith([0, 1, 2]);
+        Assert.That(body, Is.LessThan(5));
+        Assert.That(SizeWith(null), Is.GreaterThan(1.3 * body), "the trail counts as matter unless it is left out");
     }
 
     [Test]

@@ -31,8 +31,36 @@ public sealed record ModelStructure(
     /// <summary>Values per cell.</summary>
     public int Planes => Channels + Carried;
 
-    public string Signature => string.Join('|', [$"{Channels},{Carried},{Potentials},{Params}", .. Slots.Select(s => s.ToString()), .. GrowthGlsl,
-        "signals", .. SignalGlsl, "flow", Flow?.Signature ?? "none"]);
+    /// <summary>
+    /// Growth formulas of worlds that share one program though their formulas differ, one rule per kind of world. The last
+    /// of the <see cref="Params"/> is then the number of the rule. Null when all worlds follow <see cref="GrowthGlsl"/>.
+    /// </summary>
+    public IReadOnlyList<IReadOnlyList<string>>? Rules { get; init; }
+
+    public string Signature => string.Join('|', [$"{Params}", .. GrowthGlsl, Layout]);
+
+    /// <summary>Equal when worlds can share a program after <see cref="Together"/>: all but growth is the same.</summary>
+    public string Layout => string.Join('|', [$"{Channels},{Carried},{Potentials}", .. Slots.Select(s => s.ToString()), "signals", .. SignalGlsl,
+        "flow", Flow == null ? "none" : string.Join('|', [Flow.Signature, $"{Params}", .. GrowthGlsl])]);
+
+    /// <summary>One structure for worlds with the same <see cref="Layout"/>.</summary>
+    public static ModelStructure Together(IReadOnlyList<ModelStructure> structures)
+    {
+        var different = structures.DistinctBy(s => s.Signature).ToArray();
+        if (different.Length == 1) return different[0];
+        if (different.Any(s => s.Layout != different[0].Layout)) throw new ArgumentException("these worlds cannot share a program");
+        return different[0] with { Params = different.Max(s => s.Params) + 1, Rules = [.. different.Select(s => s.GrowthGlsl)] };
+    }
+
+    /// <summary>Which of the <see cref="Rules"/> a world follows, or null when it does not fit this structure.</summary>
+    public int? RuleOf(ModelStructure world)
+    {
+        if (Rules == null) return world.Signature == Signature ? 0 : null;
+        if (world.Layout != Layout || world.Params >= Params) return null;
+        for (int r = 0; r < Rules.Count; r++)
+            if (Rules[r].SequenceEqual(world.GrowthGlsl)) return r;
+        return null;
+    }
 }
 
 /// <summary>A recipe prepared for one resolution.</summary>

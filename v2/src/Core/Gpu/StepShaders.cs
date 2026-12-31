@@ -334,7 +334,9 @@ internal sealed class StepShaders(ModelStructure model, Grid grid)
     /// <summary>grow: evaluates the formulas for one cell, stores the new state and returns it packed.</summary>
     private string GrowthFunction()
     {
-        var growth = string.Join("\n", model.GrowthGlsl.Select((g, c) => $"    next[{c}] = limit(a[{c}] + PAR(0) * ({g}));"));
+        static string Rule(IReadOnlyList<string> formulas) => string.Join("\n", formulas.Select((g, c) => $"    next[{c}] = limit(a[{c}] + PAR(0) * ({g}));"));
+        string growth = model.Rules == null ? Rule(model.GrowthGlsl)
+            : $"    switch (int(PAR({model.Params - 1}))) {{\n{string.Join("\n", model.Rules.Select((r, i) => $"    case {i}:\n{Rule(r)}\n    break;"))}\n    }}";
         return Limits + $$"""
             void grow(int world, int x, int y, vec2 u[OUT], out vec2 lanes[IN]) {
                 float U[2 * OUT], a[C], next[C], g[max(CARRIED, 1)];

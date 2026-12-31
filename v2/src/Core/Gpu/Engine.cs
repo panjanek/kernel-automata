@@ -137,10 +137,11 @@ public sealed class Engine : IDisposable
 
     public void Load(int world, SimulationModel model, float[]? initialState = null)
     {
-        if (model.Structure.Signature != Structure.Signature || model.Grid != Grid)
+        if (Structure.RuleOf(model.Structure) is not int rule || model.Grid != Grid)
             throw new ArgumentException("the model does not match the structure or size of this engine");
         spectra.Write(model.BuildSpectra(), world * SpectrumLength);
         parameters.Write(model.Params, (long)world * Structure.Params);
+        if (Structure.Rules != null) parameters.Write([(float)rule], (world + 1L) * Structure.Params - 1);
         WriteState(world, initialState ?? model.BuildInitialState());
     }
 
