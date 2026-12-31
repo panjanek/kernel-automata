@@ -1,17 +1,17 @@
-"""Makes the film: 39 takes, cut to the bars of the music.
+"""Makes the film: 36 takes, cut to the bars of the music.
 
   python tools/film.py preview WORK SHEET.png [take ...]    a few small pictures of every take
   python tools/film.py takes WORK [take ...]                every take in full size (WORK/takes), and other ways to draw it (WORK/alternatives)
-  python tools/film.py cut WORK MUSIC OUT.mp4               joins the takes, the title and the music
+  python tools/film.py cut WORK MUSIC OUT.mp4               joins the takes, the title, the end card and the music
   python tools/film.py title WORK OUT.png                   the title alone, over the first take
+  python tools/film.py credits WORK OUT.png                 the end card alone, over the last take
   python tools/film.py screenplay                           when which pattern is seen
 
 Finished takes are not made again. KA_EXE names the program and KA_FFMPEG ffmpeg. KA_FILM is the size and rate of the film, for example
-3840x2160x60; use a WORK folder of its own for each. KA_LOGO is an SVG
-file with one path, drawn before the first word of the title. A take is a run that saves a state for every
-picture, up to 5 GB, which are deleted when it is drawn.
+3840x2160x60; use a WORK folder of its own for each. A take is a run that saves a state for every picture, up to 5 GB, which are
+deleted when it is drawn.
 """
-import json, math, os, re, shutil, subprocess, sys
+import json, math, os, shutil, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -36,54 +36,51 @@ ALONE = "--follow --no-frame --samples 2"
 
 # name: recipe, bars of music, pixels per unit, time in the world at the start, time per picture at 30 pictures a second, options
 # options may hold dt=V (another time step), track=N (steps between looks at the creature, for those that run in
-# circles), blend=N (every picture is the mean of N states), keep=1 (never shorten the time step) and fade=S (seconds of
-# the cross-fade before it)
+# circles), blend=N (every picture is the mean of N states), between=1 (pictures between two states, where a shorter time step would change
+# the creature) and fade=S (seconds of the cross-fade before it)
 TAKES = {
     # the title, then a slow beginning
-    "medusas": ("meetings/medusas", 8, 4, 20, 0.2, f"{RELIEF} --palette abyss --at 117,81:128,99:142,115:160,135:186,164:204,210:207,243:206,257:206,269:207,280:205,290:203,298:200,305 --turn 0:0:0:15:45:70 --tilt 90:90:90:62:46:40 --bar-height 0.3:0.3:0.3:7:11:11 --zoom 2.4:2.4:2.3:1.5:0.95:0.6"),
+    "medusas": ("meetings/medusas", 8, 4, 20, 0.2, f"{RELIEF} --palette abyss --at 117,81:128,99:142,115:160,135:186,164:204,210:207,243:206,257:206,269:207,280:205,290:203,298:200,305 --turn 0:0:0:12:35:60:80 --tilt 90:90:90:64:44:26:11 --bar-height 0.3:0.3:0.3:7:11:11:11 --zoom 2.4:2.4:2.3:1.55:0.95:0.55:0.32"),
     # drums: single creatures on the move
-    "berries": ("tired/berries", 2, 2, 20, 0.1, f"fade=1 blend=3 keep=1 --look solid --colors #000000,#ff6fa8,#ff5233,#4d73ff {ALONE} --turn 0:110 --tilt 25:10 --zoom 3:3.4"),
-    "beetles": ("meetings/beetles", 2, 4, 40, 0.2, "--palette lava --at 302,217:285,234:258,246:250,250 --zoom 4.6:3.6:1.8:1.15"),
-    "glider-meets-spinner": ("collisions/glider-meets-spinner", 2, 4, 34, 0.2, "--palette neon --at 138,99:154,147 --zoom 1.3:1.65"),
-    "dividers-that-stopped": ("meetings/dividers-that-stopped", 2, 4, 40, 0.1, f"{RELIEF} --palette dusk --at 284,210:250,212:252,238:256,262 --turn 0:0:20:45 --tilt 90:86:54:40 --bar-height 0.3:1:9:11 --zoom 4.6:3.8:1.8:1.05"),
+    "berries": ("tired/berries", 2, 2, 20, 0.06, f"fade=1 blend=7 between=1 --look solid --colors #000000,#ff6fa8,#ff5233,#4d73ff {ALONE} --turn 0:110 --tilt 25:10 --zoom 3:3.4"),
+    "beetles": ("meetings/beetles", 4, 4, 24, 0.2, "--palette lava --at 332,192:321,201:310,210:296,222:278,238:262,248:255,252:250,254:250,254:246,257:243,263:246,271:252,283 --zoom 4.6:4.2:2.4:1.25:1.15:1.7:4.6"),
+    "dividers-that-stopped": ("meetings/dividers-that-stopped", 2, 4, 40, 0.1, f"{RELIEF} --palette dusk --at 295,207:266,219:252,240:256,262 --turn 0:0:20:45 --tilt 90:86:54:40 --bar-height 0.3:1:9:11 --zoom 3.95:3.4:1.7:0.95"),
     # all instruments: crowds
-    "mitosis": ("from-v1/mitosis", 2, 2, 60, 0.5, "fade=0.2 --bars square --bar-size 1 --palette dusk --turn 0:40 --tilt 70:34 --bar-height 9 --zoom 3.4:1.5"),
-    "ragged-cells": ("found/divider-0113", 2, 4, 40, 0.3, "--palette neon --at 158,146:135,128 --zoom 2:1.25"),
-    "hexagon-cells": ("found/divider-1325", 2, 4, 60, 0.3, f"{RELIEF} --palette aurora --turn 10:50 --tilt 60:36 --bar-height 9 --zoom 2.4:1.1"),
-    "two-make-many": ("collisions/two-make-many", 2, 2, 40, 0.9, "blend=9 --palette lava --zoom 3.4:2:1.1"),
-    "clock": ("tired/clock", 2, 4, 50, 0.3, "--palette gold --at 104,96:112,96 --zoom 2.2:1.5"),
-    "herd": ("tired/herd", 2, 2, 200, 0.6, "--bars round --bar-size 1 --samples 2 --palette botanic --turn 20:50 --tilt 35:16 --bar-height 8 --zoom 2.4:3.4"),
-    "formation": ("collisions/formation", 2, 2, 200, 0.5, "--bars smooth --lines 32 --samples 2 --palette abyss --turn 0:15 --tilt 60:38 --bar-height 12 --zoom 1.1:1.3 --at 395,240:420,240"),
+    "mitosis": ("from-v1/mitosis", 2, 2, 60, 0.5, "fade=0.2 --bars square --bar-size 1 --palette dusk --at 248,284:236,262 --turn 45:80 --tilt 40:30 --bar-height 9 --zoom 3.2:1.4"),
+    "hexagon-cells": ("found/divider-1325", 2, 4, 60, 0.3, f"{RELIEF} --palette aurora --at 128,128:140,128:160,128 --turn 80:85:90 --tilt 30:55:90 --bar-height 9:9:0.5 --zoom 1.6:1.5:1.25"),
+    "ragged-cells": ("found/divider-0113", 2, 4, 40, 0.3, "--palette neon --at 165,153:150,130:163,108 --zoom 2:1.3:1.3"),
+    "two-make-many": ("collisions/two-make-many", 2, 2, 40, 0.9, "blend=9 --palette lava --at 223,284:240,270:256,256 --zoom 3.4:2:1.1"),
     "five-species": ("species/five-in-a-circle", 2, 2, 60, 1.2, "blend=4 --palette neon --zoom 2:1.3"),
-    "centipedes": ("meetings/centipedes", 2, 2, 6, 0.1, "blend=2 --palette lava --at 222,498:314,505:460,515:510,512 --zoom 7:5.4:2.7:2.2"),
+    "centipedes": ("meetings/centipedes", 4, 2, 2, 0.1, "blend=2 --palette lava --at 157,494:205,497:252,500:300,503:360,507:420,508:470,508:500,510:500,510:490,508:485,505:480,500:478,497 --zoom 7:6.5:4:2.6:2.4:2:1.65"),
     "ladders": ("meetings/ladders", 2, 4, 8, 0.1, f"{RELIEF} --palette abyss --at 165,196:212,240:250,256 --turn 10:50 --tilt 58:40 --bar-height 9 --zoom 2.8:1.9:1"),
-    "snakes": ("from-v1/snakes", 2, 2, 60, 0.5, "--bars round --bar-size 1 --samples 2 --palette aurora --turn 10:40 --tilt 34:16 --bar-height 9 --zoom 2.2:3.2"),
-    "holed-worms": ("from-v1/ch3-worms2", 2, 2, 100, 0.6, "--palette dusk --zoom 2:1.4"),
+    "formation": ("collisions/formation", 2, 2, 200, 0.5, "--bars smooth --lines 32 --samples 2 --palette abyss --turn 50:30 --tilt 40:35 --bar-height 12 --zoom 1.1:1.6 --at 395,240:420,240"),
+    "herd": ("tired/herd", 2, 2, 200, 0.6, "--bars round --bar-size 1 --samples 2 --palette botanic --turn 30:60 --tilt 35:14 --bar-height 8 --zoom 2.4:3.4"),
+    "snakes": ("from-v1/snakes", 2, 2, 60, 0.5, "--bars round --bar-size 1 --samples 2 --palette aurora --turn 60:75:90 --tilt 14:40:90 --bar-height 9:9:1 --zoom 3.2:2.4:1.8"),
+    "holed-worms": ("from-v1/ch3-worms2", 2, 4, 100, 0.6, "--palette dusk --at 256,256:290,275:312,300:317,301 --zoom 1.8:1.6:2.2:4.6"),
     # the quiet middle: at rest, and three dimensions
-    "satellites": ("colours/swirls-plus-0090", 2, 4, 40, 0.1, "--palette abyss --follow --zoom 3.4:2.8"),
-    "flowers": ("meetings/flowers", 2, 4, 60, 0.3, f"{RELIEF} --palette gold --at 239,267:247,262:256,250 --turn 0:40 --tilt 76:38 --bar-height 9 --zoom 4.8:2.9:1.3"),
-    "three-balls": ("meetings/three-balls", 2, 2, 5, 0.1, "fade=1 --look solid --palette abyss --no-frame --samples 2 --turn 10:60 --tilt 20 --zoom 2.6:2.2"),
-    "molecule": ("tired/molecule", 2, 2, 30, 0.1, f"fade=1 --look solid --palette lava {ALONE} --turn 0:90 --tilt 20:10 --zoom 2.6:3"),
-    "hooded-ball": ("tired/hooded-ball", 3, 2, 30, 0.1, f"fade=1 --look soft --palette dusk {ALONE} --turn 0:90 --tilt 15:25 --zoom 3.2:3.8"),
-    "folding-ring": ("volume-shapes/folding-ring", 3, 1, 20, 0.5, "fade=1 --look solid --palette abyss --no-frame --samples 2 --turn -10:20:60 --tilt 8:20:25 --zoom 2.2:1.4:1.25"),
-    "beehive": ("tired/beehive", 2, 2, 30, 0.1, f"fade=1 --look solid --palette gold {ALONE} --turn 0:70 --tilt 20:35 --zoom 2.4:2.8"),
+    "glider-meets-spinner": ("collisions/glider-meets-spinner", 2, 4, 34, 0.2, "--palette neon --at 153,134:148,130:150,111:149,114:153,124:157,150:158,173 --zoom 3.8:1.8:1.4:1.75:5"),
+    "satellites": ("colours/swirls-plus-0090", 2, 4, 40, 0.1, "--palette abyss --follow --zoom 3.4:2.9:3.2"),
+    "flowers": ("meetings/flowers", 2, 4, 60, 0.3, f"{RELIEF} --palette gold --at 238,267:247,262:256,250 --turn 0:20:45 --tilt 88:46:11 --bar-height 5:9:9 --zoom 5.4:2:0.5"),
+    "three-balls": ("meetings/three-balls", 2, 2, 5, 0.1, "fade=1 --look solid --palette abyss --no-frame --samples 2 --at 64,64,64:70,68,66:80,75,70:100,82,76:113,84,82 --turn 10:60 --tilt 20 --zoom 2.4:2.2:2.2:3.4:7.2"),
+    "molecule": ("tired/restless-molecule", 3, 2, 10, 0.5, f"fade=1 blend=30 between=1 --look solid --palette lava {ALONE} --turn 0:120 --tilt 20:10 --zoom 2.9:3.1"),
+    "folding-ring": ("volume-shapes/folding-ring", 3, 1, 20, 0.5, "fade=1 --look solid --palette abyss --no-frame --samples 2 --turn -10:20:60 --tilt 8:20:25 --zoom 2.2:1.4:1"),
+    "beehive": ("tired/beehive", 2, 2, 30, 0.1, f"fade=1 --look solid --palette gold {ALONE} --turn 0:70 --tilt 20:35 --zoom 2.4:2.7"),
     # all instruments again
-    "stingrays": ("meetings/stingrays", 2, 4, 8, 0.1, f"fade=0.2 {RELIEF} --palette dusk --at 150,200:200,222:256,250 --turn 0:40 --tilt 62:40 --bar-height 13 --zoom 2.2:1.4:0.75"),
+    "stingrays": ("meetings/stingrays", 3, 4, 8, 0.1, f"fade=0.2 {RELIEF} --palette dusk --at 140,195:166,208:182,214:200,214:225,220:245,235:256,250:260,255:262,255 --turn 0:10:30:45 --tilt 62:50:26:11 --bar-height 13 --zoom 2.2:1.5:0.8:0.42"),
     "divider-3d": ("volume/divider", 2, 2, 97, 0.2, "--look solid --palette lava --endless --fog 45 --samples 2 --at 24,40.2,15.7 --turn 0:60 --tilt 20:25 --zoom 2.4:1.6"),
-    "two-mouths": ("meetings/two-mouths", 1, 2, 6, 0.1, "--look solid --palette aurora --no-frame --samples 2 --turn 0:50 --tilt 10:25 --zoom 2.3:1.8"),
+    "two-mouths": ("meetings/two-mouths", 1, 2, 6, 0.1, "--look solid --palette aurora --endless --fog 62 --samples 2 --at 56,64,66:48,69,68:46,80,48:45,90,33 --turn 0:50 --tilt 10:25 --zoom 2.5:2.3:3:5.6"),
     "snail": ("tired/snail", 1, 2, 30, 0.1, f"--look solid --palette abyss {ALONE} --turn 10:60 --tilt 12:25 --zoom 2.4"),
     "brain": ("volume-found/worm-1203", 1, 2, 20, 0.1, f"blend=2 --look solid --palette dusk {ALONE} --turn 0:60 --tilt 25:10 --zoom 3.4"),
-    "bowls": ("tired/bowls", 1, 2, 60, 0.2, "--look solid --palette aurora --endless --samples 2 --turn 0:30 --tilt 20:30 --zoom 1.3:1.5"),
-    "bells": ("tired/bells", 2, 2, 24, 0.3, "blend=3 --look solid --endless --palette dusk --turn 30:70 --tilt 20 --zoom 2:1.2:0.9"),
+    "bells": ("tired/bells", 2, 2, 24, 0.3, "blend=3 --look solid --endless --palette dusk --at 59,43,54:50,45,60:32,32,32 --turn 30:70 --tilt 20 --zoom 3.9:1.5:0.9"),
     "crowns-multiply": ("meetings/crowns-multiply", 2, 4, 20, 0.2, f"{RELIEF} --palette lava --at 286,118:270,160:256,256:256,256 --turn 0:50 --tilt 64:40 --bar-height 11 --zoom 2.1:1.6:0.85:0.42"),
     "divider-0474": ("volume-found/divider-0474", 2, 2, 2, 0.2, "--look glass --palette abyss --endless --fog 45 --samples 2 --turn 0:60 --tilt 20:25 --zoom 2.4:2"),
-    "frills": ("meetings/frills", 2, 4, 50, 0.2, f"{RELIEF} --palette aurora --at 150,314:134,378:175,345:262,292 --turn 0:40 --tilt 64:40 --bar-height 11 --zoom 2.5:1.9:1.15:0.72"),
-    "tubes": ("volume/tubes", 2, 4, 60, 0.6, "--look soft --palette dusk --no-frame --samples 2 --turn 0:60 --tilt 30:12 --zoom 1.3:1.6"),
-    "wreaths": ("meetings/wreaths", 2, 4, 40, 0.1, f"{RELIEF} --palette gold --at 232,276:240,268:256,256 --turn 0:50 --tilt 76:38 --bar-height 9 --zoom 4.2:2.6:1.1"),
-    "wakes": ("trails/worms-with-a-wake", 2, 1, 200, 1, "--bars smooth --lines 32 --samples 2 --palette neon --turn 0:40 --tilt 60:34 --bar-height 9 --zoom 2.2:1.1"),
+    "frills": ("meetings/frills", 2, 4, 50, 0.2, f"{RELIEF} --palette aurora --at 150,314:134,378:175,345:262,292 --turn 0:45 --tilt 66:46 --bar-height 11 --zoom 2.5:1.7:0.8:0.38"),
+    "tubes": ("volume/tubes", 2, 4, 60, 0.6, "--look soft --palette dusk --wires 0.5 --samples 2 --turn 0:60 --tilt 30:12 --zoom 1:1.15"),
+    "wreaths": ("meetings/wreaths", 2, 4, 40, 0.1, f"{RELIEF} --palette gold --at 232,276:240,268:256,256 --turn 0:50 --tilt 76:38 --bar-height 9 --zoom 4.2:2.4:0.9"),
+    "wakes": ("trails/worms-with-a-wake", 2, 1, 200, 1, "--bars smooth --lines 32 --samples 2 --palette neon --turn 50:70:90 --tilt 38:24:11 --bar-height 9 --zoom 2.2:1:0.5"),
     "balls": ("tired/balls", 2, 2, 12, 0.3, "dt=0.05 --look solid --palette lava --endless --fog 60 --samples 2 --turn 10:50 --tilt 15:25 --zoom 1.7:1.35"),
     # the last chord: back to the flat picture
-    "crowns": ("meetings/crowns", 4, 4, 10, 0.1, f"{RELIEF} --palette abyss --at 256,256:250,235:228,150:230,149 --turn 60:25:0:0 --tilt 34:44:90:90 --bar-height 11:10:0.3:0.3 --zoom 0.75:1:1.6:2.1"),
+    "crowns": ("meetings/crowns", 4, 4, 10, 0.1, f"fade=1 {RELIEF} --palette abyss --at 300,250:320,235:340,222:350,204:363,209:384,219:404,228:422,237:440,246:457,254:474,263:492,271:509,279 --turn 60:35:10:0:0 --tilt 34:50:80:90:90 --bar-height 11:9:1:0.3:0.3 --zoom 0.6:1.2:2.1:2.2:2.2"),
 }
 FADE = 0.4  # seconds
 
@@ -142,11 +139,12 @@ def simulate(name, work, pictures, few=None):
     dt, blend = float(own.get("dt", content["world"]["dt"])), int(own.get("blend", 1))
     pace *= 30 / FPS
     stride = max(1, round(pace / dt))  # steps between pictures
-    if FPS > 30 and "keep" not in own:  # shorter steps for more pictures; the creatures stay the same, except those with keep=1
+    if FPS > 30 and "between" not in own:  # shorter steps for more pictures
         stride = max(1, math.ceil(pace / dt - 1e-6))
         dt = round(pace / stride, 6)
     per = max(1, stride // blend)  # steps between states; slow takes use a state for more than one picture
     shown = stride * pictures if pace >= dt else round(pace / dt * pictures)  # steps in the take
+    if "between" in own: per, shown = 1, round(pace / dt * (pictures - 1)) + blend - 1  # the last mean needs its states too
     first, steps = round(start / dt), round(start / dt) + shown
     if few: per, scale, blend = shown // few, min(scale, few_scale(content)), 1
     run = work / "runs" / f"{name}-{scale}-{dt}-{first}-{per}-{steps}"
@@ -169,7 +167,7 @@ def full(work, names):
         for clip, look, quality in wanted:
             own, look = split(look)
             unfinished = clip.with_name("unfinished-" + clip.name)
-            ka("render", run, "--frames", pictures, "--blend", own.get("blend", 1), "--out", unfinished, "--force", "--fps", FPS, "--width", WIDTH, "--height", HEIGHT, "--quality", quality, *look)
+            ka("render", run, "--frames", pictures, "--blend", own.get("blend", 1), *(["--between"] if "between" in own else []), "--out", unfinished, "--force", "--fps", FPS, "--width", WIDTH, "--height", HEIGHT, "--quality", quality, *look)
             unfinished.replace(clip)
             print(clip.stem, flush=True)
         shutil.rmtree(run / "states")  # up to 5 GB
@@ -180,7 +178,8 @@ def full(work, names):
 
 def cut(work, music, out):
     import numpy as np
-    timing, text = plan(), np.asarray(title()).astype(np.float32)
+    timing = plan()
+    texts = [np.asarray(page()).astype(np.float32) for page in (title, credits)]
     total = round(END * FPS)
     # the parts of the music overlap a little where they are joined, just before the beat
     parts, start, joint, early = [], 0, 0.03, 0.02
@@ -214,10 +213,7 @@ def cut(work, music, out):
                 share = share * share * (3 - 2 * share)
                 old, new = (np.frombuffer(d, np.uint8).astype(np.float32) for d in (kept[n], data))
                 data = (old + (new - old) * share + 0.5).astype(np.uint8).tobytes()
-            left = total - position
-            if left <= 2.5 * FPS:  # the end fades to black
-                data = (np.frombuffer(data, np.uint8) * (max(left - 1, 0) / (2.5 * FPS))).astype(np.uint8).tobytes()
-            if position < BRIGHT[1] * FPS: data = with_title(data, text, position / FPS)
+            for text, moment in zip(texts, (opening, ending)): data = with_text(data, text, *moment(position / FPS))
             film.stdin.write(data)
             position += 1
         if source.stdout.read(1): raise SystemExit(f"{name} has more pictures than {length}")
@@ -228,65 +224,54 @@ def cut(work, music, out):
 
 
 # The title stands over the first take, which is faint until the text fades. Times in seconds.
-TITLE = ("Claude", " Re-invents Smooth Life", "Conway’s Game of Life generalized to real numbers and 3D")
+TITLE = ("Claude Re-invents Smooth Life", "Conway’s Game of Life generalized to real numbers and 3D")
 TITLE_FONTS = os.environ.get("KA_FONTS", "C:/Windows/Fonts/seguisb.ttf;C:/Windows/Fonts/segoeui.ttf").split(";")  # of the first and the second line
-TITLE_COLOR = "#D97757"
 FAINT = 0.17
+# The end card in the same way; seconds before the end, the later moment first.
+CREDITS = ("github.com/panjanek/kernel-automata", f"All {len(TAKES)} recipes of this film and the program that runs them", "Music: “Push Thru” by The Grey Room / Golden Palms")
+DIMMED, CARD_IN, GONE = (5.6, 7.2), (5.2, 6.4), (0.1, 1.3)
 PICTURE_IN, TEXT_IN, TEXT_OUT, BRIGHT = (0, 1), (0.6, 1.8), (FIRST_BAR + 2 * BAR - 1, FIRST_BAR + 2 * BAR), (FIRST_BAR + 2 * BAR, FIRST_BAR + 3 * BAR)
 
 
-def outline(svg):
-    """The corners of the path in an SVG file; curves become three short lines."""
-    text = Path(svg).read_text(encoding="utf-8")
-    words = re.findall(r"[a-zA-Z]|-?(?:\d+\.?\d*|\.\d+)", re.search(r' d="([^"]+)"', text).group(1))
-    size = float(re.search(r'viewBox="0 0 ([\d.]+)', text).group(1))
-    paths, i, command, x, y, start = [], 0, "", 0.0, 0.0, (0.0, 0.0)
-    while i < len(words):
-        if words[i].isalpha(): command, i = words[i], i + 1
-        if command in "zZ": x, y = start; continue
-        kind = command.lower()
-        if kind not in "hvmlc": raise SystemExit(f"{svg}: the path command {command} is not supported")
-        count = {"h": 1, "v": 1, "c": 6}.get(kind, 2)
-        v, i = [float(w) for w in words[i:i + count]], i + count
-        dx, dy = (x, y) if command.islower() else (0, 0)
-        if kind == "h": x = v[0] + dx
-        elif kind == "v": y = v[0] + dy
-        elif kind == "c":
-            q = [(x, y)] + [(v[j] + dx, v[j + 1] + dy) for j in (0, 2, 4)]
-            for t in (0.25, 0.5, 0.75): paths[-1].append(tuple((1 - t) ** 3 * a + 3 * (1 - t) ** 2 * t * b + 3 * (1 - t) * t * t * c + t ** 3 * d for a, b, c, d in zip(*q)))
-            x, y = q[3]
-        else: x, y = v[0] + dx, v[1] + dy
-        if kind == "m": paths.append([]); start = (x, y); command = "l" if command == "m" else "L"
-        paths[-1].append((x, y))
-    return [[(a / size, b / size) for a, b in p] for p in paths]
-
-
-def title():
-    """The text of the title on a transparent picture."""
+def lines(*rows):
+    """Centred lines of text on a transparent picture: text, font, height of the font, place from the top, opacity."""
     from PIL import Image, ImageDraw, ImageFont
     fine = 3  # drawn larger, for smooth edges
-    width, height = WIDTH * fine, HEIGHT * fine
-    large, small = (ImageFont.truetype(font, round(size * height)) for font, size in zip(TITLE_FONTS, (0.108, 0.048)))
-    page = Image.new("RGBA", (width, height), (255, 255, 255, 0))
+    page = Image.new("RGBA", (WIDTH * fine, HEIGHT * fine), (255, 255, 255, 0))
     draw = ImageDraw.Draw(page)
-    logo = os.environ.get("KA_LOGO")
-    mark, gap = (0.09 * height, 0.026 * height) if logo else (0, 0)
-    x, y = (width - mark - gap - large.getlength(TITLE[0] + TITLE[1])) / 2, 0.485 * height
-    top, bottom = large.getbbox("C", anchor="ls")[1::2]
-    for path in outline(logo) if logo else []: draw.polygon([(x + a * mark, y + (top + bottom) / 2 + (b - 0.5) * mark) for a, b in path], fill=TITLE_COLOR)
-    x += mark + gap
-    draw.text((x, y), TITLE[0], font=large, fill=TITLE_COLOR, anchor="ls")
-    draw.text((x + large.getlength(TITLE[0]), y), TITLE[1], font=large, fill="white", anchor="ls")
-    draw.text((width / 2, y + 0.105 * height), TITLE[2], font=small, fill=(255, 255, 255, 235), anchor="ms")
+    for text, font, size, y, light in rows:
+        draw.text((page.width / 2, y * page.height), text, font=ImageFont.truetype(font, round(size * page.height)), fill=(255, 255, 255, light), anchor="ms")
     return page.resize((WIDTH, HEIGHT), Image.LANCZOS)
 
 
-def with_title(data, text, second):
-    """A picture of the first seconds: faint, with the text over it."""
+def title(): return lines((TITLE[0], TITLE_FONTS[0], 0.108, 0.485, 255), (TITLE[1], TITLE_FONTS[1], 0.048, 0.59, 235))
+
+
+def credits(): return lines((CREDITS[0], TITLE_FONTS[0], 0.07, 0.48, 255), (CREDITS[1], TITLE_FONTS[1], 0.04, 0.56, 235), (CREDITS[2], TITLE_FONTS[1], 0.034, 0.68, 200))
+
+
+def part(second, start, end):
+    """0 before the start, 1 after the end, and a smooth way between them."""
+    t = min(1, max(0, (second - start) / (end - start)))
+    return t * t * (3 - 2 * t)
+
+
+def opening(second):
+    """How bright the picture and how strong the title is, so many seconds after the start."""
+    return FAINT * part(second, *PICTURE_IN) + (1 - FAINT) * part(second, *BRIGHT), part(second, *TEXT_IN) - part(second, *TEXT_OUT)
+
+
+def ending(second):
+    """The same for the end card. The last picture is black."""
+    left = END - second - 1 / FPS
+    gone = 1 - part(left, *GONE)
+    return (1 - (1 - FAINT) * (1 - part(left, *DIMMED))) * (1 - gone), (1 - part(left, *CARD_IN)) * (1 - gone)
+
+
+def with_text(data, text, light, strength):
     import numpy as np
-    part = lambda span: (lambda t: t * t * (3 - 2 * t))(min(1, max(0, (second - span[0]) / (span[1] - span[0]))))
-    light = FAINT * part(PICTURE_IN) + (1 - FAINT) * part(BRIGHT)
-    share = text[..., 3:] / 255 * (part(TEXT_IN) - part(TEXT_OUT))
+    if light == 1 and strength == 0: return data
+    share = text[..., 3:] / 255 * strength
     return (np.frombuffer(data, np.uint8).reshape(HEIGHT, WIDTH, 3) * light * (1 - share) + text[..., :3] * share + 0.5).astype(np.uint8).tobytes()
 
 
@@ -322,12 +307,12 @@ def screenplay():
         print(f"| {number} | {clock(start)} | {TAKES[name][1]} | `{TAKES[name][0]}` |")
 
 
-def title_page(work, out):
+def text_page(work, out, take, page, second, moment):
+    """One picture of a take with its text, this many seconds after the start of the take."""
     import numpy as np
     from PIL import Image
-    second = (TEXT_IN[1] + TEXT_OUT[0]) / 2
-    data = subprocess.run([FFMPEG, "-v", "error", "-ss", str(second), "-i", str(work / "takes" / f"{next(iter(TAKES))}.mp4"), "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True, check=True).stdout
-    Image.frombytes("RGB", (WIDTH, HEIGHT), with_title(data, np.asarray(title()).astype(np.float32), second)).save(out)
+    data = subprocess.run([FFMPEG, "-v", "error", "-ss", str(second), "-i", str(work / "takes" / f"{take}.mp4"), "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True, check=True).stdout
+    Image.frombytes("RGB", (WIDTH, HEIGHT), with_text(data, np.asarray(page()).astype(np.float32), *moment)).save(out)
 
 
 def chosen(names):
@@ -339,7 +324,8 @@ def chosen(names):
 if __name__ == "__main__":
     match sys.argv[1:]:
         case ["preview", work, sheet, *names]: preview(Path(work), sheet, chosen(names))
-        case ["title", work, out]: title_page(Path(work), out)
+        case ["title", work, out]: text_page(Path(work), out, list(TAKES)[0], title, 3.5, opening(3.5))
+        case ["credits", work, out]: text_page(Path(work), out, list(TAKES)[-1], credits, END - 3 - plan()[list(TAKES)[-1]][0] / FPS, ending(END - 3))
         case ["screenplay"]: screenplay()
         case ["takes", work, *names]: full(Path(work), chosen(names) if names else [*TAKES, *EXTRAS])
         case ["cut", work, music, out]: cut(Path(work), Path(music), Path(out))

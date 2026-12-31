@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "name": "restless-molecule",
- "notes": "Three dimensions: the molecule with twice the drag on b. It breathes, colours run over it, and its balls merge, split and change places, but it stays one body. Lived 5000 steps from two starts and 1100 at double resolution. Film, draft 3.",
+ "notes": "Three dimensions: the molecule with twice the drag on b. It breathes, colours run over it, and its balls merge, split and change places, but it stays one body. Lived 5000 steps from two starts and 1490 at double resolution. It pulses every 3 units of time; pictures that are the mean of 30 states (--blend 30) show only the slow change of its shape, as in the film.",
  "world": {
   "size": [
    64,

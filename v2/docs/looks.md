@@ -72,8 +72,8 @@ If only one small creature is in the box, its copies stand in rows, and that loo
 
 ## The film
 
-`tools/film.py` holds a title and 39 takes, one for each picked pattern, and cuts them to the bars of the music: most last two bars (5.4 seconds), quiet
-ones three, fast ones one. `python tools/film.py screenplay` prints which pattern is seen when. What making it taught:
+`tools/film.py` holds a title, 36 takes, one for each picked pattern, and an end card, and cuts them to the bars of the music: most last two bars
+(5.4 seconds), meetings that need time three or four, fast ones one. `python tools/film.py screenplay` prints which pattern is seen when. What making it taught:
 
 - **Look at stills from the real run.** A finer run takes another course after some time: a camera that was aimed at a creature in a coarse
   preview found an empty place. Followed creatures are safe.
@@ -83,12 +83,25 @@ ones three, fast ones one. `python tools/film.py screenplay` prints which patter
 - **Several individuals instead of copies.** A single creature in a small world is surrounded by copies that all move alike. The worlds in
   `recipes/meetings/` are larger and hold several, each turned in its own way, so the camera can go far away.
 - **Begin close, end far.** A path of `--at` keeps the camera on one creature at first; then it moves to the place where they meet, while
-  `--zoom` opens the view. For landscapes `--tilt` should not end below about 35 degrees, or the nearest creature hides the rest.
+  `--zoom` opens the view. For landscapes with a view of a few creatures `--tilt` should not end
+  below about 35 degrees, or the nearest one hides the rest. From far away it can.
 - **The edge of a saved start shows in the trail.** A creature is saved as a round piece of its world. `stingrays` therefore starts with a trail
   that fades towards that edge.
+- **A cut is calm when something stays where it is.** About twenty takes end on a shape with which the next one begins: a ring on a ring, a ball on a
+  ball, or the same angle of view over the ground. What has to agree is the place, the size and the angle; colours may differ. A flat picture at
+  `--zoom 1` shows the whole width of the world, so a wide one only 0.56 of its height, while a landscape shows the whole height.
+- **The ground needs an end.** With `--tilt` near 11 the horizon stands in the upper third, and a crowd reads as a world instead of a pattern.
+- **Something that stays the same can be made restless.** `molecule` only breathes. With twice the drag on its second channel its balls merge, split and
+  change places: `restless-molecule`. Small changes of the other numbers made it larger, or killed it.
+- **A mean over one whole pulse hides the pulse.** At this speed the molecule pulsed three times a second and changed its colour each time. `--blend 30`
+  covers one pulse (3 units of time): the balls stay sharp, and only the slow change of shape is left.
+- **Pictures between two steps.** `berries` change with a shorter time step, so in slow motion their pictures used to be shown twice. `ka render --between`
+  mixes the two nearest states instead.
+- **Show the box when it is cut.** Without a frame `tubes` look broken off. `--wires 0.5` draws the edges of the simulated cube.
+- **A body that crosses the edge of the box needs `--endless`**, or it is cut flat. Some fog hides its copies.
 
-The title is drawn over the first take while the film is cut. `KA_LOGO` names an SVG file with one path, drawn before the first word;
-without it there is only text. `KA_FONTS` holds two font files, separated by a semicolon. `python tools/film.py title WORK OUT.png` shows it.
+Title and end card are drawn over the first and the last take while the film is cut. `KA_FONTS` holds two font files, separated by a semicolon.
+`python tools/film.py title WORK OUT.png` and `credits WORK OUT.png` show them.
 
 ### In 4K with 60 pictures a second
 
@@ -101,8 +114,7 @@ units, so every pattern keeps its size in the picture.
 - **What 4K adds** against an enlarged 1080p picture, in pixels that differ visibly: `centipede` (flat) 0.0 %, `ball` 0.1 %, `flower` 0.4 %,
   `bells` 1.6 %, `herd` (round bars) 10 %.
 - **60 pictures a second need steps half as long** in 15 takes, because those already show every step. Fourteen of these creatures were run
-  that way and stay the same. The 15th, `berries`, changes, so its pictures are shown twice until `ka render` can draw a picture between two
-  states. Eleven other takes need slightly shorter steps, so that every picture has the same number of them.
+  that way and stay the same. The 15th, `berries`, changes, so `--between` draws the missing pictures. Eleven other takes need slightly shorter steps, so that every picture has the same number of them.
 - **Time for each picture**: flat 0.1 s, landscape 0.7 s, single body 0.6 s, crowd without a box 1.9 s. For all 13,724 pictures about three hours with
   the simulations.
 
@@ -120,8 +132,10 @@ they have nothing in common, and below 0 matter goes back and forth. Three diffe
 
 A smaller step is the clean solution, but it is a slightly different rule. `balls`, `centipede` and `five-in-a-circle` look the same with it.
 `bells` multiply sooner. **`berries` have their berries only with dt 0.1**: with steps half as long the balls grow together into folds, and the
-creature multiplies early. So its recipe stays as it is, and its pictures are means of three states.
+creature multiplies early. So its recipe stays as it is, and its pictures are means of seven states, with `--between` for the moments that
+have no state of their own. That gives 0.48 instead of 0.28 for the pictures of a slow take, and the balls stay sharp.
 
 `berries` also has a skin of its first channel around the balls, thinner than a cell, which `solid` draws as torn green shreds. A run with
 twice as many cells to a side makes the skins larger, not whole. What helped was a colour close to that of the balls:
-`--colors "#000000,#ff6fa8,#ff5233,#4d73ff"`. The shreds are still there but no longer catch the eye.
+`--colors "#000000,#ff6fa8,#ff5233,#4d73ff"`. The shreds no longer catch the eye, and in a mean of seven states most of them
+vanish, because they are at another place in every state.
