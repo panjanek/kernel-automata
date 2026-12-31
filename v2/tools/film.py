@@ -130,26 +130,31 @@ def split(text):
 
 
 def simulate(name, work, pictures, few=None):
-    """Runs the world of a take and saves the states that its pictures need, or a few of them."""
+    """Runs the world of a take and saves the states that its pictures need, or a few of them. Returns the run, and whether pictures lie between its states."""
     recipe, _, scale, start, pace, _ = ({**TAKES, **EXTRAS})[name]
     own, _ = options(name)
     file = ROOT / "recipes" / f"{recipe}.json"
     content = json.loads(file.read_text(encoding="utf-8"))
     dt, blend = float(own.get("dt", content["world"]["dt"])), int(own.get("blend", 1))
-    pace *= 30 / FPS
-    stride = max(1, round(pace / dt))  # steps between pictures
-    if FPS > 30 and "between" not in own:  # shorter steps for more pictures
-        stride = max(1, math.ceil(pace / dt - 1e-6))
-        dt = round(pace / stride, 6)
-    per = max(1, stride // blend)  # steps between states; slow takes use a state for more than one picture
-    shown = stride * pictures if pace >= dt else round(pace / dt * pictures)  # steps in the take
-    if "between" in own: per, shown = 1, round(pace / dt * (pictures - 1)) + blend - 1  # the last mean needs its states too
+    # At every rate the film shows the same runs, step by step, because the cameras are aimed at them: with shorter steps some creatures take
+    # another course. Where a picture falls between two states, both are mixed.
+    between = "between" in own
+    apart = pace / dt if between else max(1, round(pace / dt))  # steps between pictures at 30 a second
+    per = 1 if between else max(1, apart // blend)  # steps between states
+    apart *= 30 / FPS
+    if not between and apart % per:
+        if blend == 1 and apart == int(apart): per = int(apart)
+        else: between, per = True, 1 if blend == 1 else per
+    shown = round(apart * (pictures - 1)) + (blend - 1) * per if between else int(apart) * pictures  # the last mean needs its states too
     first, steps = round(start / dt), round(start / dt) + shown
     if few: per, scale, blend = shown // few, min(scale, few_scale(content)), 1
+    look = int(own.get("track", round(1 / dt)))  # the camera knows the creature's place until the last look at it
     run = work / "runs" / f"{name}-{scale}-{dt}-{first}-{per}-{steps}"
     if not (run / "states" / f"{steps:08}.npz").exists():
-        ka("run", file, *body(content), "--scale", scale, "--steps", steps, "--states-every", per, "--states-from", first, "--set", f"world.dt={dt}", *(["--track-every", own["track"]] if "track" in own else []), "--out", run, "--force")
-    return run, blend
+        ka("run", file, *body(content), "--scale", scale, "--steps", math.ceil(steps / look) * look, "--states-every", per, "--states-from", first, "--set", f"world.dt={dt}", *(["--track-every", own["track"]] if "track" in own else []), "--out", run, "--force")
+        for state in (run / "states").glob("*.npz"):
+            if int(state.stem) > steps: state.unlink()
+    return run, between
 
 
 def full(work, names):
@@ -162,11 +167,11 @@ def full(work, names):
         wanted = [(work / "takes" / f"{name}.mp4", TAKES[name][5], 10) if name in TAKES else (work / "alternatives" / f"{name}.mp4", EXTRAS[name][5], 17)] + [(work / "alternatives" / f"{n}.mp4", look, 17) for n, (take, look) in ALTERNATIVES.items() if take == name]
         wanted = [w for w in wanted if not w[0].exists()]
         if not wanted: return
-        run, _ = simulate(name, work, pictures)
+        run, between = simulate(name, work, pictures)
         for clip, look, quality in wanted:
             own, look = split(look)
             unfinished = clip.with_name("unfinished-" + clip.name)
-            ka("render", run, "--frames", pictures, "--blend", own.get("blend", 1), *(["--between"] if "between" in own else []), "--out", unfinished, "--force", "--fps", FPS, "--width", WIDTH, "--height", HEIGHT, "--quality", quality, *look)
+            ka("render", run, "--frames", pictures, "--blend", own.get("blend", 1), *(["--between"] if between else []), "--out", unfinished, "--force", "--fps", FPS, "--width", WIDTH, "--height", HEIGHT, "--quality", quality, *look)
             unfinished.replace(clip)
             print(clip.stem, flush=True)
         shutil.rmtree(run / "states")  # up to 5 GB

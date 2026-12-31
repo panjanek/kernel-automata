@@ -159,8 +159,9 @@ units, so every pattern keeps its size in the picture.
   Finer volumes are 8 times as much work, and creatures that multiply take another course in them.
 - **What 4K adds** against an enlarged 1080p picture, in pixels that differ visibly: `centipede` (flat) 0.0 %, `ball` 0.1 %, `flower` 0.4 %,
   `bells` 1.6 %, `herd` (round bars) 10 %.
-- **60 pictures a second need steps half as long** in 15 takes, because those already show every step. Fourteen of these creatures were run
-  that way and stay the same. The 15th, `berries`, changes, so `--between` draws the missing pictures. Eleven other takes need slightly shorter steps, so that every picture has the same number of them.
+- **60 pictures a second need no other runs.** Shorter steps would give more pictures, but some creatures then take another course (`berries` do), and the
+  cameras are aimed at the runs as they are. So `tools/film.py` shows the same steps of the same runs at every rate, and mixes the
+  two neighbours where a picture falls between two states.
 - **Time for each picture**: flat 0.1 s, landscape 0.7 s, single body 0.6 s, crowd without a box 1.9 s. For all 13,724 pictures about three hours with
   the simulations.
 
