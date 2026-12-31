@@ -304,7 +304,7 @@ are joined by an even change, more by a smooth curve that stands still between e
 | `--zoom 1:1:3` | Enlarges the middle: here the camera waits for the first half, then comes closer |
 | `--at X,Y` or `X,Y,Z` | What the camera looks at, in world units; several places joined by colons make a path |
 | `--follow` | Looks at the creature that was seen longest |
-| `--eye X,Y,H` or `X,Y,Z` | The camera itself flies through these places, instead of circling around `--at`, and looks where it flies. In a landscape H is its height above the plane; in a volume it needs `--endless`. `--turn` and `--tilt` then turn its head, by 0 if not given |
+| `--eye X,Y,H` or `X,Y,Z` | The camera itself flies through these places, instead of circling around `--at`, and looks where it flies. In a landscape H is its height above the plane; in a volume it needs `--endless`. With `--at` as well it looks at that place, which may move too. `--turn` and `--tilt` turn its head further, by 0 if not given |
 | `--crop X,Y,W,H` | Only a part of the world; in a volume `X,Y,Z,W,H,D` |
 | `--width`, `--height` | Size of the picture. A flat world is cut to this shape |
 | `--frames 240` | Spreads the saved states over so many pictures. One state is enough for a walk around it |

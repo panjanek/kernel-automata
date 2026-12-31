@@ -39,7 +39,7 @@ public static class RenderCommand
           --at X,Y[,Z]        what the camera looks at, in world units (default: the middle)
           --follow            looks at the creature that was seen longest
           --eye X,Y,HEIGHT    with --bars: the camera itself flies through these places, HEIGHT world units above the plane, and
-                              looks where it flies; --turn and --tilt add to that (default 0), e.g. --tilt 90:20:5 to dive
+                              looks where it flies, or at --at; --turn and --tilt add to that (default 0), e.g. --tilt 90:20:5
           --eye X,Y,Z         the same through a volume with --endless
         a flat world as a landscape up to the horizon:
           --bars SHAPE        square, round or smooth: every pixel is a bar as high as its value; with --turn, and with

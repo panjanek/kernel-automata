@@ -122,6 +122,29 @@ public class DrawingTests
     }
 
     [Test]
+    public void ACameraThatFliesCanLookAtSomething()
+    {
+        // 30 above the ground and 30 before a place that lies to the right, then further up
+        var path = FlightPath.Read(new Arguments(["run", "--eye", "0,0,30:0,0,40", "--at", "30,0"]), volume: false)!;
+        Assert.That(path.Direction(0), Is.EqualTo((90.0, 45.0)).Within(1e-6));
+        Assert.That(path.Direction(1).Tilt, Is.EqualTo(Math.Atan2(40, 30) * 180 / Math.PI).Within(1e-6));
+
+        // both move; in a volume y points down
+        path = FlightPath.Read(new Arguments(["run", "--eye", "0,0,0:0,10,0", "--at", "0,10,10:10,10,0"]), volume: true)!;
+        Assert.That(path.Direction(0), Is.EqualTo((0.0, 45.0)).Within(1e-6));
+        Assert.That(path.Direction(1), Is.EqualTo((90.0, 0.0)).Within(1e-6));
+        Assert.That(() => FlightPath.Read(new Arguments(["run", "--eye", "1,2,3", "--at", "1,2"]), volume: true), Throws.TypeOf<UsageException>().With.Message.Contains("--at must be X,Y,Z"));
+
+        // a steady flight along a bend past a steady target: the head turns steadily too, without a jerk at the given places
+        string Places(Func<double, (double, double, double)> at) => string.Join(':', Enumerable.Range(0, 13).Select(i => at(i / 12.0)).Select(p => FormattableString.Invariant($"{p.Item1:f2},{p.Item2:f2},{p.Item3:f2}")));
+        path = FlightPath.Read(new Arguments(["run", "--eye", Places(s => (100 * Math.Sin(2 * s), 0, 100 * Math.Cos(2 * s))), "--at", Places(s => (20 * s, 30, 0))]), volume: true)!;
+        double[] turn = [.. Enumerable.Range(0, 301).Select(i => path.Direction(i / 300.0).Turn)];
+        for (int i = 1; i < turn.Length; i++) if (turn[i] - turn[i - 1] < -180) turn[i] += 360; else if (turn[i] - turn[i - 1] > 180) turn[i] -= 360;
+        double[] jerks = [.. Enumerable.Range(1, 299).Select(i => Math.Abs(turn[i + 1] - 2 * turn[i] + turn[i - 1]))];
+        Assert.That(jerks.Max(), Is.LessThan(0.02), "degrees from picture to picture");
+    }
+
+    [Test]
     public void FollowsACreatureAcrossTheEdges()
     {
         string folder = Directory.CreateTempSubdirectory("ka-follow").FullName;

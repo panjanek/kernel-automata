@@ -132,7 +132,15 @@ bodies and look at them from the side.
   tubes have grown into a tangle on all sides. For this the fog has to change on the way: `--fog 170:170:130:90:90` hides the neighbours of the
   ring, but not the ring, as long as the camera is far away.
 - **In a volume do not fly straight up or down.** There a direction has no left and right, and a small bend of the path became a jump of
-  11 degrees from one picture to the next. Ways that are at most 50 degrees steep turn by 2.5 at most. Stills do not show such jumps, so measure them.
+  11 degrees from one picture to the next.
+- **Two smooth curves instead of corrections.** The first flight through the ring trembled, two or three times a second. The tubes were not the cause: with one
+  frozen state it trembled just as much, and with a fixed camera not at all. The camera flew along a smooth curve, but its view was given
+  with `--turn` and `--tilt`, as whole degrees to be added to the direction of flight, which itself turns all the time. Between two given
+  moments the two did not match. Now `--at` gives a second curve, of what the camera looks at (here 40 units ahead), and
+  the trembling went from 3.1 pixels to 0.5. Stills do not show it, so measure the motion of the finished pictures.
+- **Up from the ground.** `crowns-multiply` is a dive in reverse: the camera begins just above the edge of a crown that tears apart, stays in front
+  of the gap so that both halves remain in view, and climbs until another crown, which divides at that very moment, lies straight below. A flat picture
+  of the run with coordinates shows who will be where. The way through the gap was duller: nothing but trail for more than a second.
 - **Shadows must not depend on the camera.** Among endless copies only one copy used to throw shadows as soon as there was fog, and which
   one changed while the camera flew: light and shade would have jumped. Now all copies do when the camera flies, but only as far as a third of the world, or
   hardly any light would be left in a tangle.
