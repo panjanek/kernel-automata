@@ -1,0 +1,720 @@
+{
+"chiral-hoppers": {
+"text": "Hoppers that all circle the same way, because the rule tells left from right."
+},
+"smoothlife": {
+"text": "The classic SmoothLife rule: gliders that turn into a net."
+},
+"chiral/both-hands": {
+"text": "Sixteen spinners, left-handed and right-handed ones side by side under one rule."
+},
+"chiral/divider-that-stopped": {
+"text": "A cell that used to divide. A little preference for one side makes it curl up and stay single."
+},
+"chiral/glider-or-spinner": {
+"text": "Two creatures of the same rule: one flies straight, the other goes in circles. Only the start decides."
+},
+"chiral/one-colour-spinner": {
+"text": "An open ring of one kind of matter that spins in place."
+},
+"collisions/formation": {
+"text": "Nineteen small rings that met in pairs and now fly on together in one formation."
+},
+"collisions/glider-meets-spinner": {
+"text": "A glider and a spinner of the same rule bump into each other."
+},
+"collisions/nothing-left": {
+"text": "Two gliders meet, boil up into a tangle, and nothing is left."
+},
+"collisions/one-left": {
+"text": "Two gliders meet and one of them goes on."
+},
+"collisions/stop-each-other": {
+"text": "Two crawlers meet, hold each other and stop."
+},
+"collisions/two-make-many": {
+"text": "Two gliders that never divide alone. When they meet they break up into new ones, and these meet again, until the world is full.",
+"best": true
+},
+"colours/glider-0369-plus-0012": {
+"text": "A ring that flies inside a wide dotted circle of the second colour."
+},
+"colours/glider-0369-plus-0022": {
+"text": "A lopsided ring with a thin second skin on one side."
+},
+"colours/glider-0369-plus-0045": {
+"text": "A flying horseshoe with a frayed second edge."
+},
+"colours/glider-0369-plus-0069": {
+"text": "A flying ring that carries a small arc of the second colour inside."
+},
+"colours/glider-1065-plus-0066": {
+"text": "A ring wrapped in two crescents."
+},
+"colours/spinner-0647-plus-0003": {
+"text": "A spiral that turns inside a few pale crescents."
+},
+"colours/spinner-0647-plus-0046": {
+"text": "A spinning ball with a core of the second colour."
+},
+"colours/spinner-0647-plus-0047": {
+"text": "A spiral that drags a round core along."
+},
+"colours/spinner-0647-plus-0089": {
+"text": "A spiral with three crescents that turn around it."
+},
+"colours/spinner-0647-plus-0090": {
+"text": "A spiral with three round satellites.",
+"best": true
+},
+"colours/swirls-plus-0003": {
+"text": "A swirl with satellites that slide along its edge."
+},
+"colours/swirls-plus-0071": {
+"text": "Two rings, one in the other, that fly as one."
+},
+"colours/swirls-plus-0090": {
+"text": "A core with three satellites that circle it.",
+"best": true
+},
+"flow/divider-0155": {
+"text": "Matter that is never made or lost: a runner and its hunter that split once into two pairs."
+},
+"flow/glider-0054": {
+"text": "Two drops of matter that is never made or lost. One chases the other, faster than any other pair of its kind."
+},
+"flow/glider-0059": {
+"text": "A round drop pushed along by a cloud."
+},
+"flow/glider-0075": {
+"text": "A soft drop that pushes a small ring."
+},
+"flow/glider-0174": {
+"text": "A ring of beads chased by a soft ring."
+},
+"flow/glider-0187": {
+"text": "A double loop that flies, found from a random rule."
+},
+"flow/pulser-0106": {
+"text": "Three drops in a row that hold each other."
+},
+"formulas/creeping-ring": {
+"text": "A thick ring that creeps along, by a changed formula of growth."
+},
+"formulas/flower": {
+"text": "A hexagon with a petal at every corner.",
+"best": true
+},
+"formulas/rotor": {
+"text": "A bright disc that turns around a small hole."
+},
+"formulas/star": {
+"text": "A five-pointed star with a beating dot in the middle."
+},
+"formulas/target": {
+"text": "Rings in rings, at rest."
+},
+"formulas/tumbler": {
+"text": "A ragged body that tumbles through the world."
+},
+"formulas/wreath": {
+"text": "A core in a wreath of beads, all inside a thin skin.",
+"best": true
+},
+"species/rock-paper-scissors": {
+"text": "Three species of the same matter that beat each other in a circle. None dies out."
+},
+"species/five-in-a-circle": {
+"text": "Five species of the same matter that beat each other in a circle.",
+"best": true
+},
+"species/wheel": {
+"text": "One creature made of three species, which chase each other around it."
+},
+"trails/circles-from-memory": {
+"text": "A creature that likes its own trail and therefore flies in circles."
+},
+"trails/crawler": {
+"text": "A creature that used to rest. It learned to crawl by disliking its own trail.",
+"best": false
+},
+"trails/straightened": {
+"text": "A creature that used to circle. Its own trail pushes it straight."
+},
+"trails/wall-of-the-past": {
+"text": "A hopper slides along a wall that is made of old trail only."
+},
+"trails/worms-with-a-wake": {
+"text": "Worms that roll up into spirals and leave a wake.",
+"best": true
+},
+"volume/big-divider": {
+"text": "A large cell that divides."
+},
+"volume/big-wanderer": {
+"text": "A large cell that wanders without getting far."
+},
+"volume/bumpy-ball": {
+"text": "A ball with bumps. Most copies stay single, a few divide."
+},
+"volume/divider": {
+"text": "A cell that buds and divides, the first creature of three dimensions here.",
+"best": true
+},
+"volume/pulser": {
+"text": "A ball that pulsates."
+},
+"volume/raspberry": {
+"text": "A ball of fingers, like a sea anemone."
+},
+"volume/tubes": {
+"text": "A world of tubes that close into rings.",
+"best": true
+},
+"volume/wanderer": {
+"text": "A small cell that wanders. A few copies divide."
+},
+"volume-shapes/trefoil": {
+"text": "A living tube tied into a trefoil knot. It stays tied.",
+"best": true,
+"across": null
+},
+"volume-shapes/figure-eight": {
+"text": "A living tube tied into a figure-eight knot. It stays tied.",
+"across": null
+},
+"volume-shapes/five-crossings": {
+"text": "A knot with five crossings. It stays tied.",
+"across": null
+},
+"volume-shapes/growing-trefoil": {
+"text": "A trefoil whose tube keeps growing. It stayed a trefoil at every look.",
+"across": null
+},
+"volume-shapes/folding-ring": {
+"text": "A ring of living tube. It grows longer, folds like brain coral and never touches itself.",
+"best": true,
+"across": null
+},
+"volume-shapes/linked-rings": {
+"text": "Two rings that go through each other and stay linked.",
+"across": null
+},
+"volume-shapes/borromean-rings": {
+"text": "Three rings that hold together although no two of them are linked.",
+"best": true,
+"across": null
+},
+"volume-shapes/hollow-ball": {
+"text": "A hollow ball with stripes and a sealed space inside. A hole in it stays a hole."
+},
+"volume-shapes/bulging-ball": {
+"text": "A hollow ball with dents like a golf ball. Its wall slowly bulges."
+},
+"volume-shapes/corkscrew": {
+"text": "The corkscrew flier with one more term that tells left from right, so that it keeps its hand."
+},
+"volume-found/spinner-0438": {
+"best": true,
+"look": "A ball with a deep mouth."
+},
+"volume-found/glider-0154": {
+"best": true,
+"look": "A smooth ball."
+},
+"volume-found/worm-1203": {
+"best": true
+},
+"volume-found/divider-0474": {
+"best": true
+},
+"volume-found/divider-0817": {
+"best": true
+},
+"tired/flock": {
+"best": true
+},
+"tired/column": {
+"best": true
+},
+"tired/comets": {
+"best": true
+},
+"tired/herd": {
+"best": true
+},
+"tired/balls": {
+"best": true,
+"text": "Smoke fills the volume, balls condense out of it, and then they agree on a direction."
+},
+"tired/beetle": {
+"best": true
+},
+"tired/centipede": {
+"best": true
+},
+"tired/clock": {
+"best": true
+},
+"tired/comb": {
+"best": true
+},
+"tired/crown": {
+"best": true
+},
+"tired/frill": {
+"best": true
+},
+"tired/ladder": {
+"best": true
+},
+"tired/medusa": {
+"best": true
+},
+"tired/stingray": {
+"best": true
+},
+"tired/two-crowns": {
+"best": true
+},
+"tired/bells": {
+"best": true
+},
+"tired/berries": {
+"best": true,
+"does": "divides"
+},
+"tired/bowls": {
+"best": true
+},
+"tired/snail": {
+"best": true
+},
+"tired/molecule": {
+"best": true
+},
+"tired/hooded-ball": {
+"best": true
+},
+"tired/beehive": {
+"best": true
+},
+"from-v1/mitosis": {
+"text": "Cells with a nucleus that divide until the world is full.",
+"best": true
+},
+"from-v1/2color-orbs": {
+"text": "Died out from every start tried in version 2. Kept only as a parent for the search."
+},
+"from-v1/double-orb": {
+"text": "Died out from every start tried in version 2. Kept only as a parent for the search."
+},
+"from-v1/grow": {
+"text": "Died out from every start tried in version 2. Kept only as a parent for the search."
+},
+"from-v1/3ch-bigcell": {
+"text": "A few tiny rings at rest."
+},
+"from-v1/3ch-bigcell-grow": {
+"text": "A few tiny rings at rest, much like 3ch-bigcell."
+},
+"from-v1/3ch-blob": {
+"text": "Thick stripes with beaded borders that never settle."
+},
+"from-v1/3ch-chaos": {
+"text": "A restless crowd of small loops and sparks in three colours."
+},
+"from-v1/3ch-competing": {
+"text": "Three kinds of matter packed tightly, each in its own spots."
+},
+"from-v1/3ch-tissue": {
+"text": "Tissue: bright cells in a net of thin walls."
+},
+"from-v1/borg": {
+"text": "A bright sheet full of small holes that fills the world and freezes."
+},
+"from-v1/caterpillars": {
+"text": "Rings in rings, held by three stubs, at rest, with one odd creature between them."
+},
+"from-v1/cell": {
+"text": "One large colony: small nuclei inside, short hairs around it."
+},
+"from-v1/cell2": {
+"text": "A smaller, looser colony."
+},
+"from-v1/cells": {
+"text": "Rings, dots and short beaded worms that share one world."
+},
+"from-v1/cells2": {
+"text": "Busier than cells: beaded worms curl around the rings."
+},
+"from-v1/ch2-multiorbs1": {
+"text": "A small ring with a drop on either side, at rest."
+},
+"from-v1/ch3-equal": {
+"text": "Fast domes with a bright stripe down the middle, in different colours."
+},
+"from-v1/ch3-equal-2": {
+"text": "Round cells that pack into an even pattern and freeze."
+},
+"from-v1/ch3-slow-orbs": {
+"text": "Slow rings, thicker on one side, that fly straight. When two meet they pair up and fly on."
+},
+"from-v1/ch3-test": {
+"text": "Rings and chains of two or three, side by side like type in a printer's case."
+},
+"from-v1/ch3-tmp": {
+"text": "Flickering scraps that keep splitting and joining."
+},
+"from-v1/ch3-tmp2": {
+"text": "Rings in a restless net of small dots."
+},
+"from-v1/ch3-worms2": {
+"text": "Thick worms with a row of holes, in a field of small dots.",
+"best": true
+},
+"from-v1/ch3-worms3": {
+"text": "Loose worms and rings among chains of dots."
+},
+"from-v1/ch3-worms4": {
+"text": "Long smooth worms and rings, wrapped in rows of green dots.",
+"best": true
+},
+"from-v1/competing": {
+"text": "Two kinds of matter that fill the world and push each other around."
+},
+"from-v1/competing2": {
+"text": "Bright cells, each behind its own thin wall."
+},
+"from-v1/double-orb2": {
+"text": "A fast glider made of two halves."
+},
+"from-v1/explosion": {
+"text": "Thick bands of blobs, side by side."
+},
+"from-v1/hoppers": {
+"text": "Small gliders that hop forwards."
+},
+"from-v1/hoppers2": {
+"text": "Hoppers of a second kind. When they bounce they turn by a large angle."
+},
+"from-v1/hoppers2-test3ch": {
+"text": "Small rings that come to rest."
+},
+"from-v1/lattice": {
+"text": "Cells in a honeycomb of thin walls."
+},
+"from-v1/lattice2": {
+"text": "Cells in a honeycomb of thin walls, a little looser than lattice."
+},
+"from-v1/links": {
+"text": "Rings, some of them joined by thin threads."
+},
+"from-v1/links-3ch": {
+"text": "Cells joined to a net by short bridges."
+},
+"from-v1/links-3ch-2": {
+"text": "Cells and bridges, with more gaps than links-3ch."
+},
+"from-v1/mini-hoppers-ch1": {
+"text": "Tiny rings of one kind of matter that beat in place."
+},
+"from-v1/mitohondria": {
+"text": "Fine short stripes, packed like a fingerprint."
+},
+"from-v1/mitosis2": {
+"text": "Dividing cells, less crowded than mitosis."
+},
+"from-v1/multi-2ch": {
+"text": "Cells with one to several holes that push each other around."
+},
+"from-v1/multi-3ch": {
+"text": "Cells with holes in three colours, tightly packed."
+},
+"from-v1/net": {
+"text": "Thin threads that form a wandering labyrinth.",
+"best": true
+},
+"from-v1/orb-2": {
+"text": "Small rings at rest."
+},
+"from-v1/orbs": {
+"text": "Tiny round cells at rest, of one kind of matter."
+},
+"from-v1/orbs-ch2": {
+"text": "Many small cells at rest."
+},
+"from-v1/plasma": {
+"text": "Fine grains in curved rows."
+},
+"from-v1/plasma2": {
+"text": "Fine grains in curved rows, in the other colour."
+},
+"from-v1/snakes": {
+"text": "Fields of stripes with thin bridges between them, like canyons from above.",
+"best": true
+},
+"from-v1/snakes2": {
+"text": "Stripes and loose snakes in one world."
+},
+"from-v1/snakes3": {
+"text": "Long beaded snakes that wind through an empty world.",
+"best": true
+},
+"from-v1/snakes4": {
+"text": "Fast glowing threads that keep breaking and joining."
+},
+"from-v1/swirls": {
+"text": "Small open rings that all fly in tight circles."
+},
+"from-v1/swirls2": {
+"text": "Open rings that circle around a few bright cells."
+},
+"from-v1/swirls3": {
+"text": "Open rings that circle, almost the same as swirls."
+},
+"from-v1/tapes": {
+"text": "Broad bands with dotted edges."
+},
+"from-v1/tapes2": {
+"text": "Broad bands that roll up into a spiral.",
+"best": true
+},
+"from-v1/tapes3": {
+"text": "Bands with rows of holes, like perforated tape."
+},
+"from-v1/test": {
+"text": "A single fast dart with a pointed tail."
+},
+"from-v1/test-3ch": {
+"text": "Round cells in even rows, a few of them joined by green threads."
+},
+"from-v1/worms-2": {
+"text": "Thin beaded worms in long loops."
+},
+"from-v1/worms-bugs": {
+"text": "Beaded worms and small bugs in the space between them.",
+"best": true
+},
+"found/divider-0113": {
+"look": "Cells with a bright nucleus in a loose, ragged skin.",
+"best": true
+},
+"found/divider-0420": {
+"look": "A thick cell with a small hole, in a thin skin."
+},
+"found/divider-0787": {
+"look": "Full round cells that turn into neat rings."
+},
+"found/divider-0818": {
+"look": "A cell with a notched edge like a gear."
+},
+"found/divider-0854": {
+"look": "Smooth cells with two or three holes, each in its own thin skin."
+},
+"found/divider-0938": {
+"look": "Cells in a double skin of two colours."
+},
+"found/divider-0976": {
+"look": "A comma that splits into rings."
+},
+"found/divider-1042": {
+"look": "Ring-shaped cells, each in a thin skin."
+},
+"found/divider-1196": {
+"look": "Large oval cells in a thin skin."
+},
+"found/divider-1283": {
+"look": "Cells with four holes, like buttons."
+},
+"found/divider-1325": {
+"look": "Cells in a double skin that push each other into hexagons.",
+"best": true
+},
+"found/divider-1666": {
+"look": "Notched crescents."
+},
+"found/glider-0369": {
+"look": "An open ring."
+},
+"found/glider-0514": {
+"look": "A bright arch on two feet.",
+"best": true
+},
+"found/glider-0734": {
+"look": "A pair of loops joined side by side."
+},
+"found/glider-0869": {
+"look": "A wide arch with a stripe inside."
+},
+"found/glider-1065": {
+"look": "A simple ring."
+},
+"found/glider-1157": {
+"look": "A disc with a green rim and a dark crescent inside."
+},
+"found/glider-1480": {
+"look": "A dome with a bright stripe down the middle."
+},
+"found/glider-1726": {
+"look": "A thick crescent."
+},
+"found/pulser-1327": {
+"look": "A disc with a green rim and a dark crescent inside."
+},
+"found/pulser-1433": {
+"look": "Rings in rings."
+},
+"found/spinner-0407": {
+"look": "A thin hoop with a small core that runs around inside."
+},
+"found/spinner-0471": {
+"look": "A comma in a bright shell."
+},
+"found/spinner-0647": {
+"look": "A soft spiral."
+},
+"found/spinner-0885": {
+"look": "A spiral with two small eyes."
+},
+"found/spinner-1031": {
+"look": "A notched crescent."
+},
+"found/spinner-1377": {
+"look": "A thick ring in a loose skin."
+},
+"found/spinner-1442": {
+"look": "A small core in a ring that is thicker on one side."
+},
+"found/spinner-1579": {
+"look": "An arc inside a green loop."
+},
+"found/spinner-1669": {
+"look": "A thick ring in a thin skin."
+},
+"found/spinner-1703": {
+"look": "A small core that runs around in a wide thin hoop."
+},
+"found/wobbler-0257": {
+"look": "A thick ring under a wavy veil."
+},
+"found/wobbler-1346": {
+"look": "A disc with a small hole, in a thin skin."
+},
+"found/wobbler-1566": {
+"look": "A full disc in a thin skin."
+},
+"shapes/ch3-slow-orbs-ring-1": {
+"text": "Rings in rings, almost at rest. With the original rings of the rule it flies."
+},
+"shapes/divider-0818-death-4": {
+"text": "A notched crescent that flies fast and straight. It used to divide, until matter without support was made to die faster."
+},
+"shapes/divider-1042-death-0_5": {
+"text": "Cells in ragged skins that divide."
+},
+"shapes/divider-1325-skew-0_5": {
+"text": "Large cells in a green coat and a thin skin, packed evenly."
+},
+"shapes/divider-1666-peak-3": {
+"text": "A notched crescent that flies in curves."
+},
+"shapes/glider-0514-joint-1": {
+"text": "A ring with small claws, busy at rest. The original flies."
+},
+"shapes/glider-0514-second-4": {
+"text": "Long cells with several cores that divide. The original flies and stays single."
+},
+"shapes/glider-1157-skew-0_7": {
+"text": "A disc with a green rim that turns slowly. The original flies."
+},
+"shapes/hoppers-with-a-compass": {
+"text": "Hoppers that all turn until they fly in the same direction, because the rule itself has a direction."
+},
+"shapes/spinner-0407-lean-1_4": {
+"text": "A small core inside a wide hoop."
+},
+"shapes/spinner-0407-skew-0_5": {
+"text": "A hoop with a core that divides. The original spins and stays single."
+},
+"shapes/spinner-1031-peak-1": {
+"text": "A notched crescent that flies almost straight. The original spins."
+},
+"shapes/spinner-1377-peak-3": {
+"text": "A ring in a soft skin that spins on the spot."
+},
+"shapes/spinner-1377-ring-10": {
+"text": "A ring that wobbles in a crooked skin."
+},
+"shapes/spinner-1669-wind-1": {
+"text": "A lopsided body with a skin on one side, drifting under a wind built into the rule."
+},
+"shapes/wobbler-0257-wind-1": {
+"text": "A ring with a veil in front, carried along by a wind built into the rule."
+},
+"shapes/wobbler-1346-wind-0_3": {
+"text": "A disc in a thin skin, carried along by a wind built into the rule."
+},
+"shapes/wobbler-1566-skew-2": {
+"text": "A disc with eight holes that spins like a telephone dial.",
+"best": true
+},
+"volume-found/divider-0034": {
+"look": "A thick pebble in a loose shell."
+},
+"volume-found/divider-0056": {
+"look": "Smooth hollow balls."
+},
+"volume-found/divider-0345": {
+"look": "Hollow balls that open like jaws."
+},
+"volume-found/divider-0406": {
+"look": "Large smooth hollow cells."
+},
+"volume-found/divider-0522": {
+"look": "Hollow cells in a blue skin."
+},
+"volume-found/divider-0535": {
+"look": "Hollow cells with a torn shell."
+},
+"volume-found/divider-0619": {
+"look": "Balls with shallow dents."
+},
+"volume-found/divider-0785": {
+"look": "A long lump with folds."
+},
+"volume-found/divider-0862": {
+"look": "A lumpy ball."
+},
+"volume-found/divider-0874": {
+"look": "Soft drops and lumps."
+},
+"volume-found/divider-1070": {
+"look": "A blue club that breaks into small beads."
+},
+"volume-found/divider-1112": {
+"look": "Hollow balls with bumps."
+},
+"volume-found/glider-0190": {
+"look": "A blunt, smooth barrel."
+},
+"volume-found/pulser-0276": {
+"look": "A ball with flat sides."
+},
+"volume-found/pulser-0644": {
+"look": "A ball with a few blue spots.",
+"does": "stays"
+},
+"volume-found/spinner-0065": {
+"look": "A ball with a cap."
+},
+"volume-found/spinner-0231": {
+"look": "A ball with a fold."
+},
+"volume-found/spinner-1116": {
+"look": "A ball with a fold."
+},
+"tired/grapes": {
+"does": "divides"
+}
+}

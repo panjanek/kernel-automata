@@ -336,6 +336,17 @@ picture, so a video can begin flat and end near the ground:
 
 `run`, `sweep`, `sheet` and `isolate` know the colours and the options for volumes too, except `--slice`.
 
+**Creatures with a tail.** Tiredness and trails stay behind a creature. To let `--follow` look at its body, leave their channel
+out when the run is made: `ka run recipes/tired/stingray.json --watch a,b`.
+
+**The clips.** `tools/clips.py` holds a list of finished shots, each a recipe with its length, camera and colours, and draws them:
+
+```powershell
+python tools/clips.py runs/clips runs/videos --small medusa
+```
+
+`--small` makes a quick preview and a strip of six stills; without it the clip has 1920 x 1080 pixels.
+
 ## Repeating results
 
 The same recipe gives bit-identical results on the same GPU and driver. Elsewhere, tiny rounding differences grow until
@@ -343,6 +354,10 @@ individual creatures end up in different places, so expect the same kinds of pat
 creature is the safest thing to share: it starts alone, and it has already survived being disturbed.
 
 ## Recipes
+
+**[docs/catalog.html](docs/catalog.html) shows all of them** as pictures with a short description: open it from a copy of this
+repository in a browser. One can search and filter, look at every pattern from near and at six moments, and tick favourites.
+`tools/catalog.py` draws it; the texts are in `tools/catalog.json` and in the overviews below.
 
 - `recipes/chiral-hoppers.json`: gliders that all circle the same way.
 - `recipes/colours/`: creatures that changed when they got a second colour, from [study 2](docs/studies/2-colours.md).
@@ -389,7 +404,7 @@ Studies, each with its results:
 7. **[Only in 3D](docs/studies/7-only-in-3d.md):** living knots stay tied, hollow balls hold, a corkscrew changes hands.
 8. **[Three ideas](docs/studies/8-three-ideas.md):** matter that gets tired starts to fly, and crowds of it form flocks.
 
-The steps of M6 and the later milestone M7 (gallery and videos) are in [docs/DESIGN.md](docs/DESIGN.md#8-roadmap).
+The steps of M6 and the milestone M7 (gallery and videos, in progress) are in [docs/DESIGN.md](docs/DESIGN.md#8-roadmap).
 
 ## Development
 

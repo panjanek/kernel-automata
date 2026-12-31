@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kernel Automata: catalog of patterns</title>
+<style>
+:root { --ground: #0c0f15; --panel: #141922; --line: #242c39; --text: #dfe5ee; --quiet: #8d99ab; --accent: #5cc8ec; --best: #f0bd55; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--ground); color: var(--text); font: 15px/1.5 "Segoe UI", system-ui, sans-serif; }
+header, main { max-width: 1240px; margin: 0 auto; padding: 0 20px; }
+h1 { font-size: 26px; font-weight: 600; margin: 28px 0 4px; }
+header p { color: var(--quiet); margin: 0 0 18px; max-width: 76ch; }
+.bar { position: sticky; top: 0; z-index: 2; background: var(--ground); border-bottom: 1px solid var(--line); }
+.bar > div { max-width: 1240px; margin: 0 auto; padding: 10px 20px; display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+input[type=search], select, button { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; font: inherit; }
+input[type=search] { width: 210px; }
+button { cursor: pointer; }
+button:hover, select:hover { border-color: var(--accent); }
+button:disabled { opacity: .45; cursor: default; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+#count { color: var(--quiet); margin-left: auto; font-variant-numeric: tabular-nums; }
+table { width: 100%; border-collapse: collapse; margin: 6px 0 60px; }
+th { text-align: left; font-weight: 500; color: var(--quiet); font-size: 13px; padding: 10px 12px 6px 0; }
+td { border-top: 1px solid var(--line); padding: 10px 16px 10px 0; vertical-align: middle; }
+td.pick { width: 34px; }
+td.pick input { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
+td.look { width: 156px; }
+td.look button { padding: 0; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; display: block; background: #02040a; }
+td.look img, td.look video { width: 144px; height: 144px; display: block; object-fit: cover; }
+td.name { width: 250px; }
+td.name a { color: var(--text); font-weight: 600; text-decoration: none; }
+td.name a:hover { color: var(--accent); text-decoration: underline; }
+td.name span { display: block; color: var(--quiet); font-size: 13px; }
+td.num { color: var(--quiet); font-size: 13px; white-space: nowrap; width: 170px; font-variant-numeric: tabular-nums; }
+.best { color: var(--best); }
+tr.on td { background: #101a24; }
+dialog { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 16px; max-width: min(1000px, 96vw); }
+dialog::backdrop { background: rgba(0, 0, 0, .75); }
+dialog img { display: block; width: 960px; max-width: 100%; height: auto; border-radius: 4px; }
+dialog video { display: block; width: min(560px, 100%); margin: 0 auto 12px; border-radius: 4px; }
+dialog .top { display: flex; gap: 12px; align-items: center; margin-bottom: 12px; }
+dialog h2 { font-size: 18px; margin: 0; }
+dialog .top div { flex: 1; min-width: 0; }
+dialog p { margin: 0; color: var(--quiet); }
+dialog small { display: block; color: var(--quiet); margin-top: 8px; }
+@media (max-width: 760px) {
+  thead, td.num { display: none; }
+  td.look { width: 100px; } td.look img, td.look video { width: 88px; height: 88px; }
+  td.name { width: auto; } td.text { display: none; }
+}
+</style>
+</head>
+<body>
+<header>
+<h1>Catalog of patterns</h1>
+<p>Everything kept so far, in flat worlds and in volumes. Click a picture for a close-up, other views and six moments of its life. Tick what
+should go into the video; the choice stays in this browser, and “Copy choice” puts the names on the clipboard. A star marks a suggestion for the video. Sizes are in
+units of the world, speeds in body lengths per unit of time.</p>
+</header>
+<div class="bar"><div>
+<input type="search" id="words" placeholder="Search names and texts" aria-label="Search names and texts">
+<select id="dim" aria-label="Dimensions"><option value="">2D and 3D</option><option value="2">2D only</option><option value="3">3D only</option></select>
+<select id="group" aria-label="Collection"><option value="">All collections</option></select>
+<select id="does" aria-label="What it does"><option value="">Does anything</option></select>
+<label><input type="checkbox" id="best"> <span class="best">★ suggested</span></label>
+<label><input type="checkbox" id="chosen"> ticked</label>
+<button id="copy" disabled>Copy choice</button>
+<span id="count" aria-live="polite"></span>
+</div></div>
+<main><table>
+<thead><tr><th></th><th>Picture</th><th>Name and recipe</th><th>Description</th><th>Measured</th></tr></thead>
+<tbody id="rows"></tbody>
+</table></main>
+<dialog id="more" aria-labelledby="title">
+<div class="top"><button id="back" aria-label="Previous">←</button><button id="next" aria-label="Next">→</button>
+<div><h2 id="title"></h2><p id="text"></p></div>
+<label><input type="checkbox" id="pick"> for the video</label><button id="close">Close</button></div>
+<div id="stage"></div>
+<small id="legend"></small>
+</dialog>
+<script>
+const DATA = [{"name":"chiral-hoppers","key":"chiral-hoppers","dim":2,"does":"gliders","channels":2,"text":"Hoppers that all circle the same way, because the rule tells left from right.","best":false,"across":24.8,"speed":0.24,"count":4,"units":396},
+{"name":"chiral/both-hands","key":"chiral--both-hands","dim":2,"does":"circles","channels":2,"text":"Sixteen spinners, left-handed and right-handed ones side by side under one rule.","best":false,"across":22.5,"speed":0.3,"count":16,"units":180},
+{"name":"chiral/divider-that-stopped","key":"chiral--divider-that-stopped","dim":2,"does":"circles","channels":2,"text":"A cell that used to divide. A little preference for one side makes it curl up and stay single.","best":false,"across":42.8,"speed":0.23,"count":1,"units":180},
+{"name":"chiral/glider-or-spinner","key":"chiral--glider-or-spinner","dim":2,"does":"circles","channels":2,"text":"Two creatures of the same rule: one flies straight, the other goes in circles. Only the start decides.","best":false,"across":24.8,"speed":0.24,"count":2,"units":180},
+{"name":"chiral/one-colour-spinner","key":"chiral--one-colour-spinner","dim":2,"does":"circles","channels":2,"text":"An open ring of one kind of matter that spins in place.","best":false,"across":22.4,"speed":0.28,"count":1,"units":180},
+{"name":"collisions/formation","key":"collisions--formation","dim":2,"does":"flies","channels":3,"text":"Nineteen small rings that met in pairs and now fly on together in one formation.","best":false,"across":22.6,"speed":0.04,"count":19,"units":180},
+{"name":"collisions/glider-meets-spinner","key":"collisions--glider-meets-spinner","dim":2,"does":"circles","channels":2,"text":"A glider and a spinner of the same rule bump into each other.","best":false,"across":23.9,"speed":0.12,"count":1,"units":180},
+{"name":"collisions/nothing-left","key":"collisions--nothing-left","dim":2,"does":"dies out","channels":2,"text":"Two gliders meet, boil up into a tangle, and nothing is left.","best":false,"across":null,"speed":null,"count":0,"units":180},
+{"name":"collisions/one-left","key":"collisions--one-left","dim":2,"does":"flies","channels":2,"text":"Two gliders meet and one of them goes on.","best":false,"across":22.7,"speed":0.12,"count":1,"units":180},
+{"name":"collisions/stop-each-other","key":"collisions--stop-each-other","dim":2,"does":"rests","channels":3,"text":"Two crawlers meet, hold each other and stop.","best":false,"across":22.3,"speed":0.0,"count":2,"units":180},
+{"name":"collisions/two-make-many","key":"collisions--two-make-many","dim":2,"does":"divides","channels":3,"text":"Two gliders that never divide alone. When they meet they break up into new ones, and these meet again, until the world is full.","best":true,"across":26.2,"speed":0.09,"count":102,"units":180},
+{"name":"colours/glider-0369-plus-0012","key":"colours--glider-0369-plus-0012","dim":2,"does":"flies","channels":2,"text":"A ring that flies inside a wide dotted circle of the second colour.","best":false,"across":21.9,"speed":0.02,"count":1,"units":180},
+{"name":"colours/glider-0369-plus-0022","key":"colours--glider-0369-plus-0022","dim":2,"does":"flies","channels":2,"text":"A lopsided ring with a thin second skin on one side.","best":false,"across":23.3,"speed":0.2,"count":1,"units":180},
+{"name":"colours/glider-0369-plus-0045","key":"colours--glider-0369-plus-0045","dim":2,"does":"circles","channels":2,"text":"A flying horseshoe with a frayed second edge.","best":false,"across":22.4,"speed":0.2,"count":1,"units":180},
+{"name":"colours/glider-0369-plus-0069","key":"colours--glider-0369-plus-0069","dim":2,"does":"circles","channels":2,"text":"A flying ring that carries a small arc of the second colour inside.","best":false,"across":22.0,"speed":0.22,"count":1,"units":180},
+{"name":"colours/glider-1065-plus-0066","key":"colours--glider-1065-plus-0066","dim":2,"does":"circles","channels":2,"text":"A ring wrapped in two crescents.","best":false,"across":18.3,"speed":0.22,"count":1,"units":180},
+{"name":"colours/spinner-0647-plus-0003","key":"colours--spinner-0647-plus-0003","dim":2,"does":"circles","channels":2,"text":"A spiral that turns inside a few pale crescents.","best":false,"across":21.3,"speed":0.34,"count":1,"units":180},
+{"name":"colours/spinner-0647-plus-0046","key":"colours--spinner-0647-plus-0046","dim":2,"does":"circles","channels":2,"text":"A spinning ball with a core of the second colour.","best":false,"across":21.0,"speed":0.18,"count":1,"units":180},
+{"name":"colours/spinner-0647-plus-0047","key":"colours--spinner-0647-plus-0047","dim":2,"does":"circles","channels":2,"text":"A spiral that drags a round core along.","best":false,"across":20.4,"speed":0.29,"count":1,"units":180},
+{"name":"colours/spinner-0647-plus-0089","key":"colours--spinner-0647-plus-0089","dim":2,"does":"stays","channels":2,"text":"A spiral with three crescents that turn around it.","best":false,"across":20.2,"speed":0.0,"count":1,"units":180},
+{"name":"colours/spinner-0647-plus-0090","key":"colours--spinner-0647-plus-0090","dim":2,"does":"circles","channels":2,"text":"A spiral with three round satellites.","best":true,"across":28.2,"speed":0.19,"count":1,"units":180},
+{"name":"colours/swirls-plus-0003","key":"colours--swirls-plus-0003","dim":2,"does":"flies","channels":2,"text":"A swirl with satellites that slide along its edge.","best":false,"across":23.4,"speed":0.2,"count":1,"units":180},
+{"name":"colours/swirls-plus-0071","key":"colours--swirls-plus-0071","dim":2,"does":"flies","channels":2,"text":"Two rings, one in the other, that fly as one.","best":false,"across":26.9,"speed":0.08,"count":1,"units":180},
+{"name":"colours/swirls-plus-0090","key":"colours--swirls-plus-0090","dim":2,"does":"circles","channels":2,"text":"A core with three satellites that circle it.","best":true,"across":31.3,"speed":0.13,"count":1,"units":180},
+{"name":"flow/divider-0155","key":"flow--divider-0155","dim":2,"does":"divides","channels":2,"text":"Matter that is never made or lost: a runner and its hunter that split once into two pairs.","best":false,"across":13.2,"speed":0.02,"count":2,"units":300},
+{"name":"flow/glider-0054","key":"flow--glider-0054","dim":2,"does":"flies","channels":2,"text":"Two drops of matter that is never made or lost. One chases the other, faster than any other pair of its kind.","best":false,"across":7.0,"speed":0.11,"count":1,"units":300},
+{"name":"flow/glider-0059","key":"flow--glider-0059","dim":2,"does":"flies","channels":2,"text":"A round drop pushed along by a cloud.","best":false,"across":16.9,"speed":0.02,"count":1,"units":300},
+{"name":"flow/glider-0075","key":"flow--glider-0075","dim":2,"does":"flies","channels":2,"text":"A soft drop that pushes a small ring.","best":false,"across":16.2,"speed":0.03,"count":1,"units":300},
+{"name":"flow/glider-0174","key":"flow--glider-0174","dim":2,"does":"circles","channels":2,"text":"A ring of beads chased by a soft ring.","best":false,"across":14.0,"speed":0.02,"count":1,"units":300},
+{"name":"flow/glider-0187","key":"flow--glider-0187","dim":2,"does":"flies","channels":3,"text":"A double loop that flies, found from a random rule.","best":false,"across":21.9,"speed":0.02,"count":1,"units":300},
+{"name":"flow/pulser-0106","key":"flow--pulser-0106","dim":2,"does":"stays","channels":2,"text":"Three drops in a row that hold each other.","best":false,"across":11.1,"speed":0.01,"count":1,"units":300},
+{"name":"formulas/creeping-ring","key":"formulas--creeping-ring","dim":2,"does":"flies","channels":3,"text":"A thick ring that creeps along, by a changed formula of growth.","best":false,"across":22.3,"speed":0.03,"count":1,"units":180},
+{"name":"formulas/flower","key":"formulas--flower","dim":2,"does":"stays","channels":2,"text":"A hexagon with a petal at every corner.","best":true,"across":29.7,"speed":0.01,"count":1,"units":180},
+{"name":"formulas/rotor","key":"formulas--rotor","dim":2,"does":"stays","channels":3,"text":"A bright disc that turns around a small hole.","best":false,"across":24.4,"speed":0.01,"count":1,"units":180},
+{"name":"formulas/star","key":"formulas--star","dim":2,"does":"circles","channels":2,"text":"A five-pointed star with a beating dot in the middle.","best":false,"across":21.5,"speed":0.02,"count":1,"units":180},
+{"name":"formulas/target","key":"formulas--target","dim":2,"does":"stays","channels":2,"text":"Rings in rings, at rest.","best":false,"across":33.1,"speed":0.0,"count":1,"units":180},
+{"name":"formulas/tumbler","key":"formulas--tumbler","dim":2,"does":"flies","channels":2,"text":"A ragged body that tumbles through the world.","best":false,"across":35.3,"speed":0.32,"count":1,"units":180},
+{"name":"formulas/wreath","key":"formulas--wreath","dim":2,"does":"stays","channels":3,"text":"A core in a wreath of beads, all inside a thin skin.","best":true,"across":48.4,"speed":0.03,"count":1,"units":180},
+{"name":"found/divider-0113","key":"found--divider-0113","dim":2,"does":"divides","channels":2,"text":"Cells with a bright nucleus in a loose, ragged skin. Doubles every 29 units of time.","best":true,"across":null,"speed":null,"count":1,"units":180},
+{"name":"found/divider-0420","key":"found--divider-0420","dim":2,"does":"divides","channels":2,"text":"A thick cell with a small hole, in a thin skin. Doubles every 126 units of time.","best":false,"across":39.5,"speed":0.06,"count":5,"units":180},
+{"name":"found/divider-0787","key":"found--divider-0787","dim":2,"does":"divides","channels":2,"text":"Full round cells that turn into neat rings. Doubles every 21 units of time.","best":false,"across":30.1,"speed":0.02,"count":17,"units":180},
+{"name":"found/divider-0818","key":"found--divider-0818","dim":2,"does":"divides","channels":2,"text":"A cell with a notched edge like a gear. Doubles every 200 units of time.","best":false,"across":42.3,"speed":0.22,"count":2,"units":180},
+{"name":"found/divider-0854","key":"found--divider-0854","dim":2,"does":"divides","channels":2,"text":"Smooth cells with two or three holes, each in its own thin skin. Doubles every 29 units of time.","best":false,"across":38.8,"speed":0.01,"count":13,"units":180},
+{"name":"found/divider-0938","key":"found--divider-0938","dim":2,"does":"divides","channels":3,"text":"Cells in a double skin of two colours. Doubles every 14 units of time.","best":false,"across":50.7,"speed":0.01,"count":11,"units":180},
+{"name":"found/divider-0976","key":"found--divider-0976","dim":2,"does":"divides","channels":2,"text":"A comma that splits into rings. Doubles every 15 units of time.","best":false,"across":24.6,"speed":0.11,"count":20,"units":180},
+{"name":"found/divider-1042","key":"found--divider-1042","dim":2,"does":"divides","channels":2,"text":"Ring-shaped cells, each in a thin skin. Doubles every 39 units of time.","best":false,"across":37.1,"speed":0.09,"count":6,"units":180},
+{"name":"found/divider-1196","key":"found--divider-1196","dim":2,"does":"divides","channels":2,"text":"Large oval cells in a thin skin. Doubles every 45 units of time.","best":false,"across":48.7,"speed":0.05,"count":8,"units":180},
+{"name":"found/divider-1283","key":"found--divider-1283","dim":2,"does":"divides","channels":2,"text":"Cells with four holes, like buttons. Doubles every 29 units of time.","best":false,"across":44.9,"speed":0.1,"count":10,"units":180},
+{"name":"found/divider-1325","key":"found--divider-1325","dim":2,"does":"divides","channels":3,"text":"Cells in a double skin that push each other into hexagons. Doubles every 18 units of time.","best":true,"across":44.9,"speed":0.01,"count":15,"units":180},
+{"name":"found/divider-1666","key":"found--divider-1666","dim":2,"does":"divides","channels":2,"text":"Notched crescents. Doubles every 84 units of time.","best":false,"across":43.1,"speed":0.22,"count":3,"units":180},
+{"name":"found/glider-0369","key":"found--glider-0369","dim":2,"does":"flies","channels":2,"text":"An open ring. Moves 0.25 body lengths per unit of time.","best":false,"across":21.6,"speed":0.22,"count":1,"units":180},
+{"name":"found/glider-0514","key":"found--glider-0514","dim":2,"does":"flies","channels":3,"text":"A bright arch on two feet. Moves 0.16 body lengths per unit of time.","best":true,"across":26.9,"speed":0.14,"count":1,"units":180},
+{"name":"found/glider-0734","key":"found--glider-0734","dim":2,"does":"flies","channels":2,"text":"A pair of loops joined side by side. Moves 0.29 body lengths per unit of time.","best":false,"across":31.1,"speed":0.26,"count":1,"units":180},
+{"name":"found/glider-0869","key":"found--glider-0869","dim":2,"does":"flies","channels":3,"text":"A wide arch with a stripe inside. Moves 0.16 body lengths per unit of time.","best":false,"across":27.2,"speed":0.14,"count":1,"units":180},
+{"name":"found/glider-1065","key":"found--glider-1065","dim":2,"does":"flies","channels":3,"text":"A simple ring. Moves 0.18 body lengths per unit of time.","best":false,"across":10.6,"speed":0.16,"count":1,"units":180},
+{"name":"found/glider-1157","key":"found--glider-1157","dim":2,"does":"flies","channels":3,"text":"A disc with a green rim and a dark crescent inside. Moves 0.02 body lengths per unit of time.","best":false,"across":23.8,"speed":0.02,"count":1,"units":180},
+{"name":"found/glider-1480","key":"found--glider-1480","dim":2,"does":"flies","channels":2,"text":"A dome with a bright stripe down the middle. Moves 0.45 body lengths per unit of time.","best":false,"across":26.1,"speed":0.4,"count":1,"units":180},
+{"name":"found/glider-1726","key":"found--glider-1726","dim":2,"does":"flies","channels":2,"text":"A thick crescent. Moves 0.26 body lengths per unit of time.","best":false,"across":39.4,"speed":0.23,"count":1,"units":180},
+{"name":"found/pulser-1327","key":"found--pulser-1327","dim":2,"does":"stays","channels":3,"text":"A disc with a green rim and a dark crescent inside. Stays in place.","best":false,"across":24.1,"speed":0.01,"count":1,"units":180},
+{"name":"found/pulser-1433","key":"found--pulser-1433","dim":2,"does":"stays","channels":3,"text":"Rings in rings. Stays in place.","best":false,"across":29.2,"speed":0.0,"count":1,"units":180},
+{"name":"found/spinner-0407","key":"found--spinner-0407","dim":2,"does":"circles","channels":2,"text":"A thin hoop with a small core that runs around inside. Turns 13° per unit of time.","best":false,"across":20.6,"speed":0.08,"count":1,"units":180},
+{"name":"found/spinner-0471","key":"found--spinner-0471","dim":2,"does":"circles","channels":2,"text":"A comma in a bright shell. Turns 74° per unit of time.","best":false,"across":24.3,"speed":0.24,"count":1,"units":180},
+{"name":"found/spinner-0647","key":"found--spinner-0647","dim":2,"does":"circles","channels":2,"text":"A soft spiral. Turns 121° per unit of time.","best":false,"across":19.9,"speed":0.44,"count":1,"units":180},
+{"name":"found/spinner-0885","key":"found--spinner-0885","dim":2,"does":"circles","channels":2,"text":"A spiral with two small eyes. Turns 102° per unit of time.","best":false,"across":24.7,"speed":0.35,"count":1,"units":180},
+{"name":"found/spinner-1031","key":"found--spinner-1031","dim":2,"does":"circles","channels":2,"text":"A notched crescent. Turns 10° per unit of time.","best":false,"across":41.9,"speed":0.22,"count":1,"units":180},
+{"name":"found/spinner-1377","key":"found--spinner-1377","dim":2,"does":"circles","channels":2,"text":"A thick ring in a loose skin. Turns 168° per unit of time.","best":false,"across":39.2,"speed":0.13,"count":1,"units":180},
+{"name":"found/spinner-1442","key":"found--spinner-1442","dim":2,"does":"circles","channels":3,"text":"A small core in a ring that is thicker on one side. Turns 32° per unit of time.","best":false,"across":28.7,"speed":0.15,"count":1,"units":180},
+{"name":"found/spinner-1579","key":"found--spinner-1579","dim":2,"does":"circles","channels":3,"text":"An arc inside a green loop. Turns 13° per unit of time.","best":false,"across":19.8,"speed":0.1,"count":1,"units":180},
+{"name":"found/spinner-1669","key":"found--spinner-1669","dim":2,"does":"circles","channels":2,"text":"A thick ring in a thin skin. Turns 126° per unit of time.","best":false,"across":38.6,"speed":0.07,"count":1,"units":180},
+{"name":"found/spinner-1703","key":"found--spinner-1703","dim":2,"does":"circles","channels":3,"text":"A small core that runs around in a wide thin hoop. Turns 31° per unit of time.","best":false,"across":27.6,"speed":0.14,"count":1,"units":180},
+{"name":"found/wobbler-0257","key":"found--wobbler-0257","dim":2,"does":"stays","channels":2,"text":"A thick ring under a wavy veil. Moves 0.03 body lengths per unit of time, erratically.","best":false,"across":33.6,"speed":0.03,"count":1,"units":180},
+{"name":"found/wobbler-1346","key":"found--wobbler-1346","dim":2,"does":"stays","channels":2,"text":"A disc with a small hole, in a thin skin. Moves 0.03 body lengths per unit of time, erratically.","best":false,"across":52.4,"speed":0.03,"count":1,"units":180},
+{"name":"found/wobbler-1566","key":"found--wobbler-1566","dim":2,"does":"flies","channels":2,"text":"A full disc in a thin skin. Moves 0.06 body lengths per unit of time, erratically.","best":false,"across":47.2,"speed":0.06,"count":1,"units":180},
+{"name":"from-v1/2color-orbs","key":"from-v1--2color-orbs","dim":2,"does":"dies out","channels":2,"text":"Died out from every start tried in version 2. Kept only as a parent for the search.","best":false,"across":null,"speed":null,"count":0,"units":396},
+{"name":"from-v1/3ch-bigcell","key":"from-v1--3ch-bigcell","dim":2,"does":"rests","channels":3,"text":"A few tiny rings at rest.","best":false,"across":7.9,"speed":0.0,"count":3,"units":396},
+{"name":"from-v1/3ch-bigcell-grow","key":"from-v1--3ch-bigcell-grow","dim":2,"does":"rests","channels":3,"text":"A few tiny rings at rest, much like 3ch-bigcell.","best":false,"across":7.9,"speed":0.0,"count":3,"units":396},
+{"name":"from-v1/3ch-blob","key":"from-v1--3ch-blob","dim":2,"does":"net","channels":3,"text":"Thick stripes with beaded borders that never settle.","best":false,"across":null,"speed":null,"count":11,"units":396},
+{"name":"from-v1/3ch-chaos","key":"from-v1--3ch-chaos","dim":2,"does":"divides","channels":3,"text":"A restless crowd of small loops and sparks in three colours.","best":false,"across":21.5,"speed":0.13,"count":134,"units":400},
+{"name":"from-v1/3ch-competing","key":"from-v1--3ch-competing","dim":2,"does":"net","channels":3,"text":"Three kinds of matter packed tightly, each in its own spots.","best":false,"across":null,"speed":null,"count":1,"units":396},
+{"name":"from-v1/3ch-tissue","key":"from-v1--3ch-tissue","dim":2,"does":"net","channels":3,"text":"Tissue: bright cells in a net of thin walls.","best":false,"across":null,"speed":null,"count":1,"units":396},
+{"name":"from-v1/borg","key":"from-v1--borg","dim":2,"does":"rests","channels":2,"text":"A bright sheet full of small holes that fills the world and freezes.","best":false,"across":null,"speed":null,"count":1,"units":396},
+{"name":"from-v1/caterpillars","key":"from-v1--caterpillars","dim":2,"does":"crowd","channels":2,"text":"Rings in rings, held by three stubs, at rest, with one odd creature between them.","best":false,"across":28.2,"speed":0.0,"count":6,"units":396},
+{"name":"from-v1/cell","key":"from-v1--cell","dim":2,"does":"worms","channels":2,"text":"One large colony: small nuclei inside, short hairs around it.","best":false,"across":166.3,"speed":0.0,"count":11,"units":396},
+{"name":"from-v1/cell2","key":"from-v1--cell2","dim":2,"does":"worms","channels":2,"text":"A smaller, looser colony.","best":false,"across":80.7,"speed":0.0,"count":14,"units":396},
+{"name":"from-v1/cells","key":"from-v1--cells","dim":2,"does":"divides","channels":2,"text":"Rings, dots and short beaded worms that share one world.","best":false,"across":21.7,"speed":0.04,"count":85,"units":396},
+{"name":"from-v1/cells2","key":"from-v1--cells2","dim":2,"does":"divides","channels":2,"text":"Busier than cells: beaded worms curl around the rings.","best":false,"across":32.9,"speed":0.06,"count":73,"units":396},
+{"name":"from-v1/ch2-multiorbs1","key":"from-v1--ch2-multiorbs1","dim":2,"does":"rests","channels":2,"text":"A small ring with a drop on either side, at rest.","best":false,"across":20.5,"speed":0.0,"count":1,"units":396},
+{"name":"from-v1/ch3-equal","key":"from-v1--ch3-equal","dim":2,"does":"gliders","channels":3,"text":"Fast domes with a bright stripe down the middle, in different colours.","best":false,"across":21.2,"speed":0.48,"count":2,"units":396},
+{"name":"from-v1/ch3-equal-2","key":"from-v1--ch3-equal-2","dim":2,"does":"rests","channels":3,"text":"Round cells that pack into an even pattern and freeze.","best":false,"across":20.7,"speed":0.0,"count":153,"units":396},
+{"name":"from-v1/ch3-slow-orbs","key":"from-v1--ch3-slow-orbs","dim":2,"does":"gliders","channels":3,"text":"Slow rings, thicker on one side, that fly straight. When two meet they pair up and fly on.","best":false,"across":22.3,"speed":0.05,"count":3,"units":396},
+{"name":"from-v1/ch3-test","key":"from-v1--ch3-test","dim":2,"does":"crowd","channels":3,"text":"Rings and chains of two or three, side by side like type in a printer's case.","best":false,"across":31.8,"speed":0.01,"count":115,"units":396},
+{"name":"from-v1/ch3-tmp","key":"from-v1--ch3-tmp","dim":2,"does":"divides","channels":3,"text":"Flickering scraps that keep splitting and joining.","best":false,"across":28.3,"speed":0.16,"count":58,"units":400},
+{"name":"from-v1/ch3-tmp2","key":"from-v1--ch3-tmp2","dim":2,"does":"net","channels":3,"text":"Rings in a restless net of small dots.","best":false,"across":null,"speed":null,"count":1,"units":400},
+{"name":"from-v1/ch3-worms2","key":"from-v1--ch3-worms2","dim":2,"does":"net","channels":3,"text":"Thick worms with a row of holes, in a field of small dots.","best":true,"across":null,"speed":null,"count":1,"units":400},
+{"name":"from-v1/ch3-worms3","key":"from-v1--ch3-worms3","dim":2,"does":"net","channels":3,"text":"Loose worms and rings among chains of dots.","best":false,"across":null,"speed":null,"count":1,"units":400},
+{"name":"from-v1/ch3-worms4","key":"from-v1--ch3-worms4","dim":2,"does":"net","channels":3,"text":"Long smooth worms and rings, wrapped in rows of green dots.","best":true,"across":null,"speed":null,"count":1,"units":400},
+{"name":"from-v1/competing","key":"from-v1--competing","dim":2,"does":"worms","channels":2,"text":"Two kinds of matter that fill the world and push each other around.","best":false,"across":null,"speed":null,"count":1,"units":396},
+{"name":"from-v1/competing2","key":"from-v1--competing2","dim":2,"does":"net","channels":2,"text":"Bright cells, each behind its own thin wall.","best":false,"across":null,"speed":null,"count":4,"units":396},
+{"name":"from-v1/double-orb","key":"from-v1--double-orb","dim":2,"does":"dies out","channels":2,"text":"Died out from every start tried in version 2. Kept only as a parent for the search.","best":false,"across":null,"speed":null,"count":0,"units":396},
+{"name":"from-v1/double-orb2","key":"from-v1--double-orb2","dim":2,"does":"gliders","channels":2,"text":"A fast glider made of two halves.","best":false,"across":31.1,"speed":0.27,"count":1,"units":396},
+{"name":"from-v1/explosion","key":"from-v1--explosion","dim":2,"does":"divides","channels":2,"text":"Thick bands of blobs, side by side.","best":false,"across":54.8,"speed":0.0,"count":55,"units":396},
+{"name":"from-v1/grow","key":"from-v1--grow","dim":2,"does":"dies out","channels":2,"text":"Died out from every start tried in version 2. Kept only as a parent for the search.","best":false,"across":null,"speed":null,"count":0,"units":396},
+{"name":"from-v1/hoppers","key":"from-v1--hoppers","dim":2,"does":"gliders","channels":2,"text":"Small gliders that hop forwards.","best":false,"across":20.7,"speed":0.14,"count":2,"units":396},
+{"name":"from-v1/hoppers2","key":"from-v1--hoppers2","dim":2,"does":"gliders","channels":2,"text":"Hoppers of a second kind. When they bounce they turn by a large angle.","best":false,"across":20.8,"speed":0.14,"count":1,"units":396},
+{"name":"from-v1/hoppers2-test3ch","key":"from-v1--hoppers2-test3ch","dim":2,"does":"rests","channels":3,"text":"Small rings that come to rest.","best":false,"across":16.3,"speed":0.0,"count":4,"units":396},
+{"name":"from-v1/lattice","key":"from-v1--lattice","dim":2,"does":"net","channels":2,"text":"Cells in a honeycomb of thin walls.","best":false,"across":null,"speed":null,"count":8,"units":396},
+{"name":"from-v1/lattice2","key":"from-v1--lattice2","dim":2,"does":"net","channels":2,"text":"Cells in a honeycomb of thin walls, a little looser than lattice.","best":false,"across":null,"speed":null,"count":3,"units":396},
+{"name":"from-v1/links","key":"from-v1--links","dim":2,"does":"worms","channels":2,"text":"Rings, some of them joined by thin threads.","best":false,"across":46.5,"speed":0.01,"count":57,"units":396},
+{"name":"from-v1/links-3ch","key":"from-v1--links-3ch","dim":2,"does":"net","channels":3,"text":"Cells joined to a net by short bridges.","best":false,"across":null,"speed":null,"count":1,"units":396},
+{"name":"from-v1/links-3ch-2","key":"from-v1--links-3ch-2","dim":2,"does":"net","channels":3,"text":"Cells and bridges, with more gaps than links-3ch.","best":false,"across":null,"speed":null,"count":1,"units":396},
+{"name":"from-v1/mini-hoppers-ch1","key":"from-v1--mini-hoppers-ch1","dim":2,"does":"crowd","channels":1,"text":"Tiny rings of one kind of matter that beat in place.","best":false,"across":8.0,"speed":0.0,"count":5,"units":402},
+{"name":"from-v1/mitohondria","key":"from-v1--mitohondria","dim":2,"does":"rests","channels":2,"text":"Fine short stripes, packed like a fingerprint.","best":false,"across":13.5,"speed":0.0,"count":756,"units":396},
+{"name":"from-v1/mitosis","key":"from-v1--mitosis","dim":2,"does":"divides","channels":2,"text":"Cells with a nucleus that divide until the world is full.","best":true,"across":48.6,"speed":0.04,"count":20,"units":396},
+{"name":"from-v1/mitosis2","key":"from-v1--mitosis2","dim":2,"does":"divides","channels":2,"text":"Dividing cells, less crowded than mitosis.","best":false,"across":39.2,"speed":0.05,"count":38,"units":396},
+{"name":"from-v1/multi-2ch","key":"from-v1--multi-2ch","dim":2,"does":"crowd","channels":2,"text":"Cells with one to several holes that push each other around.","best":false,"across":34.4,"speed":0.03,"count":75,"units":396},
+{"name":"from-v1/multi-3ch","key":"from-v1--multi-3ch","dim":2,"does":"divides","channels":3,"text":"Cells with holes in three colours, tightly packed.","best":false,"across":68.9,"speed":0.01,"count":28,"units":396},
+{"name":"from-v1/net","key":"from-v1--net","dim":2,"does":"net","channels":2,"text":"Thin threads that form a wandering labyrinth.","best":true,"across":109.3,"speed":0.0,"count":8,"units":396},
+{"name":"from-v1/orb-2","key":"from-v1--orb-2","dim":2,"does":"rests","channels":3,"text":"Small rings at rest.","best":false,"across":19.3,"speed":0.0,"count":4,"units":396},
+{"name":"from-v1/orbs","key":"from-v1--orbs","dim":2,"does":"rests","channels":1,"text":"Tiny round cells at rest, of one kind of matter.","best":false,"across":12.8,"speed":0.0,"count":2,"units":396},
+{"name":"from-v1/orbs-ch2","key":"from-v1--orbs-ch2","dim":2,"does":"rests","channels":2,"text":"Many small cells at rest.","best":false,"across":20.4,"speed":0.0,"count":16,"units":396},
+{"name":"from-v1/plasma","key":"from-v1--plasma","dim":2,"does":"divides","channels":2,"text":"Fine grains in curved rows.","best":false,"across":15.1,"speed":0.01,"count":446,"units":396},
+{"name":"from-v1/plasma2","key":"from-v1--plasma2","dim":2,"does":"divides","channels":2,"text":"Fine grains in curved rows, in the other colour.","best":false,"across":20.3,"speed":0.0,"count":339,"units":396},
+{"name":"from-v1/snakes","key":"from-v1--snakes","dim":2,"does":"net","channels":2,"text":"Fields of stripes with thin bridges between them, like canyons from above.","best":true,"across":null,"speed":null,"count":1,"units":396},
+{"name":"from-v1/snakes2","key":"from-v1--snakes2","dim":2,"does":"net","channels":2,"text":"Stripes and loose snakes in one world.","best":false,"across":null,"speed":null,"count":1,"units":396},
+{"name":"from-v1/snakes3","key":"from-v1--snakes3","dim":2,"does":"worms","channels":2,"text":"Long beaded snakes that wind through an empty world.","best":true,"across":219.1,"speed":0.0,"count":1,"units":396},
+{"name":"from-v1/snakes4","key":"from-v1--snakes4","dim":2,"does":"worms","channels":2,"text":"Fast glowing threads that keep breaking and joining.","best":false,"across":134.2,"speed":0.0,"count":2,"units":396},
+{"name":"from-v1/swirls","key":"from-v1--swirls","dim":2,"does":"gliders","channels":2,"text":"Small open rings that all fly in tight circles.","best":false,"across":21.4,"speed":0.32,"count":11,"units":396},
+{"name":"from-v1/swirls2","key":"from-v1--swirls2","dim":2,"does":"crowd","channels":2,"text":"Open rings that circle around a few bright cells.","best":false,"across":21.3,"speed":0.3,"count":31,"units":396},
+{"name":"from-v1/swirls3","key":"from-v1--swirls3","dim":2,"does":"gliders","channels":2,"text":"Open rings that circle, almost the same as swirls.","best":false,"across":21.1,"speed":0.33,"count":11,"units":396},
+{"name":"from-v1/tapes","key":"from-v1--tapes","dim":2,"does":"rests","channels":2,"text":"Broad bands with dotted edges.","best":false,"across":null,"speed":null,"count":29,"units":396},
+{"name":"from-v1/tapes2","key":"from-v1--tapes2","dim":2,"does":"worms","channels":2,"text":"Broad bands that roll up into a spiral.","best":true,"across":null,"speed":null,"count":2,"units":396},
+{"name":"from-v1/tapes3","key":"from-v1--tapes3","dim":2,"does":"worms","channels":2,"text":"Bands with rows of holes, like perforated tape.","best":false,"across":null,"speed":null,"count":1,"units":396},
+{"name":"from-v1/test","key":"from-v1--test","dim":2,"does":"gliders","channels":3,"text":"A single fast dart with a pointed tail.","best":false,"across":21.9,"speed":0.45,"count":1,"units":396},
+{"name":"from-v1/test-3ch","key":"from-v1--test-3ch","dim":2,"does":"crowd","channels":3,"text":"Round cells in even rows, a few of them joined by green threads.","best":false,"across":22.9,"speed":0.0,"count":104,"units":396},
+{"name":"from-v1/worms-2","key":"from-v1--worms-2","dim":2,"does":"worms","channels":2,"text":"Thin beaded worms in long loops.","best":false,"across":134.6,"speed":0.0,"count":3,"units":396},
+{"name":"from-v1/worms-bugs","key":"from-v1--worms-bugs","dim":2,"does":"worms","channels":2,"text":"Beaded worms and small bugs in the space between them.","best":true,"across":157.0,"speed":0.0,"count":6,"units":396},
+{"name":"shapes/ch3-slow-orbs-ring-1","key":"shapes--ch3-slow-orbs-ring-1","dim":2,"does":"stays","channels":3,"text":"Rings in rings, almost at rest. With the original rings of the rule it flies.","best":false,"across":22.8,"speed":0.0,"count":1,"units":180},
+{"name":"shapes/divider-0818-death-4","key":"shapes--divider-0818-death-4","dim":2,"does":"flies","channels":2,"text":"A notched crescent that flies fast and straight. It used to divide, until matter without support was made to die faster.","best":false,"across":36.4,"speed":0.34,"count":1,"units":180},
+{"name":"shapes/divider-1042-death-0_5","key":"shapes--divider-1042-death-0_5","dim":2,"does":"divides","channels":2,"text":"Cells in ragged skins that divide.","best":false,"across":34.5,"speed":0.04,"count":18,"units":180},
+{"name":"shapes/divider-1325-skew-0_5","key":"shapes--divider-1325-skew-0_5","dim":2,"does":"divides","channels":3,"text":"Large cells in a green coat and a thin skin, packed evenly.","best":false,"across":45.1,"speed":0.02,"count":15,"units":180},
+{"name":"shapes/divider-1666-peak-3","key":"shapes--divider-1666-peak-3","dim":2,"does":"circles","channels":2,"text":"A notched crescent that flies in curves.","best":false,"across":42.7,"speed":0.27,"count":1,"units":180},
+{"name":"shapes/glider-0514-joint-1","key":"shapes--glider-0514-joint-1","dim":2,"does":"stays","channels":3,"text":"A ring with small claws, busy at rest. The original flies.","best":false,"across":22.7,"speed":0.01,"count":1,"units":180},
+{"name":"shapes/glider-0514-second-4","key":"shapes--glider-0514-second-4","dim":2,"does":"divides","channels":3,"text":"Long cells with several cores that divide. The original flies and stays single.","best":false,"across":26.5,"speed":0.01,"count":5,"units":180},
+{"name":"shapes/glider-1157-skew-0_7","key":"shapes--glider-1157-skew-0_7","dim":2,"does":"circles","channels":3,"text":"A disc with a green rim that turns slowly. The original flies.","best":false,"across":23.1,"speed":0.02,"count":1,"units":180},
+{"name":"shapes/hoppers-with-a-compass","key":"shapes--hoppers-with-a-compass","dim":2,"does":"flies","channels":2,"text":"Hoppers that all turn until they fly in the same direction, because the rule itself has a direction.","best":false,"across":20.7,"speed":0.09,"count":8,"units":180},
+{"name":"shapes/spinner-0407-lean-1_4","key":"shapes--spinner-0407-lean-1_4","dim":2,"does":"circles","channels":2,"text":"A small core inside a wide hoop.","best":false,"across":22.3,"speed":0.06,"count":1,"units":180},
+{"name":"shapes/spinner-0407-skew-0_5","key":"shapes--spinner-0407-skew-0_5","dim":2,"does":"divides","channels":2,"text":"A hoop with a core that divides. The original spins and stays single.","best":false,"across":23.2,"speed":0.11,"count":9,"units":180},
+{"name":"shapes/spinner-1031-peak-1","key":"shapes--spinner-1031-peak-1","dim":2,"does":"circles","channels":2,"text":"A notched crescent that flies almost straight. The original spins.","best":false,"across":42.5,"speed":0.14,"count":1,"units":180},
+{"name":"shapes/spinner-1377-peak-3","key":"shapes--spinner-1377-peak-3","dim":2,"does":"circles","channels":2,"text":"A ring in a soft skin that spins on the spot.","best":false,"across":36.7,"speed":0.11,"count":1,"units":180},
+{"name":"shapes/spinner-1377-ring-10","key":"shapes--spinner-1377-ring-10","dim":2,"does":"circles","channels":2,"text":"A ring that wobbles in a crooked skin.","best":false,"across":35.2,"speed":0.16,"count":1,"units":180},
+{"name":"shapes/spinner-1669-wind-1","key":"shapes--spinner-1669-wind-1","dim":2,"does":"stays","channels":2,"text":"A lopsided body with a skin on one side, drifting under a wind built into the rule.","best":false,"across":34.6,"speed":0.01,"count":1,"units":180},
+{"name":"shapes/wobbler-0257-wind-1","key":"shapes--wobbler-0257-wind-1","dim":2,"does":"flies","channels":2,"text":"A ring with a veil in front, carried along by a wind built into the rule.","best":false,"across":26.9,"speed":0.04,"count":1,"units":180},
+{"name":"shapes/wobbler-1346-wind-0_3","key":"shapes--wobbler-1346-wind-0_3","dim":2,"does":"circles","channels":2,"text":"A disc in a thin skin, carried along by a wind built into the rule.","best":false,"across":50.3,"speed":0.05,"count":1,"units":180},
+{"name":"shapes/wobbler-1566-skew-2","key":"shapes--wobbler-1566-skew-2","dim":2,"does":"circles","channels":2,"text":"A disc with eight holes that spins like a telephone dial.","best":true,"across":61.6,"speed":0.06,"count":1,"units":180},
+{"name":"smoothlife","key":"smoothlife","dim":2,"does":"gliders","channels":1,"text":"The classic SmoothLife rule: gliders that turn into a net.","best":false,"across":69.1,"speed":0.05,"count":1,"units":300},
+{"name":"species/five-in-a-circle","key":"species--five-in-a-circle","dim":2,"does":"divides","channels":1,"text":"Five species of the same matter that beat each other in a circle.","best":true,"across":32.3,"speed":0.0,"count":100,"units":900},
+{"name":"species/rock-paper-scissors","key":"species--rock-paper-scissors","dim":2,"does":"divides","channels":1,"text":"Three species of the same matter that beat each other in a circle. None dies out.","best":false,"across":38.1,"speed":0.0,"count":74,"units":900},
+{"name":"species/wheel","key":"species--wheel","dim":2,"does":"flies","channels":1,"text":"One creature made of three species, which chase each other around it.","best":false,"across":13.4,"speed":0.02,"count":1,"units":900},
+{"name":"tired/acorn","key":"tired--acorn","dim":3,"does":"circles","channels":3,"text":"A flattened ball that flies in curves.","best":false,"across":28.0,"speed":0.25,"count":1,"units":96},
+{"name":"tired/balls","key":"tired--balls","dim":3,"does":"crowd","channels":2,"text":"Smoke fills the volume, balls condense out of it, and then they agree on a direction.","best":true,"across":5.9,"speed":0.03,"count":220,"units":252},
+{"name":"tired/beaded-ball","key":"tired--beaded-ball","dim":3,"does":"stays","channels":3,"text":"A ball in a net of beads, at rest.","best":false,"across":20.1,"speed":0.0,"count":1,"units":96},
+{"name":"tired/beads","key":"tired--beads","dim":2,"does":"worms","channels":3,"text":"Long chains of cells that push each other around.","best":false,"across":43.0,"speed":0.02,"count":38,"units":396},
+{"name":"tired/beehive","key":"tired--beehive","dim":3,"does":"circles","channels":3,"text":"Layers of knobs around a ball.","best":true,"across":25.3,"speed":0.07,"count":1,"units":96},
+{"name":"tired/beetle","key":"tired--beetle","dim":2,"does":"flies","channels":3,"text":"Crawls and leaves a track like a ladder.","best":true,"across":39.1,"speed":0.06,"count":1,"units":180},
+{"name":"tired/bells","key":"tired--bells","dim":3,"does":"divides","channels":3,"text":"Bells that swim and divide.","best":true,"across":20.7,"speed":0.1,"count":4,"units":96},
+{"name":"tired/berries","key":"tired--berries","dim":3,"does":"divides","channels":3,"text":"Clusters of small balls that grow and split.","best":true,"across":18.8,"speed":0.05,"count":1,"units":96},
+{"name":"tired/berry","key":"tired--berry","dim":3,"does":"stays","channels":3,"text":"One cluster of balls, almost at rest.","best":false,"across":17.6,"speed":0.01,"count":1,"units":96},
+{"name":"tired/bow","key":"tired--bow","dim":2,"does":"stays","channels":3,"text":"A swinging chain of seven cells. It was left when a closed bracelet opened, and needs no tiredness itself.","best":false,"across":33.9,"speed":0.04,"count":1,"units":180},
+{"name":"tired/bowls","key":"tired--bowls","dim":3,"does":"divides","channels":3,"text":"Bowls that swim and divide.","best":true,"across":15.6,"speed":0.1,"count":11,"units":96},
+{"name":"tired/burr","key":"tired--burr","dim":3,"does":"circles","channels":3,"text":"A ball with knobs that flies in circles.","best":false,"across":19.5,"speed":0.08,"count":1,"units":96},
+{"name":"tired/button","key":"tired--button","dim":2,"does":"stays","channels":3,"text":"A small six-sided body with a ring in the middle, busy at rest.","best":false,"across":36.2,"speed":0.0,"count":1,"units":180},
+{"name":"tired/cannonball","key":"tired--cannonball","dim":3,"does":"flies","channels":3,"text":"A smooth ball that flies straight.","best":false,"across":27.3,"speed":0.23,"count":1,"units":96},
+{"name":"tired/capsule","key":"tired--capsule","dim":3,"does":"flies","channels":3,"text":"A capsule that flies straight, with a tail as thick as itself.","best":false,"across":16.3,"speed":0.1,"count":1,"units":96},
+{"name":"tired/centipede","key":"tired--centipede","dim":2,"does":"flies","channels":3,"text":"Runs fast on two rows of feet and leaves a braid behind.","best":true,"across":43.6,"speed":0.37,"count":1,"units":180},
+{"name":"tired/circling-ball","key":"tired--circling-ball","dim":3,"does":"circles","channels":3,"text":"Pulser used to rest; with tired matter it flies in circles.","best":false,"across":21.6,"speed":0.21,"count":1,"units":96},
+{"name":"tired/clock","key":"tired--clock","dim":2,"does":"divides","channels":3,"text":"Twelve arms with a small ring between each two. It grows and divides.","best":true,"across":63.6,"speed":0.01,"count":7,"units":180},
+{"name":"tired/cogwheel","key":"tired--cogwheel","dim":2,"does":"stays","channels":3,"text":"A wheel with knobbed teeth that creeps.","best":false,"across":66.9,"speed":0.0,"count":1,"units":180},
+{"name":"tired/column","key":"tired--column","dim":2,"does":"crowd","channels":3,"text":"A dense crowd that marches in one direction after 400 units of time.","best":true,"across":9.2,"speed":0.03,"count":672,"units":696},
+{"name":"tired/comb","key":"tired--comb","dim":2,"does":"flies","channels":3,"text":"A comb that flies and draws its teeth in tired matter.","best":true,"across":64.2,"speed":0.21,"count":1,"units":180},
+{"name":"tired/comet-0739","key":"tired--comet-0739","dim":2,"does":"flies","channels":3,"text":"A straight flier with a long double tail.","best":false,"across":38.8,"speed":0.27,"count":1,"units":180},
+{"name":"tired/comet-1031","key":"tired--comet-1031","dim":2,"does":"flies","channels":3,"text":"Spinner-1031 used to spin. Tired matter turned it into a fast straight flier.","best":false,"across":38.2,"speed":0.3,"count":1,"units":180},
+{"name":"tired/comet-1666","key":"tired--comet-1666","dim":2,"does":"flies","channels":3,"text":"Divider-1666 used to divide. Tired matter turned it into a fast straight flier.","best":false,"across":39.2,"speed":0.3,"count":1,"units":180},
+{"name":"tired/comets","key":"tired--comets","dim":2,"does":"crowd","channels":3,"text":"Rings that fly with a tail of tired matter, and agree on a direction.","best":true,"across":11.1,"speed":0.01,"count":276,"units":696},
+{"name":"tired/creeper-0125","key":"tired--creeper-0125","dim":2,"does":"circles","channels":3,"text":"Pulser-0125 of study 8 rests; with tired matter it creeps.","best":false,"across":27.4,"speed":0.04,"count":1,"units":180},
+{"name":"tired/creeper-0144","key":"tired--creeper-0144","dim":2,"does":"flies","channels":4,"text":"Pulser-0144 of study 8 rests; with tired matter it creeps.","best":false,"across":13.9,"speed":0.06,"count":1,"units":180},
+{"name":"tired/creeper-0343","key":"tired--creeper-0343","dim":2,"does":"flies","channels":4,"text":"Pulser-0343 of study 8 rests; with tired matter it creeps.","best":false,"across":19.0,"speed":0.05,"count":1,"units":180},
+{"name":"tired/crown","key":"tired--crown","dim":2,"does":"flies","channels":3,"text":"A crown that crawls and sheds drops from its rim.","best":true,"across":77.3,"speed":0.08,"count":1,"units":180},
+{"name":"tired/crown-1728","key":"tired--crown-1728","dim":2,"does":"flies","channels":3,"text":"A relative of the crown with deeper teeth.","best":false,"across":85.9,"speed":0.07,"count":1,"units":180},
+{"name":"tired/cup","key":"tired--cup","dim":3,"does":"flies","channels":3,"text":"Pulser-0644 used to rest; with tired matter it is a cup that flies straight.","best":false,"across":18.4,"speed":0.13,"count":1,"units":96},
+{"name":"tired/curl","key":"tired--curl","dim":2,"does":"circles","channels":3,"text":"Tumbles in curls.","best":false,"across":31.0,"speed":0.3,"count":1,"units":180},
+{"name":"tired/dart","key":"tired--dart","dim":2,"does":"flies","channels":3,"text":"From nothing: flies fast with a beaded tail.","best":false,"across":16.8,"speed":0.33,"count":1,"units":180},
+{"name":"tired/eddy","key":"tired--eddy","dim":2,"does":"circles","channels":3,"text":"Goes round in quick small circles.","best":false,"across":35.3,"speed":0.76,"count":1,"units":180},
+{"name":"tired/flock","key":"tired--flock","dim":2,"does":"crowd","channels":2,"text":"The smallest rule that flocks: one kind of matter, one ring, and tiredness t. Creatures start with random headings; after about 400 units of time all fly the same way. With drag 0.4 or less they rest.","best":true,"across":8.6,"speed":0.03,"count":639,"units":900},
+{"name":"tired/flowerhead","key":"tired--flowerhead","dim":2,"does":"stays","channels":3,"text":"A disc with ten lobes that hardly moves.","best":false,"across":56.7,"speed":0.0,"count":1,"units":180},
+{"name":"tired/frill","key":"tired--frill","dim":2,"does":"flies","channels":3,"text":"A crown with long teeth, slow.","best":true,"across":89.5,"speed":0.02,"count":1,"units":180},
+{"name":"tired/grapes","key":"tired--grapes","dim":3,"does":"divides","channels":3,"text":"A cluster of balls that grows and splits.","best":false,"across":19.2,"speed":0.07,"count":1,"units":96},
+{"name":"tired/green-ball","key":"tired--green-ball","dim":3,"does":"flies","channels":3,"text":"A ball with a green skin that flies straight.","best":false,"across":20.8,"speed":0.12,"count":1,"units":96},
+{"name":"tired/herd","key":"tired--herd","dim":2,"does":"crowd","channels":2,"text":"Rings and short chains that travel together.","best":true,"across":15.2,"speed":0.02,"count":308,"units":900},
+{"name":"tired/hooded-ball","key":"tired--hooded-ball","dim":3,"does":"flies","channels":3,"text":"A ball under a hood of tired matter.","best":true,"across":19.4,"speed":0.04,"count":1,"units":96},
+{"name":"tired/horseshoe","key":"tired--horseshoe","dim":2,"does":"circles","channels":3,"text":"Flies in circles after its own tail.","best":false,"across":45.8,"speed":0.35,"count":1,"units":180},
+{"name":"tired/knobbly-ball","key":"tired--knobbly-ball","dim":3,"does":"circles","channels":3,"text":"Divider-0862 used to divide; with tired matter it flies slowly.","best":false,"across":23.0,"speed":0.07,"count":1,"units":96},
+{"name":"tired/knotty-ball","key":"tired--knotty-ball","dim":3,"does":"stays","channels":3,"text":"A ball of rounded folds.","best":false,"across":21.8,"speed":0.04,"count":1,"units":96},
+{"name":"tired/ladder","key":"tired--ladder","dim":2,"does":"flies","channels":3,"text":"A chain of cells that flies along its length.","best":true,"across":56.7,"speed":0.2,"count":1,"units":180},
+{"name":"tired/lantern","key":"tired--lantern","dim":3,"does":"flies","channels":3,"text":"Wanders with a blue tail.","best":false,"across":21.0,"speed":0.05,"count":1,"units":96},
+{"name":"tired/lichen","key":"tired--lichen","dim":2,"does":"stays","channels":3,"text":"A branched disc that wanders slowly.","best":false,"across":72.8,"speed":0.02,"count":1,"units":180},
+{"name":"tired/medusa","key":"tired--medusa","dim":2,"does":"flies","channels":3,"text":"A disc whose rim boils; it creeps in one direction.","best":true,"across":83.9,"speed":0.04,"count":1,"units":180},
+{"name":"tired/millstone","key":"tired--millstone","dim":2,"does":"flies","channels":3,"text":"A thick ring that flies slowly with a broad tail.","best":false,"across":72.7,"speed":0.04,"count":1,"units":180},
+{"name":"tired/molecule","key":"tired--molecule","dim":3,"does":"stays","channels":3,"text":"Small balls around a ball, at rest.","best":true,"across":18.3,"speed":0.01,"count":1,"units":96},
+{"name":"tired/potato","key":"tired--potato","dim":3,"does":"flies","channels":3,"text":"A lumpy body that creeps.","best":false,"across":21.5,"speed":0.02,"count":1,"units":96},
+{"name":"tired/puffs","key":"tired--puffs","dim":2,"does":"flies","channels":3,"text":"From nothing: flies and leaves tired matter in puffs.","best":false,"across":14.8,"speed":0.08,"count":1,"units":180},
+{"name":"tired/raft","key":"tired--raft","dim":2,"does":"divides","channels":3,"text":"A raft full of holes that grows and splits.","best":false,"across":58.2,"speed":0.0,"count":3,"units":180},
+{"name":"tired/raspberry","key":"tired--raspberry","dim":3,"does":"stays","channels":3,"text":"A cluster of balls, at rest.","best":false,"across":18.6,"speed":0.01,"count":1,"units":96},
+{"name":"tired/ring-comet","key":"tired--ring-comet","dim":2,"does":"flies","channels":3,"text":"A ring in a ring that flies straight.","best":false,"across":27.4,"speed":0.14,"count":1,"units":180},
+{"name":"tired/sail","key":"tired--sail","dim":2,"does":"flies","channels":3,"text":"Flies broadside with a wide wake.","best":false,"across":50.2,"speed":0.11,"count":1,"units":180},
+{"name":"tired/saucers","key":"tired--saucers","dim":3,"does":"divides","channels":3,"text":"Saucers that divide.","best":false,"across":19.9,"speed":0.19,"count":7,"units":96},
+{"name":"tired/scaly-ball","key":"tired--scaly-ball","dim":3,"does":"flies","channels":3,"text":"A ball of scales under a green skin.","best":false,"across":25.1,"speed":0.04,"count":1,"units":96},
+{"name":"tired/sea-urchin","key":"tired--sea-urchin","dim":2,"does":"flies","channels":3,"text":"A crown that folds its skin into rolls.","best":false,"across":87.4,"speed":0.03,"count":1,"units":180},
+{"name":"tired/slow-comet","key":"tired--slow-comet","dim":2,"does":"flies","channels":2,"text":"From nothing: one kind of matter that tires, slow, with a broad tail.","best":false,"across":30.4,"speed":0.05,"count":1,"units":180},
+{"name":"tired/small-comet","key":"tired--small-comet","dim":2,"does":"flies","channels":2,"text":"From nothing: the smallest rule with a lone flier here: one kind of matter that tires.","best":false,"across":13.4,"speed":0.22,"count":1,"units":180},
+{"name":"tired/snail","key":"tired--snail","dim":3,"does":"circles","channels":3,"text":"A ball that turns around its own tail.","best":true,"across":24.8,"speed":0.15,"count":1,"units":96},
+{"name":"tired/stingray","key":"tired--stingray","dim":2,"does":"flies","channels":3,"text":"The largest flier here, with two wings that point back.","best":true,"across":96.8,"speed":0.15,"count":1,"units":180},
+{"name":"tired/tadpole","key":"tired--tadpole","dim":2,"does":"circles","channels":3,"text":"Flies in wide curves.","best":false,"across":23.8,"speed":0.17,"count":1,"units":180},
+{"name":"tired/tangle","key":"tired--tangle","dim":2,"does":"circles","channels":3,"text":"The fastest here, a tangle that changes shape all the time.","best":false,"across":35.0,"speed":0.64,"count":1,"units":180},
+{"name":"tired/two-crowns","key":"tired--two-crowns","dim":2,"does":"divides","channels":3,"text":"A crown that splits into two.","best":true,"across":76.2,"speed":0.05,"count":4,"units":180},
+{"name":"tired/wanderer-0257","key":"tired--wanderer-0257","dim":2,"does":"flies","channels":3,"text":"Wobbler-0257 with tired matter wanders and leaves a tail.","best":false,"across":27.3,"speed":0.05,"count":1,"units":180},
+{"name":"tired/wanderer-0407","key":"tired--wanderer-0407","dim":2,"does":"circles","channels":3,"text":"Spinner-0407 used to spin; with matter that tires and rests slowly it wanders.","best":false,"across":20.3,"speed":0.08,"count":1,"units":180},
+{"name":"tired/whirl","key":"tired--whirl","dim":2,"does":"circles","channels":2,"text":"From nothing: one kind of matter that tires, going round in small circles.","best":false,"across":12.2,"speed":0.3,"count":1,"units":180},
+{"name":"trails/circles-from-memory","key":"trails--circles-from-memory","dim":2,"does":"circles","channels":3,"text":"A creature that likes its own trail and therefore flies in circles.","best":false,"across":44.1,"speed":0.27,"count":1,"units":180},
+{"name":"trails/crawler","key":"trails--crawler","dim":2,"does":"flies","channels":4,"text":"A creature that used to rest. It learned to crawl by disliking its own trail.","best":false,"across":20.3,"speed":0.03,"count":1,"units":180},
+{"name":"trails/straightened","key":"trails--straightened","dim":2,"does":"circles","channels":3,"text":"A creature that used to circle. Its own trail pushes it straight.","best":false,"across":41.5,"speed":0.22,"count":1,"units":180},
+{"name":"trails/wall-of-the-past","key":"trails--wall-of-the-past","dim":2,"does":"flies","channels":3,"text":"A hopper slides along a wall that is made of old trail only.","best":false,"across":20.2,"speed":0.14,"count":1,"units":180},
+{"name":"trails/worms-with-a-wake","key":"trails--worms-with-a-wake","dim":2,"does":"worms","channels":3,"text":"Worms that roll up into spirals and leave a wake.","best":true,"across":226.6,"speed":0.0,"count":2,"units":396},
+{"name":"volume-found/divider-0034","key":"volume-found--divider-0034","dim":3,"does":"divides","channels":2,"text":"A thick pebble in a loose shell. Doubles every 126 units of time.","best":false,"across":21.5,"speed":0.14,"count":3,"units":96},
+{"name":"volume-found/divider-0056","key":"volume-found--divider-0056","dim":3,"does":"divides","channels":2,"text":"Smooth hollow balls. Doubles every 7 units of time.","best":false,"across":16.5,"speed":0.01,"count":9,"units":96},
+{"name":"volume-found/divider-0345","key":"volume-found--divider-0345","dim":3,"does":"divides","channels":2,"text":"Hollow balls that open like jaws. Doubles every 10 units of time.","best":false,"across":24.6,"speed":0.21,"count":4,"units":96},
+{"name":"volume-found/divider-0406","key":"volume-found--divider-0406","dim":3,"does":"divides","channels":2,"text":"Large smooth hollow cells. Doubles every 9 units of time.","best":false,"across":24.2,"speed":0.02,"count":6,"units":96},
+{"name":"volume-found/divider-0474","key":"volume-found--divider-0474","dim":3,"does":"divides","channels":2,"text":"Doubles every 25 units of time; a bundle of fingers.","best":true,"across":21.9,"speed":0.05,"count":5,"units":96},
+{"name":"volume-found/divider-0522","key":"volume-found--divider-0522","dim":3,"does":"divides","channels":2,"text":"Hollow cells in a blue skin. Doubles every 8 units of time.","best":false,"across":23.9,"speed":0.05,"count":8,"units":96},
+{"name":"volume-found/divider-0535","key":"volume-found--divider-0535","dim":3,"does":"divides","channels":2,"text":"Hollow cells with a torn shell. Doubles every 14 units of time.","best":false,"across":24.1,"speed":0.05,"count":7,"units":96},
+{"name":"volume-found/divider-0619","key":"volume-found--divider-0619","dim":3,"does":"divides","channels":2,"text":"Balls with shallow dents. Doubles every 48 units of time.","best":false,"across":21.4,"speed":0.06,"count":4,"units":96},
+{"name":"volume-found/divider-0785","key":"volume-found--divider-0785","dim":3,"does":"divides","channels":2,"text":"A long lump with folds. Doubles every 200 units of time.","best":false,"across":28.1,"speed":0.04,"count":2,"units":96},
+{"name":"volume-found/divider-0817","key":"volume-found--divider-0817","dim":3,"does":"divides","channels":3,"text":"Doubles every 28 units of time; many small cells with a dent.","best":true,"across":12.1,"speed":0.05,"count":12,"units":96},
+{"name":"volume-found/divider-0862","key":"volume-found--divider-0862","dim":3,"does":"divides","channels":2,"text":"A lumpy ball. Doubles every 48 units of time.","best":false,"across":24.1,"speed":0.03,"count":3,"units":96},
+{"name":"volume-found/divider-0874","key":"volume-found--divider-0874","dim":3,"does":"divides","channels":2,"text":"Soft drops and lumps. Doubles every 52 units of time.","best":false,"across":null,"speed":null,"count":0,"units":96},
+{"name":"volume-found/divider-1070","key":"volume-found--divider-1070","dim":3,"does":"divides","channels":3,"text":"A blue club that breaks into small beads. Doubles every 25 units of time.","best":false,"across":12.9,"speed":0.05,"count":11,"units":96},
+{"name":"volume-found/divider-1112","key":"volume-found--divider-1112","dim":3,"does":"divides","channels":2,"text":"Hollow balls with bumps. Doubles every 14 units of time.","best":false,"across":20.0,"speed":0.04,"count":7,"units":96},
+{"name":"volume-found/glider-0154","key":"volume-found--glider-0154","dim":3,"does":"flies","channels":2,"text":"A smooth ball. Flies straight, 0.18 body lengths per unit of time, and beats: every 5 units of time it halves its volume for a moment.","best":true,"across":23.8,"speed":0.14,"count":1,"units":96},
+{"name":"volume-found/glider-0190","key":"volume-found--glider-0190","dim":3,"does":"flies","channels":2,"text":"A blunt, smooth barrel. Flies straight, 0.29 body lengths per unit of time.","best":false,"across":20.8,"speed":0.24,"count":1,"units":96},
+{"name":"volume-found/pulser-0276","key":"volume-found--pulser-0276","dim":3,"does":"stays","channels":2,"text":"A ball with flat sides. Stays in place.","best":false,"across":20.4,"speed":0.01,"count":1,"units":96},
+{"name":"volume-found/pulser-0644","key":"volume-found--pulser-0644","dim":3,"does":"stays","channels":2,"text":"A ball with a few blue spots. Stays in place.","best":false,"across":17.3,"speed":0.02,"count":1,"units":96},
+{"name":"volume-found/spinner-0065","key":"volume-found--spinner-0065","dim":3,"does":"circles","channels":2,"text":"A ball with a cap. Flies in a circle, turns 35° per unit of time.","best":false,"across":24.0,"speed":0.18,"count":1,"units":96},
+{"name":"volume-found/spinner-0231","key":"volume-found--spinner-0231","dim":3,"does":"circles","channels":2,"text":"A ball with a fold. Flies in a circle, turns 12° per unit of time.","best":false,"across":18.3,"speed":0.23,"count":1,"units":96},
+{"name":"volume-found/spinner-0438","key":"volume-found--spinner-0438","dim":3,"does":"circles","channels":2,"text":"A ball with a deep mouth. Flies along a corkscrew: 5.5 units of length per unit of time, 3.2 of them forwards.","best":true,"across":24.5,"speed":0.22,"count":1,"units":96},
+{"name":"volume-found/spinner-1116","key":"volume-found--spinner-1116","dim":3,"does":"circles","channels":2,"text":"A ball with a fold. Flies in a circle, turns 34° per unit of time.","best":false,"across":18.6,"speed":0.23,"count":1,"units":96},
+{"name":"volume-found/wobbler-0063","key":"volume-found--wobbler-0063","dim":3,"does":"stays","channels":3,"text":"A small ball of three channels, moves 0.02 body lengths per unit of time.","best":false,"across":14.4,"speed":0.02,"count":1,"units":86},
+{"name":"volume-found/wobbler-0201","key":"volume-found--wobbler-0201","dim":3,"does":"stays","channels":2,"text":"A raspberry, moves 0.06 body lengths per unit of time.","best":false,"across":21.9,"speed":0.05,"count":1,"units":96},
+{"name":"volume-found/wobbler-0284","key":"volume-found--wobbler-0284","dim":3,"does":"stays","channels":2,"text":"A large ball with dents, moves 0.04 body lengths per unit of time.","best":false,"across":27.0,"speed":0.03,"count":1,"units":96},
+{"name":"volume-found/wobbler-0733","key":"volume-found--wobbler-0733","dim":3,"does":"stays","channels":2,"text":"A raspberry, moves 0.03 body lengths per unit of time.","best":false,"across":22.3,"speed":0.03,"count":1,"units":96},
+{"name":"volume-found/worm-1203","key":"volume-found--worm-1203","dim":3,"does":"stays","channels":2,"text":"A folded ball like a brain, moves 0.04 body lengths per unit of time.","best":true,"across":22.0,"speed":0.03,"count":1,"units":96},
+{"name":"volume-shapes/borromean-rings","key":"volume-shapes--borromean-rings","dim":3,"does":"rests","channels":3,"text":"Three rings that hold together although no two of them are linked.","best":true,"across":null,"speed":null,"count":3,"units":60},
+{"name":"volume-shapes/bulging-ball","key":"volume-shapes--bulging-ball","dim":3,"does":"rests","channels":3,"text":"A hollow ball with dents like a golf ball. Its wall slowly bulges.","best":false,"across":43.7,"speed":0.0,"count":1,"units":60},
+{"name":"volume-shapes/corkscrew","key":"volume-shapes--corkscrew","dim":3,"does":"circles","channels":2,"text":"The corkscrew flier with one more term that tells left from right, so that it keeps its hand.","best":false,"across":25.1,"speed":0.21,"count":1,"units":60},
+{"name":"volume-shapes/figure-eight","key":"volume-shapes--figure-eight","dim":3,"does":"stays","channels":3,"text":"A living tube tied into a figure-eight knot. It stays tied.","best":false,"across":null,"speed":null,"count":1,"units":60},
+{"name":"volume-shapes/five-crossings","key":"volume-shapes--five-crossings","dim":3,"does":"rests","channels":3,"text":"A knot with five crossings. It stays tied.","best":false,"across":null,"speed":null,"count":1,"units":60},
+{"name":"volume-shapes/folding-ring","key":"volume-shapes--folding-ring","dim":3,"does":"stays","channels":3,"text":"A ring of living tube. It grows longer, folds like brain coral and never touches itself.","best":true,"across":null,"speed":null,"count":1,"units":60},
+{"name":"volume-shapes/growing-trefoil","key":"volume-shapes--growing-trefoil","dim":3,"does":"stays","channels":3,"text":"A trefoil whose tube keeps growing. It stayed a trefoil at every look.","best":false,"across":null,"speed":null,"count":1,"units":60},
+{"name":"volume-shapes/hollow-ball","key":"volume-shapes--hollow-ball","dim":3,"does":"rests","channels":3,"text":"A hollow ball with stripes and a sealed space inside. A hole in it stays a hole.","best":false,"across":39.1,"speed":0.0,"count":1,"units":60},
+{"name":"volume-shapes/linked-rings","key":"volume-shapes--linked-rings","dim":3,"does":"rests","channels":3,"text":"Two rings that go through each other and stay linked.","best":false,"across":null,"speed":null,"count":2,"units":60},
+{"name":"volume-shapes/trefoil","key":"volume-shapes--trefoil","dim":3,"does":"rests","channels":3,"text":"A living tube tied into a trefoil knot. It stays tied.","best":true,"across":null,"speed":null,"count":1,"units":60},
+{"name":"volume/big-divider","key":"volume--big-divider","dim":3,"does":"divides","channels":2,"text":"A large cell that divides.","best":false,"across":26.1,"speed":0.07,"count":2,"units":96},
+{"name":"volume/big-wanderer","key":"volume--big-wanderer","dim":3,"does":"stays","channels":2,"text":"A large cell that wanders without getting far.","best":false,"across":23.2,"speed":0.04,"count":1,"units":96},
+{"name":"volume/bumpy-ball","key":"volume--bumpy-ball","dim":3,"does":"flies","channels":2,"text":"A ball with bumps. Most copies stay single, a few divide.","best":false,"across":25.7,"speed":0.05,"count":1,"units":96},
+{"name":"volume/divider","key":"volume--divider","dim":3,"does":"divides","channels":2,"text":"A cell that buds and divides, the first creature of three dimensions here.","best":true,"across":22.4,"speed":0.02,"count":4,"units":96},
+{"name":"volume/pulser","key":"volume--pulser","dim":3,"does":"stays","channels":2,"text":"A ball that pulsates.","best":false,"across":21.7,"speed":0.01,"count":1,"units":96},
+{"name":"volume/raspberry","key":"volume--raspberry","dim":3,"does":"flies","channels":2,"text":"A ball of fingers, like a sea anemone.","best":false,"across":21.9,"speed":0.05,"count":1,"units":96},
+{"name":"volume/tubes","key":"volume--tubes","dim":3,"does":"worms","channels":2,"text":"A world of tubes that close into rings.","best":true,"across":null,"speed":null,"count":3,"units":204},
+{"name":"volume/wanderer","key":"volume--wanderer","dim":3,"does":"flies","channels":2,"text":"A small cell that wanders. A few copies divide.","best":false,"across":21.4,"speed":0.09,"count":1,"units":96}];
+const RECIPES = "../recipes/", CLIPS = false, KEY = "kernel-automata-choice";
+const $ = id => document.getElementById(id);
+let chosen = new Set(), shown = [], open = 0;
+try { chosen = new Set(JSON.parse(localStorage.getItem(KEY) || "[]")); } catch { }
+
+const groupOf = r => r.name.includes("/") ? r.name.split("/")[0] : "single recipes";
+const titleOf = r => r.name.split("/").pop();
+for (const [id, value] of [["group", groupOf], ["does", r => r.does]]) {
+  const counts = {};
+  for (const r of DATA) counts[value(r)] = (counts[value(r)] || 0) + 1;
+  for (const v of Object.keys(counts).sort()) $(id).add(new Option(`${v} (${counts[v]})`, v));
+}
+
+function numbers(r) {
+  const lines = [`${r.dim}D, ${r.channels} channel${r.channels > 1 ? "s" : ""}`, r.does];
+  if (r.count > 3) lines.push(`${r.count} creatures after ${r.units} units`);
+  if (r.across) lines.push(`${r.across} units across`);
+  if (r.speed >= 0.01) lines.push(`${r.speed} body lengths per unit`);
+  return lines;
+}
+function element(tag, props = {}, ...children) {
+  const e = Object.assign(document.createElement(tag), props);
+  e.append(...children);
+  return e;
+}
+const watcher = CLIPS && new IntersectionObserver(seen => { for (const s of seen) s.isIntersecting ? s.target.play().catch(() => { }) : s.target.pause(); });
+
+function row(r) {
+  const tick = element("input", { type: "checkbox", checked: chosen.has(r.name), ariaLabel: `${r.name} for the video` });
+  const small = `catalog/small/${r.key}.webp`;
+  const picture = CLIPS ? element("video", { src: `clips/${r.key}.mp4`, poster: small, muted: true, loop: true, playsInline: true, preload: "none" })
+    : element("img", { src: small, alt: "", width: 144, height: 144, loading: "lazy" });
+  if (CLIPS) watcher.observe(picture);
+  const look = element("button", { ariaLabel: `More pictures of ${titleOf(r)}`, onclick: () => show(shown.indexOf(r)) }, picture);
+  const name = element("td", { className: "name" }, element("a", { href: `${RECIPES}${r.name}.json`, textContent: titleOf(r) }), element("span", { textContent: groupOf(r) }));
+  const text = element("td", { className: "text" });
+  if (r.best) text.append(element("span", { className: "best", textContent: "★ ", title: "suggested for the video" }));
+  text.append(r.text);
+  const num = element("td", { className: "num" });
+  numbers(r).forEach((line, i) => num.append(...(i ? [document.createElement("br")] : []), line));
+  const tr = element("tr", {}, element("td", { className: "pick" }, tick), element("td", { className: "look" }, look), name, text, num);
+  tr.classList.toggle("on", tick.checked);
+  tick.onchange = () => choose(r, tick.checked);
+  return tr;
+}
+function choose(r, on) {
+  on ? chosen.add(r.name) : chosen.delete(r.name);
+  try { localStorage.setItem(KEY, JSON.stringify([...chosen])); } catch { }
+  const i = shown.indexOf(r), tr = $("rows").children[i];
+  if (tr) { tr.classList.toggle("on", on); tr.querySelector("input").checked = on; }
+  count();
+}
+function count() {
+  $("count").textContent = `${shown.length} of ${DATA.length} shown, ${chosen.size} ticked`;
+  $("copy").disabled = chosen.size == 0;
+}
+function filter() {
+  const words = $("words").value.toLowerCase().split(/\s+/).filter(Boolean);
+  if (watcher) watcher.disconnect();
+  shown = DATA.filter(r => (!$("dim").value || r.dim == $("dim").value) && (!$("group").value || groupOf(r) == $("group").value) && (!$("does").value || r.does == $("does").value)
+    && (!$("best").checked || r.best) && (!$("chosen").checked || chosen.has(r.name)) && words.every(w => `${r.name} ${r.text} ${r.does}`.toLowerCase().includes(w)));
+  $("rows").replaceChildren(...shown.map(row));
+  count();
+}
+function show(i) {
+  if (!shown.length) return;
+  open = (i + shown.length) % shown.length;
+  const r = shown[open];
+  $("title").textContent = r.name;
+  $("text").textContent = r.text;
+  $("pick").checked = chosen.has(r.name);
+  $("stage").replaceChildren(...(CLIPS ? [element("video", { src: `clips/${r.key}.mp4`, autoplay: true, muted: true, loop: true, playsInline: true, controls: true })] : []),
+    element("img", { src: `catalog/${r.key}.webp`, alt: `Close-up, other views and six moments of ${r.name}` }));
+  $("legend").textContent = `${numbers(r).join(" · ")}. Above: close-up and ${r.dim == 3 ? "the same as soft matter and as glass" : "the same world as bars"}. Below: the whole world at six moments of ${r.units} units of time.`;
+  if (!$("more").open) $("more").showModal();
+}
+for (const id of ["words", "dim", "group", "does", "best", "chosen"]) $(id).oninput = filter;
+$("back").onclick = () => show(open - 1);
+$("next").onclick = () => show(open + 1);
+$("close").onclick = () => $("more").close();
+$("more").onclose = () => $("stage").replaceChildren();
+$("more").onclick = e => { if (e.target == $("more")) $("more").close(); };
+$("more").onkeydown = e => { if (e.key == "ArrowLeft") show(open - 1); else if (e.key == "ArrowRight") show(open + 1); };
+$("pick").onchange = () => choose(shown[open], $("pick").checked);
+$("copy").onclick = async () => {
+  const list = [...chosen].sort().join("\n");
+  try { await navigator.clipboard.writeText(list); $("copy").textContent = "Copied"; setTimeout(() => $("copy").textContent = "Copy choice", 1500); }
+  catch { prompt("Copy the names:", [...chosen].sort().join(", ")); }
+};
+filter();
+</script>
+</body>
+</html>

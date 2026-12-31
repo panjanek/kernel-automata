@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kernel Automata: catalog of patterns</title>
+<style>
+:root { --ground: #0c0f15; --panel: #141922; --line: #242c39; --text: #dfe5ee; --quiet: #8d99ab; --accent: #5cc8ec; --best: #f0bd55; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--ground); color: var(--text); font: 15px/1.5 "Segoe UI", system-ui, sans-serif; }
+header, main { max-width: 1240px; margin: 0 auto; padding: 0 20px; }
+h1 { font-size: 26px; font-weight: 600; margin: 28px 0 4px; }
+header p { color: var(--quiet); margin: 0 0 18px; max-width: 76ch; }
+.bar { position: sticky; top: 0; z-index: 2; background: var(--ground); border-bottom: 1px solid var(--line); }
+.bar > div { max-width: 1240px; margin: 0 auto; padding: 10px 20px; display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+input[type=search], select, button { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; font: inherit; }
+input[type=search] { width: 210px; }
+button { cursor: pointer; }
+button:hover, select:hover { border-color: var(--accent); }
+button:disabled { opacity: .45; cursor: default; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+#count { color: var(--quiet); margin-left: auto; font-variant-numeric: tabular-nums; }
+table { width: 100%; border-collapse: collapse; margin: 6px 0 60px; }
+th { text-align: left; font-weight: 500; color: var(--quiet); font-size: 13px; padding: 10px 12px 6px 0; }
+td { border-top: 1px solid var(--line); padding: 10px 16px 10px 0; vertical-align: middle; }
+td.pick { width: 34px; }
+td.pick input { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
+td.look { width: 156px; }
+td.look button { padding: 0; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; display: block; background: #02040a; }
+td.look img, td.look video { width: 144px; height: 144px; display: block; object-fit: cover; }
+td.name { width: 250px; }
+td.name a { color: var(--text); font-weight: 600; text-decoration: none; }
+td.name a:hover { color: var(--accent); text-decoration: underline; }
+td.name span { display: block; color: var(--quiet); font-size: 13px; }
+td.num { color: var(--quiet); font-size: 13px; white-space: nowrap; width: 170px; font-variant-numeric: tabular-nums; }
+.best { color: var(--best); }
+tr.on td { background: #101a24; }
+dialog { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 16px; max-width: min(1000px, 96vw); }
+dialog::backdrop { background: rgba(0, 0, 0, .75); }
+dialog img { display: block; width: 960px; max-width: 100%; height: auto; border-radius: 4px; }
+dialog video { display: block; width: min(560px, 100%); margin: 0 auto 12px; border-radius: 4px; }
+dialog .top { display: flex; gap: 12px; align-items: center; margin-bottom: 12px; }
+dialog h2 { font-size: 18px; margin: 0; }
+dialog .top div { flex: 1; min-width: 0; }
+dialog p { margin: 0; color: var(--quiet); }
+dialog small { display: block; color: var(--quiet); margin-top: 8px; }
+@media (max-width: 760px) {
+  thead, td.num { display: none; }
+  td.look { width: 100px; } td.look img, td.look video { width: 88px; height: 88px; }
+  td.name { width: auto; } td.text { display: none; }
+}
+</style>
+</head>
+<body>
+<header>
+<h1>Catalog of patterns</h1>
+<p>Everything kept so far, in flat worlds and in volumes. Click a picture for a close-up, other views and six moments of its life. Tick what
+should go into the video; the choice stays in this browser, and “Copy choice” puts the names on the clipboard. A star marks a suggestion for the video. Sizes are in
+units of the world, speeds in body lengths per unit of time.</p>
+</header>
+<div class="bar"><div>
+<input type="search" id="words" placeholder="Search names and texts" aria-label="Search names and texts">
+<select id="dim" aria-label="Dimensions"><option value="">2D and 3D</option><option value="2">2D only</option><option value="3">3D only</option></select>
+<select id="group" aria-label="Collection"><option value="">All collections</option></select>
+<select id="does" aria-label="What it does"><option value="">Does anything</option></select>
+<label><input type="checkbox" id="best"> <span class="best">★ suggested</span></label>
+<label><input type="checkbox" id="chosen"> ticked</label>
+<button id="copy" disabled>Copy choice</button>
+<span id="count" aria-live="polite"></span>
+</div></div>
+<main><table>
+<thead><tr><th></th><th>Picture</th><th>Name and recipe</th><th>Description</th><th>Measured</th></tr></thead>
+<tbody id="rows"></tbody>
+</table></main>
+<dialog id="more" aria-labelledby="title">
+<div class="top"><button id="back" aria-label="Previous">←</button><button id="next" aria-label="Next">→</button>
+<div><h2 id="title"></h2><p id="text"></p></div>
+<label><input type="checkbox" id="pick"> for the video</label><button id="close">Close</button></div>
+<div id="stage"></div>
+<small id="legend"></small>
+</dialog>
+<script>
+const DATA = /*DATA*/[];
+const RECIPES = /*RECIPES*/"", CLIPS = /*CLIPS*/false, KEY = "kernel-automata-choice";
+const $ = id => document.getElementById(id);
+let chosen = new Set(), shown = [], open = 0;
+try { chosen = new Set(JSON.parse(localStorage.getItem(KEY) || "[]")); } catch { }
+
+const groupOf = r => r.name.includes("/") ? r.name.split("/")[0] : "single recipes";
+const titleOf = r => r.name.split("/").pop();
+for (const [id, value] of [["group", groupOf], ["does", r => r.does]]) {
+  const counts = {};
+  for (const r of DATA) counts[value(r)] = (counts[value(r)] || 0) + 1;
+  for (const v of Object.keys(counts).sort()) $(id).add(new Option(`${v} (${counts[v]})`, v));
+}
+
+function numbers(r) {
+  const lines = [`${r.dim}D, ${r.channels} channel${r.channels > 1 ? "s" : ""}`, r.does];
+  if (r.count > 3) lines.push(`${r.count} creatures after ${r.units} units`);
+  if (r.across) lines.push(`${r.across} units across`);
+  if (r.speed >= 0.01) lines.push(`${r.speed} body lengths per unit`);
+  return lines;
+}
+function element(tag, props = {}, ...children) {
+  const e = Object.assign(document.createElement(tag), props);
+  e.append(...children);
+  return e;
+}
+const watcher = CLIPS && new IntersectionObserver(seen => { for (const s of seen) s.isIntersecting ? s.target.play().catch(() => { }) : s.target.pause(); });
+
+function row(r) {
+  const tick = element("input", { type: "checkbox", checked: chosen.has(r.name), ariaLabel: `${r.name} for the video` });
+  const small = `catalog/small/${r.key}.webp`;
+  const picture = CLIPS ? element("video", { src: `clips/${r.key}.mp4`, poster: small, muted: true, loop: true, playsInline: true, preload: "none" })
+    : element("img", { src: small, alt: "", width: 144, height: 144, loading: "lazy" });
+  if (CLIPS) watcher.observe(picture);
+  const look = element("button", { ariaLabel: `More pictures of ${titleOf(r)}`, onclick: () => show(shown.indexOf(r)) }, picture);
+  const name = element("td", { className: "name" }, element("a", { href: `${RECIPES}${r.name}.json`, textContent: titleOf(r) }), element("span", { textContent: groupOf(r) }));
+  const text = element("td", { className: "text" });
+  if (r.best) text.append(element("span", { className: "best", textContent: "★ ", title: "suggested for the video" }));
+  text.append(r.text);
+  const num = element("td", { className: "num" });
+  numbers(r).forEach((line, i) => num.append(...(i ? [document.createElement("br")] : []), line));
+  const tr = element("tr", {}, element("td", { className: "pick" }, tick), element("td", { className: "look" }, look), name, text, num);
+  tr.classList.toggle("on", tick.checked);
+  tick.onchange = () => choose(r, tick.checked);
+  return tr;
+}
+function choose(r, on) {
+  on ? chosen.add(r.name) : chosen.delete(r.name);
+  try { localStorage.setItem(KEY, JSON.stringify([...chosen])); } catch { }
+  const i = shown.indexOf(r), tr = $("rows").children[i];
+  if (tr) { tr.classList.toggle("on", on); tr.querySelector("input").checked = on; }
+  count();
+}
+function count() {
+  $("count").textContent = `${shown.length} of ${DATA.length} shown, ${chosen.size} ticked`;
+  $("copy").disabled = chosen.size == 0;
+}
+function filter() {
+  const words = $("words").value.toLowerCase().split(/\s+/).filter(Boolean);
+  if (watcher) watcher.disconnect();
+  shown = DATA.filter(r => (!$("dim").value || r.dim == $("dim").value) && (!$("group").value || groupOf(r) == $("group").value) && (!$("does").value || r.does == $("does").value)
+    && (!$("best").checked || r.best) && (!$("chosen").checked || chosen.has(r.name)) && words.every(w => `${r.name} ${r.text} ${r.does}`.toLowerCase().includes(w)));
+  $("rows").replaceChildren(...shown.map(row));
+  count();
+}
+function show(i) {
+  if (!shown.length) return;
+  open = (i + shown.length) % shown.length;
+  const r = shown[open];
+  $("title").textContent = r.name;
+  $("text").textContent = r.text;
+  $("pick").checked = chosen.has(r.name);
+  $("stage").replaceChildren(...(CLIPS ? [element("video", { src: `clips/${r.key}.mp4`, autoplay: true, muted: true, loop: true, playsInline: true, controls: true })] : []),
+    element("img", { src: `catalog/${r.key}.webp`, alt: `Close-up, other views and six moments of ${r.name}` }));
+  $("legend").textContent = `${numbers(r).join(" · ")}. Above: close-up and ${r.dim == 3 ? "the same as soft matter and as glass" : "the same world as bars"}. Below: the whole world at six moments of ${r.units} units of time.`;
+  if (!$("more").open) $("more").showModal();
+}
+for (const id of ["words", "dim", "group", "does", "best", "chosen"]) $(id).oninput = filter;
+$("back").onclick = () => show(open - 1);
+$("next").onclick = () => show(open + 1);
+$("close").onclick = () => $("more").close();
+$("more").onclose = () => $("stage").replaceChildren();
+$("more").onclick = e => { if (e.target == $("more")) $("more").close(); };
+$("more").onkeydown = e => { if (e.key == "ArrowLeft") show(open - 1); else if (e.key == "ArrowRight") show(open + 1); };
+$("pick").onchange = () => choose(shown[open], $("pick").checked);
+$("copy").onclick = async () => {
+  const list = [...chosen].sort().join("\n");
+  try { await navigator.clipboard.writeText(list); $("copy").textContent = "Copied"; setTimeout(() => $("copy").textContent = "Copy choice", 1500); }
+  catch { prompt("Copy the names:", [...chosen].sort().join(", ")); }
+};
+filter();
+</script>
+</body>
+</html>

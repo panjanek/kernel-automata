@@ -43,3 +43,20 @@ sees how large the world is. Copies right in front of the camera are faded out.
 
 All copies move in the same way. With `--follow` they all seem to stand still, so for a flight it is better to let the camera
 rest or turn slowly.
+
+## Draft clips
+
+![One picture of each of the 24 clips](img/m7-clips.jpg)
+
+`tools/clips.py` holds the recipe, length, camera and colours of each. What making them taught:
+
+- **A single flat creature gains most from relief.** `--bars smooth --bar-size 1` with a camera that starts above and comes down
+  turns `wreath`, `medusa` and `stingray` into bodies. Crowds look good both ways: from above one sees them agree, from the ground
+  one stands among them.
+- **Begin flat, end near the ground**, but not too near: below a tilt of about 12 degrees the first row hides the rest.
+- **Something should change in every clip.** Dividing cells, a growing knot or a folding ring need no moving camera; a
+  creature that stays the same needs a slow turn.
+- **Repeated worlds show their grid** when only one creature is in the box, because all copies stand in rows. A camera that does not look
+  along an axis hides it a little.
+- **Steep walls of `smooth` show ripples** as wide as a pixel. A finer run should make them smaller; not tried yet.
+- **Cut surfaces at the edge of a box** can be a feature: in `tubes` they show the rings inside.
