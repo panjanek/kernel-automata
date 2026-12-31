@@ -53,12 +53,12 @@ try
 {
     object summary = args[0] switch
     {
-        "run" => RunCommand.Run(new Arguments(args[1..], "force", VolumeOptions.Flag), cancel.Token),
-        "sweep" => SweepCommand.Run(new Arguments(args[1..], "force", VolumeOptions.Flag), cancel.Token),
-        "isolate" => IsolateCommand.Run(new Arguments(args[1..], "force", VolumeOptions.Flag), cancel.Token),
+        "run" => RunCommand.Run(new Arguments(args[1..], ["force", .. VolumeOptions.Flags]), cancel.Token),
+        "sweep" => SweepCommand.Run(new Arguments(args[1..], ["force", .. VolumeOptions.Flags]), cancel.Token),
+        "isolate" => IsolateCommand.Run(new Arguments(args[1..], ["force", .. VolumeOptions.Flags]), cancel.Token),
         "search" => SearchCommand.Run(new Arguments(args[1..], "force", "as-given", "flow", "volume"), cancel.Token),
-        "render" => RenderCommand.Run(new Arguments(args[1..], "force", VolumeOptions.Flag), cancel.Token),
-        "sheet" => SheetCommand.Run(new Arguments(args[1..], "force", VolumeOptions.Flag)),
+        "render" => RenderCommand.Run(new Arguments(args[1..], ["force", FollowPath.Flag, .. VolumeOptions.Flags]), cancel.Token),
+        "sheet" => SheetCommand.Run(new Arguments(args[1..], ["force", .. VolumeOptions.Flags])),
         "bench" => BenchCommand.Run(new Arguments(args[1..], "volume")),
         "selftest" => SelfTestCommand.Run(new Arguments(args[1..])),
         _ => throw new UsageException($"unknown command '{args[0]}'; use run, sweep, isolate, search, render, sheet, bench, selftest or help"),

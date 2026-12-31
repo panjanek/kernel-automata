@@ -279,4 +279,91 @@ public class GpuTests
             return bright.Length == 0 ? default : (bright.Average(i => i % size), bright.Average(i => i / size), bright.Length);
         }
     }
+
+    [Test]
+    public void EveryMaterialShowsTheBodyWhereItIs([Values] Material material, [Values("neon", "paper")] string colors)
+    {
+        const int size = 128;
+        var grid = new Grid(64, 64, 64);
+        using var painter = new VolumePainter(gpu);
+        Assert.That(Palette.TryGet(colors, out var palette));
+        painter.Load(Ball(grid, 44, 24, 32), 1, grid);
+        var look = new VolumeLook(Frame: false, Material: material, Samples: 2);
+        var (x, y, pixels) = Changed(painter, palette, new Camera(0, 0), look, size);
+        // the ball around the box, 1.05 times enlarged, just fits between the lines of sight 14 degrees from the middle
+        double angle = 14 * Math.PI / 180, distance = 1.05 * 32 * Math.Sqrt(3) / Math.Sin(angle), scale = size / 2.0 / (distance * Math.Tan(angle));
+        Assert.That((x, y), Is.EqualTo((63.5 + 12 * scale, 63.5 - 8 * scale)).Within(2), "to the right and above the middle");
+        Assert.That(pixels, Is.InRange(60, 1500));
+
+        // the box moves along, so that what the camera looks at is in the middle
+        (x, y, _) = Changed(painter, palette, new Camera(0, 0, 1, new Place(44, 24, 32)), look, size);
+        Assert.That((x, y), Is.EqualTo((63.5, 63.5)).Within(3));
+
+        // among endless copies there are bodies in all quarters of the picture
+        var endless = painter.Draw(palette, new Camera(20, 20), look with { Endless = true }, size, size);
+        var empty = Empty(painter, palette, new Camera(20, 20), look with { Endless = true }, size);
+        var where = Differences(endless, empty, size);
+        Assert.That(where.Select(p => (p.X < size / 2, p.Y < size / 2)).Distinct().Count(), Is.EqualTo(4));
+
+        (double, double, int) Changed(VolumePainter painter, Palette palette, Camera camera, VolumeLook look, int size)
+        {
+            var picture = painter.Draw(palette, camera, look, size, size);
+            var where = Differences(picture, Empty(painter, palette, camera, look, size), size);
+            return where.Length == 0 ? default : (where.Average(p => p.X), where.Average(p => p.Y), where.Length);
+        }
+
+        Image Empty(VolumePainter painter, Palette palette, Camera camera, VolumeLook look, int size)
+        {
+            painter.Load(new float[grid.Cells], 1, grid);
+            var empty = painter.Draw(palette, camera, look, size, size);
+            painter.Load(Ball(grid, 44, 24, 32), 1, grid);
+            return empty;
+        }
+    }
+
+    [Test]
+    public void BarsLookLikeTheFlatPictureFromAbove([Values] BarShape shape)
+    {
+        const int width = 160, height = 90;
+        using var painter = new BarPainter(gpu);
+        var above = new Camera(0, 90);
+        var look = new BarLook(shape, 3, 2);
+
+        // a disc to the right of the middle and a little further down
+        var where = Seen(above, 40, 36);
+        Assert.That((where.Average(p => p.X), where.Average(p => p.Y)), Is.EqualTo((99.5, 54.5)).Within(2.5));
+        Assert.That(Seen(new Camera(90, 90), 40, 32).Average(p => p.Y), Is.LessThan(38), "seen from the left, what is right in the flat picture is further away");
+        Assert.That(Seen(above with { At = new Place(40, 36) }, 40, 36).Average(p => p.X), Is.EqualTo(79.5).Within(2));
+
+        // near the ground the world repeats up to the horizon, and there is a sky above it
+        var far = Seen(new Camera(0, 12), 32, 32);
+        Assert.That(far.Min(p => p.Y), Is.InRange(8, 30));
+        Assert.That(far.Count(p => p.X < 50 && p.Y < 45), Is.GreaterThan(10), "copies to the left");
+
+        (int X, int Y)[] Seen(Camera camera, double x, double y)
+        {
+            painter.Load(new float[64 * 64], 1, 64, 64, Palette.Default);
+            var empty = painter.Draw(camera, look, 64, width, height);
+            var state = new float[64 * 64];
+            for (int i = 0; i < state.Length; i++)
+                if (Math.Pow(i % 64 + 0.5 - x, 2) + Math.Pow(i / 64 + 0.5 - y, 2) < 25) state[i] = 1;
+            painter.Load(state, 1, 64, 64, Palette.Default);
+            return Differences(painter.Draw(camera, look, 64, width, height), empty, width);
+        }
+    }
+
+    /// <summary>Where two pictures are clearly different.</summary>
+    private static (int X, int Y)[] Differences(Image a, Image b, int width) => [.. Enumerable.Range(0, a.Rgb.Length / 3)
+        .Where(i => Enumerable.Range(3 * i, 3).Sum(k => Math.Abs(a.Rgb[k] - b.Rgb[k])) > 90).Select(i => (i % width, i / width))];
+
+    private static float[] Ball(Grid grid, double x, double y, double z)
+    {
+        var state = new float[grid.Cells];
+        for (int i = 0; i < state.Length; i++)
+        {
+            double dx = i % grid.Width + 0.5 - x, dy = i / grid.Width % grid.Height + 0.5 - y, dz = i / (grid.Width * grid.Height) + 0.5 - z;
+            state[i] = dx * dx + dy * dy + dz * dz < 64 ? 1 : 0;
+        }
+        return state;
+    }
 }

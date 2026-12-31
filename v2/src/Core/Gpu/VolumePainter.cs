@@ -1,5 +1,3 @@
-using System.Globalization;
-using System.Runtime.InteropServices;
 using KernelAutomata.Core.Model;
 using KernelAutomata.Core.Output;
 using OpenTK.Graphics.OpenGL4;
@@ -7,30 +5,30 @@ using OpenTK.Graphics.OpenGL4;
 namespace KernelAutomata.Core.Gpu;
 
 /// <summary>
-/// Draws volumes by following one ray per pixel through the matter. Matter is lit by a lamp at the upper left behind the
-/// viewer, throws shadows, and is brighter where it is seen edge-on, so that skins stay visible around what they contain.
+/// Draws volumes by following rays through the matter. It is lit by a lamp at the upper left behind the viewer and throws
+/// shadows. How it looks otherwise depends on its <see cref="Material"/>, see <see cref="VolumeShaders"/>.
 /// </summary>
 public sealed class VolumePainter : IDisposable
 {
-    private const int ChannelsPerTexture = 4, Group = 8;
+    private const int ChannelsPerTexture = 4;
 
-    // a picture is drawn in tiles, because one very long dispatch would make the driver give up
-    private const int TileSize = 256;
+    // so many box diagonals behind the middle everything has faded
+    private const double EndlessReach = 2.5;
 
     // the shadow map has half the resolution
     private const int ShadowShrink = 2;
 
     private readonly GpuContext gpu;
-    private readonly Dictionary<int, ComputeShader> painters = [];
+    private readonly Canvas canvas;
+    private readonly Dictionary<(int, Material), ComputeShader> painters = [];
     private readonly Dictionary<int, ComputeShader> shadowers = [];
     private int[] textures = [];
     private int shadow;
     private (Grid Grid, int Channels) loaded;
-    private StorageBuffer? picture;
-    private int pictureCells;
-    private (Palette, Box, double)? shadowOf;
+    private (Palette, Box, double, bool)? shadowOf;
+    private (Palette Palette, int Texture)? shades;
 
-    public VolumePainter(GpuContext gpu) => this.gpu = gpu;
+    public VolumePainter(GpuContext gpu) => (this.gpu, canvas) = (gpu, new Canvas(gpu));
 
     /// <summary>Takes over a state, which can then be drawn any number of times.</summary>
     /// <param name="shown">[channel][z][y][x], see <see cref="SimulationModel.Show"/>.</param>
@@ -61,29 +59,28 @@ public sealed class VolumePainter : IDisposable
         if (textures.Length == 0) throw new InvalidOperationException("no state is loaded");
         var (grid, channels) = loaded;
         var box = part ?? new Box(0, 0, 0, grid.Width, grid.Height, grid.Depth);
-        if (!painters.TryGetValue(channels, out var painter))
+        if (camera.At is Place at) box = box with { Left = at.X - box.Width / 2, Top = at.Y - box.Height / 2, Front = at.Z - box.Depth / 2 };
+        if (!painters.TryGetValue((channels, look.Material), out var painter))
+            painters[(channels, look.Material)] = painter = new ComputeShader($"volume, {look.Material}", VolumeShaders.Paint(channels, look.Material));
+        if (!shadowers.TryGetValue(channels, out var shadower))
+            shadowers[channels] = shadower = new ComputeShader("volume shadow", VolumeShaders.Shadow(channels));
+        if (shades?.Palette != palette)
         {
-            painters[channels] = painter = new ComputeShader("volume", PaintSource(channels));
-            shadowers[channels] = new ComputeShader("volume shadow", ShadowSource(channels));
-        }
-        if (picture == null || pictureCells < width * height)
-        {
-            picture?.Dispose();
-            picture = new StorageBuffer(gpu, "the picture", width * height);
-            pictureCells = width * height;
+            if (shades != null) GL.DeleteTexture(shades.Value.Texture);
+            shades = (palette, Shades(palette));
         }
 
         for (int t = 0; t < textures.Length; t++) GL.BindTextureUnit(t, textures[t]);
-        if (shadowOf != (palette, box, look.Density))
+        GL.BindTextureUnit(3, shades.Value.Texture);
+        if (shadowOf != (palette, box, look.Density, look.Endless))
         {
-            var shadower = shadowers[channels];
             SetScene(shadower, palette, look, box);
             GL.BindImageTexture(0, shadow, 0, true, 0, TextureAccess.WriteOnly, SizedInternalFormat.R16f);
             var (w, h, d) = ShadowSize(grid);
             shadower.Dispatch((w + 3) / 4, (h + 3) / 4, (d + 3) / 4);
             GL.MemoryBarrier(MemoryBarrierFlags.TextureFetchBarrierBit);
             gpu.Finish();
-            shadowOf = (palette, box, look.Density);
+            shadowOf = (palette, box, look.Density, look.Endless);
         }
         GL.BindTextureUnit(2, shadow);
 
@@ -92,37 +89,28 @@ public sealed class VolumePainter : IDisposable
         var (sinTilt, cosTilt) = Math.SinCos(Math.Clamp(camera.Tilt, -90, 90) * Math.PI / 180);
         painter.Set("ahead", sinTurn * cosTilt, sinTilt, cosTurn * cosTilt);
         painter.Set("right", cosTurn, 0, -sinTurn);
-        painter.Set("zoom", camera.Zoom);
-        painter.Set("size", width, height);
-        painter.Set("frame", look.Frame ? 1.0 : 0.0);
-        picture.Bind(4);
-        for (int y = 0; y < height; y += TileSize)
-            for (int x = 0; x < width; x += TileSize)
-            {
-                painter.Set("tile", x, y);
-                painter.Dispatch((Math.Min(TileSize, width - x) + Group - 1) / Group, (Math.Min(TileSize, height - y) + Group - 1) / Group, 1);
-                GL.Flush();
-            }
-        gpu.Finish();
-
-        var words = new float[width * height];
-        picture.Read(words, 0);
-        var pixels = MemoryMarshal.AsBytes(words.AsSpan());
-        var rgb = new byte[width * height * 3];
-        for (int i = 0; i < width * height; i++) pixels.Slice(4 * i, 3).CopyTo(rgb.AsSpan(3 * i));
-        return new Image(width, height, rgb);
+        painter.Set("frame", look.Frame && !look.Endless ? 1.0 : 0.0);
+        painter.Set("grain", look.Grain);
+        double radius = Math.Sqrt(box.Width * box.Width + box.Height * box.Height + box.Depth * box.Depth) / 2;
+        // a box is seen from far away through a long lens; among endless copies the camera comes closer instead
+        double lens = Math.Tan((look.Endless ? 25 : 14) * Math.PI / 180), distance = radius * 1.05 * Math.Sqrt(1 + 1 / (lens * lens));
+        painter.Set("distance", look.Endless ? distance / camera.Zoom : distance);
+        painter.Set("lens", look.Endless ? lens : lens / camera.Zoom);
+        painter.Set("reach", look.Endless ? distance / camera.Zoom + EndlessReach * 2 * radius : 0.0);
+        return canvas.Draw(painter, width, height, look.Samples);
     }
 
     public void Dispose()
     {
         foreach (var shader in painters.Values.Concat(shadowers.Values)) shader.Dispose();
         FreeTextures();
-        picture?.Dispose();
+        if (shades != null) GL.DeleteTexture(shades.Value.Texture);
+        canvas.Dispose();
     }
 
     private void SetScene(ComputeShader shader, Palette palette, VolumeLook look, Box box)
     {
-        var (grid, channels) = loaded;
+        var grid = loaded.Grid;
         double largest = Math.Max(box.Width, Math.Max(box.Height, box.Depth));
         shader.Set("world", grid.Width, grid.Height, grid.Depth);
         shader.Set("corner", box.Left, box.Top, box.Front);
@@ -131,11 +119,28 @@ public sealed class VolumePainter : IDisposable
         shader.Set("full", palette.Full);
         shader.Set("background", palette.Background.R, palette.Background.G, palette.Background.B);
         shader.Set("light", palette.HasLightBackground ? 1.0 : 0.0);
-        for (int c = 0; c < channels; c++)
-        {
-            var color = palette.ColorOf(c);
-            shader.Set($"colors[{c}]", color.R, color.G, color.B);
-        }
+        shader.Set("endless", look.Endless ? 1.0 : 0.0);
+    }
+
+    /// <summary>One row of colours per channel, from the dark to a glare.</summary>
+    private static int Shades(Palette palette)
+    {
+        const int Rows = 2 * ChannelsPerTexture, Columns = VolumeShaders.ShadeSteps;
+        var colors = new float[Rows * Columns * 3];
+        for (int row = 0; row < Rows; row++)
+            for (int column = 0; column < Columns; column++)
+            {
+                var color = palette.Lit(row, column * VolumeShaders.BrightestShade / (Columns - 1));
+                (colors[3 * (row * Columns + column)], colors[3 * (row * Columns + column) + 1], colors[3 * (row * Columns + column) + 2]) = (color.R, color.G, color.B);
+            }
+        GL.CreateTextures(TextureTarget.Texture2D, 1, out int texture);
+        GL.TextureStorage2D(texture, 1, SizedInternalFormat.Rgba16f, Columns, Rows);
+        GL.TextureSubImage2D(texture, 0, 0, 0, Columns, Rows, PixelFormat.Rgb, PixelType.Float, colors);
+        GL.TextureParameter(texture, TextureParameterName.TextureMinFilter, (int)TextureMinFilter.Linear);
+        GL.TextureParameter(texture, TextureParameterName.TextureWrapS, (int)TextureWrapMode.ClampToEdge);
+        GL.TextureParameter(texture, TextureParameterName.TextureWrapT, (int)TextureWrapMode.ClampToEdge);
+        GpuContext.CheckErrors();
+        return texture;
     }
 
     private void Allocate(Grid grid, int channels)
@@ -194,118 +199,4 @@ public sealed class VolumePainter : IDisposable
         shadow = 0;
         loaded = default;
     }
-
-    /// <summary>
-    /// Lengths are in pixels of the state. matter() gives how much of every channel is there, from 0 to 1 and a little more.
-    /// </summary>
-    private static string Scene(int channels) => $$"""
-        #version 450
-        layout(binding = 0) uniform sampler3D first;
-        layout(binding = 1) uniform sampler3D second;
-        uniform vec3 world, corner, extent, background, colors[{{channels}}];
-        uniform float density, full, light;
-        const vec3 LAMP = normalize(vec3(-0.45, -0.8, -0.4)); // towards the lamp
-
-        vec4 body(vec3 p, float level) { // colour times amount, and amount
-            vec4 a = textureLod(first, p / world, level) / full;
-            vec4 sum = vec4(0.0);
-        {{string.Concat(Enumerable.Range(0, channels).Select(c => $"    {{ float m = max({(c < 4 ? $"a[{c}]" : $"textureLod(second, p / world, level)[{c - 4}] / full")}, 0.0); sum += vec4(colors[{c}], 1.0) * m; }}\n"))}}
-            return sum;
-        }
-        float amount(vec3 p, float level) { return body(p, level).a; }
-        // thin traces around a creature are not part of its body
-        float opacity(float m) { return density * smoothstep(0.06, 0.55, m) * (0.35 + m); }
-
-        """;
-
-    private static string ShadowSource(int channels) => Scene(channels) + $$"""
-        layout(local_size_x = 4, local_size_y = 4, local_size_z = 4) in;
-        layout(binding = 0, r16f) uniform writeonly image3D result;
-        void main() {
-            ivec3 size = imageSize(result), at = ivec3(gl_GlobalInvocationID);
-            if (any(greaterThanEqual(at, size))) return;
-            vec3 p = (vec3(at) + 0.5) / vec3(size) * world;
-            // matter outside of the drawn box throws no shadow
-            vec3 inside = mod(p - corner, world) + corner;
-            float passed = 0.0, step = max(1.5, max(extent.x, max(extent.y, extent.z)) / 48.0);
-            for (float t = step; t < 40.0 * step; t += step) {
-                vec3 q = inside + LAMP * t;
-                if (any(lessThan(q, corner)) || any(greaterThan(q, corner + extent))) break;
-                passed += opacity(amount(q, 1.0)) * step;
-            }
-            imageStore(result, at, vec4(exp(-0.55 * passed)));
-        }
-        """;
-
-    private static string PaintSource(int channels) => Scene(channels) + $$"""
-        layout(local_size_x = {{Group}}, local_size_y = {{Group}}) in;
-        layout(binding = 2) uniform sampler3D shadows;
-        layout(std430, binding = 4) writeonly buffer PictureBuffer { uint P[]; };
-        uniform vec3 ahead, right;
-        uniform vec2 size, tile;
-        uniform float zoom, frame;
-
-        // distance to the nearest edge of the box, for a point on its surface
-        float edge(vec3 p) {
-            vec3 d = min(p - corner, corner + extent - p);
-            float low = min(d.x, min(d.y, d.z)), high = max(d.x, max(d.y, d.z));
-            return d.x + d.y + d.z - low - high;
-        }
-
-        void main() {
-            ivec2 pixel = ivec2(tile) + ivec2(gl_GlobalInvocationID.xy);
-            if (pixel.x >= int(size.x) || pixel.y >= int(size.y)) return;
-            const float LENS = {{Math.Tan(14 * Math.PI / 180).ToString("0.000000", CultureInfo.InvariantCulture)}}; // half of 28 degrees
-            float radius = 0.5 * length(extent), distance = radius * 1.05 * sqrt(1.0 + 1.0 / (LENS * LENS));
-            vec3 middle = corner + 0.5 * extent, down = cross(ahead, right), eye = middle - ahead * distance;
-            vec2 place = (vec2(pixel) + 0.5 - 0.5 * size) / (0.5 * min(size.x, size.y)) * LENS / zoom;
-            vec3 ray = normalize(ahead + place.x * right + place.y * down);
-            float blur = 2.0 * LENS / zoom / min(size.x, size.y); // width of a pixel at distance 1
-
-            // a little light in the middle of the background gives depth
-            float vignette = dot(place, place) * zoom * zoom / (LENS * LENS);
-            vec3 back = light > 0.5 ? background * (1.0 - 0.10 * min(vignette, 2.0)) : background + vec3(0.030, 0.036, 0.050) * exp(-1.2 * vignette);
-
-            vec3 a = (corner - eye) / ray, b = (corner + extent - eye) / ray;
-            vec3 low = min(a, b), high = max(a, b);
-            float near = max(max(low.x, max(low.y, low.z)), 0.0), far = min(high.x, min(high.y, high.z));
-            vec3 color = vec3(0.0);
-            float passed = 1.0;
-            vec3 line = light > 0.5 ? background * 0.55 : vec3(0.30, 0.34, 0.42);
-            if (near < far) {
-                float thick = 0.9 * blur;
-                float front = frame * 0.55 * (1.0 - smoothstep(0.6 * thick * near, 1.6 * thick * near, edge(eye + ray * near)));
-                color = line * front;
-                passed = 1.0 - front;
-                const float STEP = 0.5;
-                int steps = int(min((far - near) / STEP, 2000.0));
-                for (int i = 0; i < steps && passed > 0.01; i++) {
-                    float t = near + (float(i) + 0.5) * STEP;
-                    vec3 p = eye + ray * t;
-                    vec4 m = body(p, 0.0);
-                    if (m.a < 0.06) continue;
-                    float thickness = opacity(m.a) * STEP;
-                    vec3 slope = vec3(amount(p + vec3(1, 0, 0), 0.0) - amount(p - vec3(1, 0, 0), 0.0), amount(p + vec3(0, 1, 0), 0.0) - amount(p - vec3(0, 1, 0), 0.0),
-                        amount(p + vec3(0, 0, 1), 0.0) - amount(p - vec3(0, 0, 1), 0.0));
-                    float steep = length(slope);
-                    vec3 normal = steep > 1e-5 ? -slope / steep : -ray;
-                    float facing = abs(dot(normal, ray)), surface = clamp(4.0 * steep, 0.0, 1.0);
-                    thickness *= 1.0 + 1.5 * surface * (1.0 - facing) * (1.0 - facing); // skins seen edge-on
-                    vec3 own = m.rgb / m.a;
-                    float lit = texture(shadows, p / world).r, crowded = smoothstep(0.0, 0.9, amount(p, 3.0));
-                    float diffuse = mix(0.6, 0.5 + 0.5 * dot(normal, LAMP), surface);
-                    float shine = surface * lit * pow(max(dot(normal, normalize(LAMP - ray)), 0.0), 40.0);
-                    vec3 seen = own * (0.24 * (1.0 - 0.6 * crowded) + 1.05 * lit * diffuse) + own * 0.25 * pow(1.0 - facing, 3.0) * surface + 0.35 * shine;
-                    float share = 1.0 - exp(-thickness);
-                    color += passed * share * seen;
-                    passed *= 1.0 - share;
-                }
-                float behind = frame * 0.35 * (1.0 - smoothstep(0.6 * thick * far, 1.6 * thick * far, edge(eye + ray * far)));
-                color += passed * behind * line;
-                passed *= 1.0 - behind;
-            }
-            color += passed * back;
-            P[pixel.y * int(size.x) + pixel.x] = packUnorm4x8(vec4(color, 1.0));
-        }
-        """;
 }

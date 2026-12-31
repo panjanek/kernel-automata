@@ -45,8 +45,8 @@ Two examples, a video and a parameter map:
 ```
 
 Videos need [ffmpeg](https://ffmpeg.org): on the search path, in the variable `KA_FFMPEG`, or given with `--ffmpeg`.
-`--crop` cuts out a part of the world, and `--palette` (`neon`, `ember`, `ocean`, `paper`, `mono`) or `--colors` sets the
-colours. Rendering never simulates, so the same run can be drawn again in other ways.
+Rendering never simulates, so the same run can be drawn again in other ways. How to choose colours, materials and camera
+paths is in [Pictures and videos](#pictures-and-videos).
 
 ## Output of a run
 
@@ -284,20 +284,57 @@ enough for the world, and chance looks for growth centres and widths that fit. T
 params, and kernels without directions. Expect about 25 recipes per minute, and a find every two minutes. Creatures that need
 more room than 64³ are left out as `too large`.
 
-Pictures show matter lit by a lamp at the upper left, with shadows. The camera options work wherever pictures are made:
+How volumes are drawn is described in [Pictures and videos](#pictures-and-videos).
+
+## Pictures and videos
+
+[docs/looks.md](docs/looks.md) shows all palettes, materials and views side by side.
+
+**Colours.** `--palette NAME` gives every channel a colour of its own: `neon` (default), `ember`, `ocean`, `mono`, and `paper`
+on light ground. In the others a channel runs through several colours from faint to strong matter: `lava`, `aurora`, `abyss`,
+`dusk`, `gold`, and on light ground `botanic` and `blueprint`. Own colours are given as background, then one per channel, with
+`>` between the colours of a ramp: `--colors "#000,#305>#f60>#fec,#0cf"`.
+
+**Camera.** All of these work in `ka render`. Values joined by colons belong to evenly spaced moments of a video. Two values
+are joined by an even change, more by a smooth curve that stands still between equal values.
 
 | Option | Meaning |
 |---|---|
-| `--turn 30`, `--tilt 25` | Where the camera stands, in degrees to the left and above. In a video `--turn 0:360` walks once around |
-| `--density 1` | Larger makes solid surfaces, smaller shows the inside like an X-ray picture |
-| `--no-frame` | Leaves out the edges of the box |
-| `--slice 32` | `render` only: the layer at this depth, drawn like a flat world |
-| `--zoom 1.5`, `--crop X,Y,Z,W,H,D` | `render` only: enlarges the middle, or shows a part of the world |
-| `--frames 240` | `render` only: spreads the saved states over so many pictures. One state is enough for a walk around it |
+| `--turn 30`, `--tilt 25` | Where the camera stands, in degrees to the left and above. `--turn 0:360` walks once around |
+| `--zoom 1:1:3` | Enlarges the middle: here the camera waits for the first half, then comes closer |
+| `--at X,Y` or `X,Y,Z` | What the camera looks at, in world units; several places joined by colons make a path |
+| `--follow` | Looks at the creature that was seen longest |
+| `--crop X,Y,W,H` | Only a part of the world; in a volume `X,Y,Z,W,H,D` |
+| `--width`, `--height` | Size of the picture. A flat world is cut to this shape |
+| `--frames 240` | Spreads the saved states over so many pictures. One state is enough for a walk around it |
+
+**Flat worlds as landscapes.** `--bars square`, `round` or `smooth` turns every pixel into a bar as high as its value. The
+world repeats up to the horizon, as it does in the simulation. With `--tilt 90` one looks straight down and sees the flat
+picture, so a video can begin flat and end near the ground:
 
 ```powershell
-./src/Cli/bin/Release/net10.0/ka.exe render runs/volume --out runs/volume.mp4 --turn 0:360 --frames 240
+./src/Cli/bin/Release/net10.0/ka.exe render runs/mitosis --out runs/landscape.mp4 --bars square --palette abyss --tilt 90:90:30:9 --turn 0:0:25:50 --zoom 1:1.3:2.5:4 --bar-height 0.05:0.05:9:12
 ```
+
+`--bar-height` is the height of a full pixel in world units (default 10), `--bar-size` the width of a bar.
+
+**Volumes** are lit by a lamp at the upper left.
+
+| Option | Meaning |
+|---|---|
+| `--look NAME` | `soft` (default): bodies one can look into. `solid`: closed surfaces like clay, the clearest for shapes. `glass`: clear bodies with reflections. `glow`: matter shines by itself. `beads`: a ball for every pixel. `dots`: specks of light. `layers`: thin plates |
+| `--endless` | Repeats the world in all directions instead of drawing a box. Best for single creatures: they become a flock |
+| `--density 1` | Larger makes `soft` bodies more solid, smaller shows the inside like an X-ray picture |
+| `--grain 1` | Size of beads, distance of dots and layers, in world units |
+| `--samples 2` | 2 x 2 rays per pixel, for smoother edges |
+| `--no-frame` | Leaves out the edges of the box |
+| `--slice 32` | The layer at this depth, drawn like a flat world, also as bars |
+
+```powershell
+./src/Cli/bin/Release/net10.0/ka.exe render runs/volume --out runs/volume.mp4 --turn 0:360 --frames 240 --look solid --palette dusk
+```
+
+`run`, `sweep`, `sheet` and `isolate` know the colours and the options for volumes too, except `--slice`.
 
 ## Repeating results
 

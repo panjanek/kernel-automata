@@ -1,5 +1,6 @@
 using System.Globalization;
 using KernelAutomata.Core.Gpu;
+using KernelAutomata.Core.Model;
 using KernelAutomata.Core.Output;
 
 namespace KernelAutomata.Cli;
@@ -16,17 +17,26 @@ public static class RenderCommand
 
           --from N, --to N    first and last step to draw
           --crop X,Y,W,H      part of the world in world units; may reach across its edges; in a volume X,Y,Z,W,H,D
-          --width N           width of the picture in pixels (default: as simulated, for volumes 720)
-        {PaletteOption.Help}
-        {VolumeOptions.Help}
-          --zoom V            enlarges the middle of the picture (default 1)
-          --height N          height of the picture in pixels (default: like the width)
+          --width N           width of the picture in pixels (default: as simulated, for volumes 720, for bars 1280)
+          --height N          height of the picture in pixels (default: like the width, for bars 9/16 of it); a flat
+                              picture is cut to this shape
           --frames N          spreads the states over N pictures; one state is enough for a walk around it
-          --slice Z           draws the layer at this depth as if it were a flat world
           --fps N             frames per second (default 30)
           --quality N         0 lossless, 16 default, larger is smaller and worse
           --ffmpeg PATH       default: the variable {FfmpegVariable}, then the search path
           --force             replace an existing video or existing pictures
+        {PaletteOption.Help}
+        the camera; values joined by colons belong to evenly spaced moments of a video, e.g. --turn 0:360 or --zoom 1:1:3:
+          --zoom V            enlarges the middle of the picture (default 1)
+          --at X,Y[,Z]        what the camera looks at, in world units (default: the middle)
+          --follow            looks at the creature that was seen longest
+        a flat world as a landscape up to the horizon:
+          --bars SHAPE        square, round or smooth: every pixel is a bar as high as its value; with --turn, and with
+                              --tilt from 90 (from above) to 2 (default 14)
+          --bar-height V      height of a full pixel in world units (default 10); may change like the camera
+          --bar-size V        width of a bar in world units (default: one pixel of the state)
+        {VolumeOptions.Help}
+          --slice Z           draws the layer at this depth as if it were a flat world
         """;
 
     public static object Run(Arguments args, CancellationToken cancel)
@@ -36,7 +46,6 @@ public static class RenderCommand
         double[]? crop = args.Text("crop") is string text ? ReadCrop(text) : null;
         int? outputWidth = (int?)args.Integer("width", 16);
         var palette = PaletteOption.Read(args);
-        var volume = VolumeOptions.Read(args, zoomable: true);
         int? outputHeight = (int?)args.Integer("height", 16), frames = (int?)args.Integer("frames", 1);
         double? slice = args.Number("slice", orZero: true);
         double framesPerSecond = args.Number("fps") ?? 30;
@@ -44,8 +53,8 @@ public static class RenderCommand
         if (quality > 51) throw new UsageException("--quality must be 0 to 51");
         string ffmpeg = args.Text("ffmpeg") ?? Environment.GetEnvironmentVariable(FfmpegVariable) ?? "ffmpeg";
         bool force = args.Flag("force"), video = output.EndsWith(VideoExtension, StringComparison.OrdinalIgnoreCase);
-        args.RejectUnknown(1);
 
+        // some options depend on what is drawn
         var run = new RunReader(source);
         var states = run.States.Where(s => s.Step >= from && s.Step <= to).ToArray();
         if (states.Length == 0)
@@ -53,27 +62,42 @@ public static class RenderCommand
 
         var model = run.Model;
         var grid = model.Grid;
-        bool flat = grid.IsFlat || slice != null;
+        bool flat = grid.IsFlat || slice != null, bars = args.Text("bars") != null;
+        var shape = VolumeOptions.Name(args, "bars", BarShape.Square);
+        var barHeight = VolumeOptions.Frames(args, "bar-height", above: 0) ?? new(10);
+        int merged = Merged(args.Number("bar-size"), run.Scale, grid);
+        var volume = VolumeOptions.Read(args, run.Scale, tilt: bars ? 14 : 25);
+        int barSamples = VolumeOptions.Samples(args) ?? 3;
+        var zoom = VolumeOptions.Frames(args, "zoom", above: 0) ?? new(1);
+        int axes = flat ? 2 : 3;
+        var places = FollowPath.ReadPlaces(args, axes);
+        var follow = args.Flag(FollowPath.Flag) ? FollowPath.Read(source, run.Model.Recipe.World.Size) : null;
+        args.RejectUnknown(1);
+        if (places != null && follow != null) throw new UsageException("use either --at or --follow");
+        if (bars && !flat) throw new UsageException("--bars needs a flat world, or --slice in a volume");
+        if (bars && crop != null) throw new UsageException("use --at and --zoom instead of --crop with --bars");
+        if (follow != null && slice != null) throw new UsageException("--follow does not work with --slice");
         if (grid.IsFlat && slice != null) throw new UsageException("--slice works only for worlds with three dimensions");
-        if (flat && outputHeight != null) throw new UsageException("--height follows from --width and --crop for flat pictures");
         if (crop != null && crop.Length != (flat ? 4 : 6)) throw new UsageException($"--crop must be {(flat ? "X,Y,WIDTH,HEIGHT" : "X,Y,Z,WIDTH,HEIGHT,DEPTH")} here");
-        var view = flat ? MakeView(grid.Width, grid.Height, run.Scale, crop, outputWidth, even: video) : VolumeView(outputWidth ?? VolumeWidth, outputHeight, even: video);
+        var view = bars ? new View(0, 0, grid.Width, grid.Height, Even(outputWidth ?? BarsWidth), Even(outputHeight ?? (outputWidth ?? BarsWidth) * 9 / 16))
+            : flat ? MakeView(grid.Width, grid.Height, run.Scale, crop, outputWidth, even: video, outputHeight)
+            : new View(0, 0, 1, 1, Even(outputWidth ?? VolumeWidth), Even(outputHeight ?? outputWidth ?? VolumeWidth));
         var box = flat || crop == null ? null : new Box(crop[0] * run.Scale, crop[1] * run.Scale, crop[2] * run.Scale, crop[3] * run.Scale, crop[4] * run.Scale, crop[5] * run.Scale);
         if (box != null && (box.Width > grid.Width || box.Height > grid.Height || box.Depth > grid.Depth)) throw new UsageException("--crop is larger than the world");
         if (video) OutputFile.Check(output, VideoExtension, force);
         else PreparePictureFolder(output, force);
 
-        using var gpu = flat ? null : new GpuContext();
+        using var gpu = flat && !bars ? null : new GpuContext();
         using var pictures = new Pictures(gpu, palette, volume);
         using var film = video ? new Video(ffmpeg, output, view.OutputWidth, view.OutputHeight, framesPerSecond, quality) : null;
         int drawn = 0, count = frames ?? states.Length;
-        if (flat)
+        if (flat && !bars)
         {
             var waiting = new Queue<Task<Image>>();
             for (int n = 0; n < count && !cancel.IsCancellationRequested; n++)
             {
-                var state = StateOf(n);
-                waiting.Enqueue(Task.Run(() => pictures.Flat(Layer(run.Read(state.Path)), grid, view)));
+                var (state, seen) = (StateOf(n), ViewAt(n));
+                waiting.Enqueue(Task.Run(() => pictures.Flat(Layer(run.Read(state.Path)), grid, seen)));
                 if (waiting.Count >= OutputFile.Workers) Use(waiting.Dequeue().GetAwaiter().GetResult()); // frames enter the video in order
             }
             while (waiting.TryDequeue(out var next)) Use(next.GetAwaiter().GetResult());
@@ -86,11 +110,18 @@ public static class RenderCommand
             for (int n = 0; n < count && !cancel.IsCancellationRequested; n++)
             {
                 string path = StateOf(n).Path;
-                if (path != shown) pictures.Load(model, ahead?.Path == path ? ahead.Value.State.GetAwaiter().GetResult() : run.Read(path));
+                if (path != shown)
+                {
+                    float[] state = ahead?.Path == path ? ahead.Value.State.GetAwaiter().GetResult() : run.Read(path);
+                    if (bars) pictures.LoadBars(Layer(state), grid, merged);
+                    else pictures.Load(model, state);
+                }
                 shown = path;
                 string next = StateOf(Math.Min(n + 1, count - 1)).Path;
                 if (next != shown && ahead?.Path != next) ahead = (next, Task.Run(() => run.Read(next)));
-                Use(pictures.Again(volume.CameraAt(count == 1 ? 0 : n / (count - 1.0)), view.OutputWidth, view.OutputHeight, box));
+                var camera = volume.CameraAt(ShareOf(n)) with { Zoom = zoom.AtFactor(ShareOf(n)), At = PlaceAt(n, bars ? run.Scale / merged : run.Scale) };
+                Use(bars ? pictures.Bars(camera, new BarLook(shape, barHeight.At(ShareOf(n)) * run.Scale / merged, barSamples), grid.Width / (double)merged, view.OutputWidth, view.OutputHeight)
+                    : pictures.Again(camera, view.OutputWidth, view.OutputHeight, box));
             }
         }
         film?.Finish();
@@ -106,6 +137,24 @@ public static class RenderCommand
         };
 
         (long Step, string Path) StateOf(int picture) => states[(int)((long)picture * states.Length / count)];
+
+        double ShareOf(int picture) => count == 1 ? 0 : picture / (count - 1.0);
+
+        int Even(int size) => video ? (size + 1) / 2 * 2 : size;
+
+        Place? PlaceAt(int picture, double pixelsPerUnit)
+        {
+            double[]? at = follow != null ? follow.At(StateOf(picture).Step) : places?.Select(p => p.At(ShareOf(picture))).ToArray();
+            return at == null ? null : new(at[0] * pixelsPerUnit, at[1] * pixelsPerUnit, at.Length > 2 ? at[2] * pixelsPerUnit : 0);
+        }
+
+        // the part of a flat world in this picture
+        View ViewAt(int picture)
+        {
+            double larger = zoom.AtFactor(ShareOf(picture)), wide = view.Width / larger, high = view.Height / larger;
+            var at = PlaceAt(picture, run.Scale) ?? new(view.Left + view.Width / 2, view.Top + view.Height / 2);
+            return larger == 1 && follow == null && places == null ? view : view with { Left = at.X - wide / 2, Top = at.Y - high / 2, Width = wide, Height = high };
+        }
 
         // pictures of the same state would overwrite each other if they were numbered by steps
         void Use(Image picture)
@@ -126,22 +175,32 @@ public static class RenderCommand
         }
     }
 
-    private const int VolumeWidth = 720;
+    private const int VolumeWidth = 720, BarsWidth = 1280;
 
-    private static View VolumeView(int width, int? height, bool even)
+    /// <summary>How many pixels of the state in a row make one bar.</summary>
+    private static int Merged(double? barSize, double scale, Grid grid)
     {
-        int h = height ?? width;
-        return even ? new View(0, 0, 1, 1, (width + 1) / 2 * 2, (h + 1) / 2 * 2) : new View(0, 0, 1, 1, width, h);
+        if (barSize == null) return 1;
+        double merged = barSize.Value * scale;
+        return merged >= 1 && merged == Math.Round(merged) && int.IsPow2((int)merged) && merged * 8 <= Math.Min(grid.Width, grid.Height) ? (int)merged
+            : throw new UsageException($"--bar-size must be {string.Join(", ", new[] { 1, 2, 4, 8 }.Select(m => m / scale))} or so in this run, got {barSize}");
     }
 
     /// <param name="crop">World units, or the whole world.</param>
     /// <param name="even">Video needs even sizes.</param>
-    public static View MakeView(int width, int height, double scale, double[]? crop, int? outputWidth, bool even)
+    /// <param name="outputHeight">Cuts the area to the shape of the picture.</param>
+    public static View MakeView(int width, int height, double scale, double[]? crop, int? outputWidth, bool even, int? outputHeight = null)
     {
         double[] area = crop == null ? [0, 0, width, height] : [.. crop.Select(v => v * scale)];
         if (area[2] > width || area[3] > height)
             throw new UsageException($"--crop is larger than the world ({width / scale} x {height / scale})");
-        int w = outputWidth ?? (int)Math.Round(area[2]), h = (int)Math.Round(w * area[3] / area[2]);
+        if (outputHeight is int wanted)
+        {
+            double shape = (outputWidth ?? wanted * area[2] / area[3]) / wanted, wide = Math.Min(area[2], area[3] * shape), high = wide / shape;
+            area = [area[0] + (area[2] - wide) / 2, area[1] + (area[3] - high) / 2, wide, high];
+            outputWidth ??= (int)Math.Round(wanted * shape);
+        }
+        int w = outputWidth ?? (int)Math.Round(area[2]), h = outputHeight ?? (int)Math.Round(w * area[3] / area[2]);
         if (even) (w, h) = ((w + 1) / 2 * 2, (h + 1) / 2 * 2);
         return new View(area[0], area[1], area[2], area[3], w, Math.Max(even ? 2 : 1, h));
     }

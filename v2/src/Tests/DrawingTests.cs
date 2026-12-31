@@ -37,13 +37,58 @@ public class DrawingTests
     }
 
     [Test]
-    public void EmptyWorldShowsTheBackgroundAndMatterItsColour([Values("neon", "ember", "ocean", "paper", "mono")] string name)
+    public void EmptyWorldShowsTheBackgroundAndMatterItsColour([ValueSource(nameof(PaletteNames))] string name)
     {
         Assert.That(Palette.TryGet(name, out var palette));
         var image = palette.Paint([0, 1, 0, 0, 0, 1], 2, 3, 1);
         Color empty = At(image, 0, 0), first = At(image, 1, 0), second = At(image, 2, 0);
         Assert.That(new[] { empty, first, second }, Is.Unique);
-        Assert.That(empty.R + empty.G + empty.B > 1.5f, Is.EqualTo(name == "paper"));
+        Assert.That(empty.R + empty.G + empty.B > 1.5f, Is.EqualTo(name is "paper" or "botanic" or "blueprint"));
+    }
+
+    private static IEnumerable<string> PaletteNames => Palette.Names;
+
+    [Test]
+    public void ARampRunsThroughItsColours()
+    {
+        Assert.That(Palette.TryParseRamp("#f00>#0f0>#00f", out var ramp));
+        var image = new Palette(Color.Black, [ramp]).Paint([.. Enumerable.Range(0, 100).Select(i => i / 99f)], 1, 100, 1);
+        Color[] colors = [.. Enumerable.Range(0, 100).Select(i => At(image, i, 0))];
+        Assert.That(colors[0], Is.EqualTo(Color.Black));
+        Assert.That(colors[99], Is.EqualTo(new Color(0, 0, 1)));
+        Assert.That(colors.Max(c => c.R), Is.GreaterThan(0.95f));
+        Assert.That(colors.Max(c => c.G), Is.GreaterThan(0.95f));
+        Assert.That(Palette.TryParseRamp("#f00>", out _), Is.False);
+    }
+
+    [Test]
+    public void KeyframesReachTheirValuesWithoutOvershooting()
+    {
+        Assert.That(new Keyframes(7).At(0.3), Is.EqualTo(7));
+        Assert.That(new Keyframes(0, 360).At(0.25), Is.EqualTo(90).Within(1e-9));
+        var path = new Keyframes(1, 1, 5, 3);
+        double[] values = [.. Enumerable.Range(0, 301).Select(i => path.At(i / 300.0))];
+        Assert.That(new[] { values[0], values[50], values[100], values[200], values[300] }, Is.EqualTo(new double[] { 1, 1, 1, 5, 3 }).Within(1e-9));
+        Assert.That(values, Has.All.InRange(1, 5));
+        Assert.That(values.Zip(values.Skip(1), (a, b) => Math.Abs(b - a)).Max(), Is.LessThan(0.08), "no jumps");
+        Assert.That(new Keyframes(1, 4).AtFactor(0.5), Is.EqualTo(2).Within(1e-9));
+    }
+
+    [Test]
+    public void FollowsACreatureAcrossTheEdges()
+    {
+        string folder = Directory.CreateTempSubdirectory("ka-follow").FullName;
+        try
+        {
+            // number 1 flies right through the edge of a world of 100, number 2 is seen only once
+            var rows = Enumerable.Range(0, 41).Select(i => $"{10 * i},1,{(80 + i) % 100},50,12").Append("400,2,3,3,500");
+            File.WriteAllLines(Path.Combine(folder, "tracks.csv"), rows.Prepend("step,id,x,y,area"));
+            var path = FollowPath.Read(folder, [100, 100]);
+            Assert.That(path.At(0), Is.EqualTo(new double[] { 80, 50 }).Within(1e-6));
+            Assert.That(path.At(205), Is.EqualTo(new double[] { 100.5, 50 }).Within(1e-6));
+            Assert.That(path.At(9999), Is.EqualTo(new double[] { 120, 50 }).Within(1e-6));
+        }
+        finally { Directory.Delete(folder, true); }
     }
 
     [Test]
@@ -80,5 +125,7 @@ public class DrawingTests
         Assert.That(view, Is.EqualTo(new View(1000, 20, 202, 100, 202, 100)));
         Assert.That(RenderCommand.MakeView(1024, 512, 2, null, 333, even: true).OutputWidth, Is.EqualTo(334));
         Assert.That(() => RenderCommand.MakeView(1024, 512, 2, [0, 0, 600, 10], null, false), Throws.TypeOf<UsageException>());
+        Assert.That(RenderCommand.MakeView(512, 512, 1, null, 640, true, 360), Is.EqualTo(new View(0, 112, 512, 288, 640, 360)), "cut to the shape of the picture");
+        Assert.That(RenderCommand.MakeView(1024, 512, 1, null, null, true, 256), Is.EqualTo(new View(0, 0, 1024, 512, 512, 256)));
     }
 }
