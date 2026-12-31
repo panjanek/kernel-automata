@@ -77,7 +77,7 @@ headings.
 | 1024², 2527 creatures | 0.51 after 510 units, 0.84 after 1190 |
 | Half the time step, two other rules | 0.88 (still rising) and 0.99 |
 | Pixels half as large, one of these rules, three starts | 0.98, 0.64, 0.98 |
-| Few fliers with space between them | no agreement, see below |
+| Few fliers with space between them | much slower, see below |
 
 **The smallest rule** has one kind of matter, one ring and tiredness: [flock](../../recipes/tired/flock.json). A map of 28 settings:
 
@@ -114,17 +114,18 @@ not a property of tired matter alone. What tired matter certainly adds is that w
 
 **How dense?** Copies of `small-comet` with random headings, three starts each:
 
-| World | Fliers | Order after 350 units |
-|---|---|---|
-| 512² | 40 | 0.0 to 0.2, and 0.1 to 0.2 after 560 units |
-| 512² | 80 | 0.1 to 0.3 |
-| 512² | 160 | 0.57, 0.64, 0.76, rising |
-| 256² | 40 | 0.88, 0.92, 0.98 |
-| 256² | 60 | 0.93, 0.95, 0.95 |
-| 256², untired `glider-1065` | 40 | 0.25 to 0.41 |
+| World | Fliers | Order after 350 units | Later |
+|---|---|---|---|
+| 512² | 40 | 0.0 to 0.2 | 0.41, 0.56, 0.70 after 2450 units |
+| 512² | 80 | 0.1 to 0.3 | |
+| 512² | 160 | 0.57, 0.64, 0.76, rising | |
+| 256² | 40 | 0.88, 0.92, 0.98 | |
+| 256² | 60 | 0.93, 0.95, 0.95 | |
+| 256², untired `glider-1065` | 40 | 0.2 to 0.4 | 0.19, 0.29, 0.56 after 1470 units |
 
-So the crowd does not have to be packed, but thin crowds do not agree within the time that was simulated. The untired gliders at the same density
-do not either. They are two and a half times slower, though, and prefer right angles, so more time might change that.
+So the crowd does not have to be packed. In a thin one, where fliers meet rarely, it only takes much longer. The untired gliders at the same
+density find no common direction, although they had four times as long. They fly at half the speed and prefer right angles, which may be
+part of the reason.
 
 **Which direction** is chance, but in a packed crowd the box takes part: 8 of 12 crowds in the square ended within 6° of an
 axis, and 10 of 12 in the longer box within 11°. By chance it would be 2 and 3. A crowd in rows has to fit into its world.
