@@ -22,7 +22,8 @@ public static class RenderCommand
                               picture is cut to this shape
           --frames N          spreads the states over N pictures; one state is enough for a walk around it
           --blend N           every picture is the mean of N states in a row (default 1); calms matter that flickers from
-                              state to state, and blurs fast motion like a film camera
+                              state to state, and blurs fast motion like a film camera; with --follow it moves along
+                              with the creature, which stays sharp
           --fps N             frames per second (default 30)
           --quality N         0 lossless, 16 default, larger is smaller and worse
           --ffmpeg PATH       default: the variable {FfmpegVariable}, then the search path
@@ -150,15 +151,15 @@ public static class RenderCommand
 
         long StepOf(int picture) => states[IndexOf(picture)].Step;
 
-        // the mean of a state and those that follow it
+        // the mean of a state and those that follow it, moved so that the creature the camera follows is in the same place in all
         float[] Read(int index)
         {
             float[] state = run.Read(states[index].Path);
             int last = Math.Min(index + blend, states.Length) - 1;
             for (int i = index + 1; i <= last; i++)
             {
-                float[] more = run.Read(states[i].Path);
-                for (int k = 0; k < state.Length; k++) state[k] += more[k];
+                double[] moved = follow == null ? [0, 0] : [.. follow.At(states[i].Step).Zip(follow.At(states[index].Step), (to, start) => (to - start) * run.Scale)];
+                AddMoved(state, run.Read(states[i].Path), grid, [.. moved.Select(m => (int)Math.Round(m))]);
             }
             if (last > index)
                 for (int k = 0; k < state.Length; k++) state[k] /= last - index + 1;
@@ -213,6 +214,21 @@ public static class RenderCommand
             : throw new UsageException($"--bar-size must be {string.Join(", ", new[] { 1, 2, 4, 8 }.Select(m => m / scale))} or so in this run, got {barSize}");
     }
 
+    /// <summary>Adds the values that lie further by so many pixels, across the edges of the world.</summary>
+    /// <param name="sum">[plane][z][y][x], as <paramref name="more"/>.</param>
+    /// <param name="moved">x, y and in a volume z.</param>
+    public static void AddMoved(float[] sum, float[] more, Grid grid, int[] moved)
+    {
+        static int Wrap(int at, int size) => ((at % size) + size) % size;
+        int width = grid.Width, layer = width * grid.Height, planes = sum.Length / grid.Cells, dx = Wrap(moved[0], width);
+        Parallel.For(0, planes * grid.Depth * grid.Height, row =>
+        {
+            int y = row % grid.Height, z = row / grid.Height % grid.Depth, plane = row / (grid.Height * grid.Depth);
+            int from = plane * grid.Cells + (moved.Length > 2 ? Wrap(z + moved[2], grid.Depth) : z) * layer + Wrap(y + moved[1], grid.Height) * width, to = row * width;
+            for (int x = 0; x < width; x++) sum[to + x] += more[from + (x + dx < width ? x + dx : x + dx - width)];
+        });
+    }
+
     /// <param name="crop">World units, or the whole world.</param>
     /// <param name="even">Video needs even sizes.</param>
     /// <param name="outputHeight">Cuts the area to the shape of the picture.</param>
@@ -241,7 +257,8 @@ public static class RenderCommand
 
     private static void PreparePictureFolder(string folder, bool force)
     {
-        if (Path.HasExtension(folder) && !Directory.Exists(folder))
+        string ending = Path.GetExtension(folder); // the end of a name like run-0.05 is none
+        if (ending.Length is >= 3 and <= 5 && char.IsAsciiLetter(ending[1]) && ending.Skip(1).All(char.IsAsciiLetterOrDigit) && !Directory.Exists(folder))
             throw new UsageException($"--out must be a folder or a file ending in {VideoExtension}, got '{folder}'");
         Directory.CreateDirectory(folder);
         var old = Directory.GetFiles(folder, "*.png").Where(f => long.TryParse(Path.GetFileNameWithoutExtension(f), out _)).ToArray();

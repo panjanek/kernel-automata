@@ -26,18 +26,25 @@ internal sealed class Canvas(GpuContext gpu) : IDisposable
         """;
 
     public const string Main = """
+        const float SAME = 0.02;
         void main() {
             ivec2 pixel = ivec2(tile) + ivec2(gl_GlobalInvocationID.xy);
             if (pixel.x >= int(size.x) || pixel.y >= int(size.y)) return;
-            int n = int(samples);
-            vec3 sum = vec3(0.0);
-            for (int i = 0; i < n * n; i++) {
+            int n = int(samples), count = n * n, stride = n % 7 == 0 ? 9 : n == 3 ? 2 : 7, used = 0; // the stride spreads the first rays over the pixel
+            vec3 sum = vec3(0.0), low = vec3(1.0), high = vec3(0.0);
+            for (; used < count; used++) {
+                // where the first four rays agree, more would not change anything
+                if (used == 4 && all(lessThan(high - low, vec3(SAME)))) break;
+                int i = n > 2 ? used * stride % count : used;
                 // rows and columns are a little shifted against each other, so that edges get more steps
                 vec2 grid = vec2(i % n, i / n), shift = (grid + (grid.yx + 0.5) / float(n)) / float(n);
-                opening = sqrt(float(i) / float(n * n)) * vec2(cos(2.39996 * float(i)), sin(2.39996 * float(i)));
-                sum += clamp(look(vec2(pixel) + shift), 0.0, 1.0);
+                opening = sqrt(float(i) / float(count)) * vec2(cos(2.39996 * float(i)), sin(2.39996 * float(i)));
+                vec3 seen = clamp(look(vec2(pixel) + shift), 0.0, 1.0);
+                sum += seen;
+                low = min(low, seen);
+                high = max(high, seen);
             }
-            P[pixel.y * int(size.x) + pixel.x] = packUnorm4x8(vec4(sum / float(n * n), 1.0));
+            P[pixel.y * int(size.x) + pixel.x] = packUnorm4x8(vec4(sum / float(used), 1.0));
         }
         """;
 

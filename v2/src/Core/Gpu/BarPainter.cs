@@ -31,6 +31,8 @@ public sealed class BarPainter(GpuContext gpu) : IDisposable
         if (loaded != (width, height, channels)) Allocate(width, height, channels);
         this.shape = shape;
         int cells = width * height;
+        if (shape == BarShape.Smooth)
+            shown = [.. Enumerable.Range(0, channels).SelectMany(c => Smoothed(shown[(c * cells)..((c + 1) * cells)], width, height))];
         for (int t = 0; t * ChannelsPerTexture < channels; t++)
         {
             int first = t * ChannelsPerTexture;
@@ -159,6 +161,27 @@ public sealed class BarPainter(GpuContext gpu) : IDisposable
         foreach (int texture in (int[])[.. textures, tops, relief]) if (texture != 0) GL.DeleteTexture(texture);
         Array.Clear(textures);
         (tops, relief, loaded) = (0, 0, default);
+    }
+
+    /// <summary>
+    /// The mean of every cell and its neighbours, with weights 1 2 1 in both directions. Matter often ends from one cell to the
+    /// next, and without this the walls of a smooth surface would show the grid as grooves.
+    /// </summary>
+    private static float[] Smoothed(float[] values, int width, int height)
+    {
+        var rows = new float[values.Length];
+        var result = new float[values.Length];
+        Parallel.For(0, height, y =>
+        {
+            for (int x = 0, row = y * width; x < width; x++)
+                rows[row + x] = 0.5f * values[row + x] + 0.25f * (values[row + ((x - 1) & (width - 1))] + values[row + ((x + 1) & (width - 1))]);
+        });
+        Parallel.For(0, height, y =>
+        {
+            int row = y * width, above = ((y - 1) & (height - 1)) * width, below = ((y + 1) & (height - 1)) * width;
+            for (int x = 0; x < width; x++) result[row + x] = 0.5f * rows[row + x] + 0.25f * (rows[above + x] + rows[below + x]);
+        });
+        return result;
     }
 
     /// <summary>The highest value up to two cells away: so far a cell reaches in a smooth surface.</summary>

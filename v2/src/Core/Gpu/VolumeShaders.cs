@@ -357,6 +357,12 @@ internal static class VolumeShaders
             vec3 low = min(a, b), high = max(a, b);
             float near = max(max(low.x, max(low.y, low.z)), 0.0), far = min(high.x, min(high.y, high.z));
             if (endless > 0.5) { near = 0.0; far = reach; }
+            if (fog > 0.0) { // nothing is visible outside of a ball
+                vec3 off = eye - middle;
+                float b = dot(off, ray), h = b * b - dot(off, off) + fog * fog;
+                near = max(near, -b - sqrt(max(h, 0.0)));
+                far = h > 0.0 ? min(far, -b + sqrt(h)) : near;
+            }
             vec3 color = vec3(0.0), passed = vec3(1.0);
             vec3 line = light > 0.5 ? background * 0.55 : vec3(0.30, 0.34, 0.42);
             if (near < far) {

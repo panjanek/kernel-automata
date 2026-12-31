@@ -23,7 +23,14 @@ Every pixel is a bar as high as its value, up to the horizon. The world wraps ar
 distance is the same world again. Square bars show the pixels best, round ones are softer from near, and `smooth` looks
 like melted wax. Tired matter becomes a low trail behind its creatures.
 
-Worlds of 256 or 512 pixels are best. In finer ones the bars become too thin to be seen; `--bar-size` joins them.
+Worlds of 256 or 512 pixels are best for square and round bars. In finer ones they become too thin to be seen; `--bar-size` joins them.
+`smooth` is the other way round: the finer the run, the crisper the shape (`ka run --scale 4` for a world of 256 units). It is a surface of cubic
+splines through values that were smoothed a little, because joints between cells show up as ripples and grooves on steep walls.
+
+![Above: the walls before, and now with a grid. Below: one glider with its copies, and with fog](img/m7-surface.jpg)
+
+`--lines 16` makes the plane visible as a plane and shows the shape of a body where its lines climb over it. `--fog` leaves a single creature
+in the light.
 
 ## Materials of volumes
 
@@ -44,6 +51,9 @@ sees how large the world is. Copies right in front of the camera are faded out.
 All copies move in the same way. With `--follow` they all seem to stand still, so for a flight it is better to let the camera
 rest or turn slowly.
 
+If only one small creature is in the box, its copies stand in rows, and that looks like wallpaper. Two ways out: `--follow
+--no-frame` without `--endless` shows this one only, and `--endless --fog` lets its neighbours fade.
+
 ## Draft clips
 
 ![One picture of each of the 24 clips](img/m7-clips.jpg)
@@ -58,5 +68,20 @@ rest or turn slowly.
   creature that stays the same needs a slow turn.
 - **Repeated worlds show their grid** when only one creature is in the box, because all copies stand in rows. A camera that does not look
   along an axis hides it a little.
-- **Steep walls of `smooth` show ripples** as wide as a pixel. A finer run should make them smaller; not tried yet.
 - **Cut surfaces at the edge of a box** can be a feature: in `tubes` they show the rings inside.
+
+## Why some clips shook
+
+`berries`, `centipede` and a few others looked as if pictures were missing. In a steady motion the change from one picture to the next is
+almost the same as the change after it. So for every pattern of the film the two changes were compared: 1 means a steady motion, 0 that
+they have nothing in common, and below 0 matter goes back and forth. Three different causes came out.
+
+| Cause | Where | Remedy |
+|---|---|---|
+| Too much time between two pictures | All fast creatures, e.g. `berries` with 0.3 units of time per picture | A picture every 0.1 to 0.2 units of time |
+| The step is too large, and matter overshoots | `balls`: -0.38 with dt 0.1, 0.99 with 0.05. `berries`: 0.43, 0.80 and 0.96 with 0.1, 0.05 and 0.025. `bells`: 0.53, 0.83, 0.94 | A smaller `world.dt`, if the creature stays the same |
+| Matter flips from step to step with every dt | `centipede`: -0.78, -0.77, -0.77. `five-in-a-circle`: about 0 with all three | `--blend 2` or 4: the mean of neighbouring states |
+
+A smaller step is the clean solution, but it is a slightly different rule. `balls`, `centipede` and `five-in-a-circle` look the same with it.
+`bells` multiply sooner. **`berries` have their berries only with dt 0.1**: with steps half as long the balls grow together into folds, and the
+creature multiplies early. So its recipe stays as it is, and its pictures are means of three states.

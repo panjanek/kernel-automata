@@ -1,4 +1,5 @@
 using KernelAutomata.Cli;
+using KernelAutomata.Core.Model;
 using KernelAutomata.Core.Output;
 
 namespace KernelAutomata.Tests;
@@ -127,5 +128,25 @@ public class DrawingTests
         Assert.That(() => RenderCommand.MakeView(1024, 512, 2, [0, 0, 600, 10], null, false), Throws.TypeOf<UsageException>());
         Assert.That(RenderCommand.MakeView(512, 512, 1, null, 640, true, 360), Is.EqualTo(new View(0, 112, 512, 288, 640, 360)), "cut to the shape of the picture");
         Assert.That(RenderCommand.MakeView(1024, 512, 1, null, null, true, 256), Is.EqualTo(new View(0, 0, 1024, 512, 512, 256)));
+    }
+
+    [TestCase(1, 0, 0)]
+    [TestCase(-3, 5, 0)]
+    [TestCase(7, -9, 2)]
+    public void MeanOfStatesFollowsACreature(int dx, int dy, int dz)
+    {
+        // two planes with one full cell each; in the second state both have moved
+        var grid = new Grid(8, 4, dz == 0 ? 1 : 4);
+        float[] World(int x, int y, int z)
+        {
+            var state = new float[2 * grid.Cells];
+            int At(int a, int size) => ((a % size) + size) % size;
+            for (int plane = 0; plane < 2; plane++)
+                state[plane * grid.Cells + (At(z, grid.Depth) * grid.Height + At(y + plane, grid.Height)) * grid.Width + At(x, grid.Width)] = 1;
+            return state;
+        }
+        float[] sum = World(2, 1, 0);
+        RenderCommand.AddMoved(sum, World(2 + dx, 1 + dy, dz), grid, grid.IsFlat ? [dx, dy] : [dx, dy, dz]);
+        Assert.That(sum, Is.EqualTo(World(2, 1, 0).Select(v => 2 * v)));
     }
 }

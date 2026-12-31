@@ -307,6 +307,9 @@ are joined by an even change, more by a smooth curve that stands still between e
 | `--crop X,Y,W,H` | Only a part of the world; in a volume `X,Y,Z,W,H,D` |
 | `--width`, `--height` | Size of the picture. A flat world is cut to this shape |
 | `--frames 240` | Spreads the saved states over so many pictures. One state is enough for a walk around it |
+| `--blend 2` | Every picture is the mean of so many saved states in a row. Calms matter that flickers from step to step, see below. With `--follow` the mean moves along with the creature, which stays sharp |
+| `--fog 60` | Hides what is further than so many world units from what the camera looks at: one creature instead of rows of copies. Landscapes and `--endless` |
+| `--blur 1` | Depth blur: width of a point at the horizon in percent of the picture's height. Needs `--samples 4`. Landscapes and `--endless` |
 
 **Flat worlds as landscapes.** `--bars square`, `round` or `smooth` turns every pixel into a bar as high as its value. The
 world repeats up to the horizon, as it does in the simulation. With `--tilt 90` one looks straight down and sees the flat
@@ -316,7 +319,8 @@ picture, so a video can begin flat and end near the ground:
 ./src/Cli/bin/Release/net10.0/ka.exe render runs/mitosis --out runs/landscape.mp4 --bars square --palette abyss --tilt 90:90:30:9 --turn 0:0:25:50 --zoom 1:1.3:2.5:4 --bar-height 0.05:0.05:9:12
 ```
 
-`--bar-height` is the height of a full pixel in world units (default 10), `--bar-size` the width of a bar.
+`--bar-height` is the height of a full pixel in world units (default 10), `--bar-size` the width of a bar. `--lines 16` draws a
+faint grid on the plane, with a line every 16 units; it appears as the camera leaves the view from above.
 
 **Volumes** are lit by a lamp at the upper left.
 
@@ -338,6 +342,15 @@ picture, so a video can begin flat and end near the ground:
 
 **Creatures with a tail.** Tiredness and trails stay behind a creature. To let `--follow` look at its body, leave their channel
 out when the run is made: `ka run recipes/tired/stingray.json --watch a,b`.
+
+**When a video shakes.** Usually the world is not shown often enough: save a state for every picture, with little time between them
+(`--states-every 1` or 2, from `--states-from` on). Some matter really flips between two states from one step to the next, however small
+the steps are; `--blend 2` shows its mean. A smaller step, `ka run --set world.dt=0.05` with twice the steps, is the third remedy, but it
+can change the creature: [looks.md](docs/looks.md#why-some-clips-shook) lists examples.
+
+**One glider without copies.** `--follow --no-frame` moves the box along with the creature, so that it is never cut in half.
+
+**The film.** `tools/film.py` holds the 40 takes of the film and joins them on the bars of the music.
 
 **The clips.** `tools/clips.py` holds a list of finished shots, each a recipe with its length, camera and colours, and draws them:
 

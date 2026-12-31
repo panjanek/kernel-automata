@@ -23,7 +23,7 @@ public static class RunCommand
           --track-every N     steps between looks at the creatures; 0 turns tracking off (default 1 unit of time)
           --frames-every N    steps between PNG frames (default: only the last state)
           --states-every N    steps between saved states (default: only the last state)
-          --states-from N     first step to save (default 0)
+          --states-from N     first of these steps (default 0)
           --watch A,B         channels that make up the creatures (default all)
         {PaletteOption.Help}
         {VolumeOptions.Help}
@@ -88,10 +88,10 @@ public static class RunCommand
         Save(framesEvery < steps, statesEvery < steps && statesFrom == 0);
         while (step < steps && !cancel.IsCancellationRequested && observations.Last?.IsValid != false)
         {
-            long next = new[] { NextMultiple(metricsEvery), NextMultiple(framesEvery), NextMultiple(statesEvery), NextMultiple(trackEvery), NextTile(), steps }.Min();
+            long next = new[] { NextMultiple(metricsEvery), NextMultiple(framesEvery), NextState(), NextMultiple(trackEvery), NextTile(), steps }.Min();
             bool measure = next % metricsEvery == 0 || next == steps;
             bool tile = next == NextTile();
-            bool frame = next % framesEvery == 0 || next == steps, full = (next % statesEvery == 0 && next >= statesFrom) || next == steps;
+            bool frame = next % framesEvery == 0 || next == steps, full = IsState(next) || next == steps;
             float[]? previous = null, earlier = null;
             simulating.Start();
             if (measure)
@@ -127,7 +127,7 @@ public static class RunCommand
         if (interrupted)
         {
             state = engine.ReadState();
-            Save(step % framesEvery != 0, step % statesEvery != 0 || step < statesFrom); // unless already saved above
+            Save(step % framesEvery != 0, !IsState(step)); // unless already saved above
         }
         background.Finish();
         if (tiles.Count > 0)
@@ -189,6 +189,10 @@ public static class RunCommand
         return error == null ? summary : throw new RunFailedException(error, summary);
 
         long NextMultiple(long every) => every == 0 ? steps : (step / every + 1) * every;
+
+        bool IsState(long at) => at >= statesFrom && (at - statesFrom) % statesEvery == 0;
+
+        long NextState() => step < statesFrom ? statesFrom : statesFrom + ((step - statesFrom) / statesEvery + 1) * statesEvery;
 
         long NextTile() => Math.Max(step + 1, steps * (tiles.Count + 1) / SheetTiles);
 
