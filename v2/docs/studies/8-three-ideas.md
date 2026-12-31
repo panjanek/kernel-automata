@@ -213,7 +213,31 @@ it crawls. In volumes [bells](../../recipes/tired/bells.json) swim and divide.
 
 ![Creatures of tired matter in volumes](../img/study8-volumes.jpg)
 
-## 6. Limits
+## 6. When several meet
+
+Three to five copies of one creature were aimed at the middle of an empty world of 512 units (`tools/studies/gather.py`), in 4 to 12 worlds for
+each creature. Most turn before their bodies touch, because the rules reach further than the body. What follows depends on the creature:
+
+![Seven meetings, time runs to the right](../img/study8-gather.jpg)
+
+| Creature | Worlds | What happens |
+|---|---|---|
+| [medusas](../../recipes/meetings/medusas.json) | 4 | All four stop in front of each other, wait for a while and leave in other directions |
+| [stingrays](../../recipes/meetings/stingrays.json) | 7 | All three turn away and live on |
+| [frills](../../recipes/meetings/frills.json) | 7 | The same, slowly |
+| [beetles](../../recipes/meetings/beetles.json) | 6 | Of four, all live on in 2 worlds, one dissolves in 3, two in 1 |
+| [crowns](../../recipes/meetings/crowns.json) | 7 | One to three of the four stop and stay as wheels until the end of the run; the others fly off |
+| [ladders](../../recipes/meetings/ladders.json) | 7 | Most break into shorter pieces, which go on alone |
+| [centipedes](../../recipes/meetings/centipedes.json) | 12 | **New ones appear in the empty gap between them**, before any two have touched. Four became 5 or 6, five in a smaller world 7 to 14 |
+| [crowns-multiply](../../recipes/meetings/crowns-multiply.json) | 6 | They divide on their own; three became 7 to 9 |
+
+One centipede alone did not do this in any of its runs. So centipedes multiply when there are several, as the pairs of
+[study 5](5-collisions.md) do, but without contact. In the resolution of the film (4 pixels per unit) the five of the smaller world became 29.
+
+In volumes, three [balls](../../recipes/meetings/three-balls.json) and two [open mouths](../../recipes/meetings/two-mouths.json) were tried in 6
+worlds each, for 15 to 22 units of time. All of them lived on.
+
+## 7. Limits
 
 - *Full test* means 12 copies, turned and disturbed, one of them at double resolution, and 4 with half the time step. The numbers
   in the tables come from a quick test: one creature alone, one copy, one disturbed copy. About two in five of the finds chosen for the full
@@ -225,7 +249,7 @@ it crawls. In volumes [bells](../../recipes/tired/bells.json) swim and divide.
   the figure do not.
 - Speeds in body lengths favour small creatures.
 
-## 7. Repeat it
+## 8. Repeat it
 
 ```
 ka run recipes/tired/flock.json --steps 6000 --states-every 15 --out runs/flock
@@ -233,6 +257,7 @@ ka render runs/flock --out flock.mp4
 ka search recipes/tired --watch a,b --formulas 0.7        # needs recipes with the same channels
 python tools/studies/flock.py map 5000       # also: size, zones, starts, twist, volume, balls
 python tools/studies/flock.py meet 0 recipes/tired/small-comet.json      # also: density
+python tools/studies/gather.py meet recipes/tired/beetle.json 4 512 64   # section 6
 python tools/studies/tired.py random 2d 300  # also: known, compare, wake, onset
 python tools/studies/formulas.py 2d 300      # and formula_children.py
 python tools/studies/scaffold.py find 2d 100 # also: climb

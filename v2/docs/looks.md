@@ -72,7 +72,7 @@ If only one small creature is in the box, its copies stand in rows, and that loo
 
 ## The film
 
-`tools/film.py` holds 40 takes, one for each picked pattern, and cuts them to the bars of the music: most last two bars (5.4 seconds), quiet
+`tools/film.py` holds a title and 39 takes, one for each picked pattern, and cuts them to the bars of the music: most last two bars (5.4 seconds), quiet
 ones three, fast ones one. `python tools/film.py screenplay` prints which pattern is seen when. What making it taught:
 
 - **Look at stills from the real run.** A finer run takes another course after some time: a camera that was aimed at a creature in a coarse
@@ -80,6 +80,15 @@ ones three, fast ones one. `python tools/film.py screenplay` prints which patter
 - **Slowing a take down also shortens what one sees of the world's time.** The glider and the spinner no longer met until the take began later.
 - **Thin skins need fine runs.** The hood of `hooded-ball` is a closed shell with 256 cells to a side, and shreds with 128, although the creature
   is the same. `--look soft` shows it well with 128 too.
+- **Several individuals instead of copies.** A single creature in a small world is surrounded by copies that all move alike. The worlds in
+  `recipes/meetings/` are larger and hold several, each turned in its own way, so the camera can go far away.
+- **Begin close, end far.** A path of `--at` keeps the camera on one creature at first; then it moves to the place where they meet, while
+  `--zoom` opens the view. For landscapes `--tilt` should not end below about 35 degrees, or the nearest creature hides the rest.
+- **The edge of a saved start shows in the trail.** A creature is saved as a round piece of its world. `stingrays` therefore starts with a trail
+  that fades towards that edge.
+
+The title is drawn over the first take while the film is cut. `KA_LOGO` names an SVG file with one path, drawn before the first word;
+without it there is only text. `KA_FONTS` holds two font files, separated by a semicolon. `python tools/film.py title WORK OUT.png` shows it.
 
 ### In 4K with 60 pictures a second
 

@@ -350,7 +350,7 @@ can change the creature: [looks.md](docs/looks.md#why-some-clips-shook) lists ex
 
 **One glider without copies.** `--follow --no-frame` moves the box along with the creature, so that it is never cut in half.
 
-**The film.** `tools/film.py` holds the 40 takes of the film and joins them on the bars of the music.
+**The film.** `tools/film.py` holds the 39 takes of the film and joins them on the bars of the music.
 
 **The clips.** `tools/clips.py` holds a list of finished shots, each a recipe with its length, camera and colours, and draws them:
 
@@ -378,6 +378,8 @@ repository in a browser. One can search and filter, look at every pattern from n
 - `recipes/trails/`: creatures that sense where they have been, from [study 3](docs/studies/3-trails.md).
 - `recipes/shapes/`: creatures that live by other forms of growth and rings, from [study 4](docs/studies/4-shapes.md).
 - `recipes/collisions/`: pairs that multiply, stop, fuse or vanish, and a flock, from [study 5](docs/studies/5-collisions.md).
+- `recipes/meetings/`: several copies of one creature that meet or live side by side, from [study 8](docs/studies/8-three-ideas.md#6-when-several-meet).
+  They are not in the catalog.
 - `recipes/species/`: species that compete for the same matter, and `recipes/flow/`: creatures of matter that is never made or
   lost, from [study 6](docs/studies/6-species.md).
 - `recipes/volume/`: the first creatures of worlds with three dimensions, among them two cells that divide, and `tubes`, a
