@@ -103,6 +103,10 @@ far, the others are changed copies of the given recipes or random ones (`--rando
 of the given recipes are learned first, so that they are not reported as finds. A `creatures` folder of an earlier search
 can be given to continue from there. The same `--seed` repeats a search exactly.
 
+With `--formulas 0.7`, seven of ten new recipes also get a changed formula of growth: another shape of the bump, or a
+second condition that adds to it, damps, limits or switches it. Changes add up over generations. In equal tests it gave
+about as many finds as changing numbers alone, but more unusual shapes ([study 8](docs/studies/8-three-ideas.md)).
+
 A creature is kept when it passes two tests:
 
 1. **It lives alone.** It is cut out, settles alone for 100 units of time in an empty world and is cut out again. Then this

@@ -281,6 +281,37 @@ public class SearchTests
     }
 
     [Test]
+    public void ChangedFormulasAreValidForGenerations()
+    {
+        string[] names = [.. Directory.GetFiles(Path.Combine(TestRecipes.Folder(), "found"), "*.json"), .. Directory.GetFiles(Path.Combine(TestRecipes.Folder(), "volume"), "*.json")];
+        var formulas = new HashSet<string>();
+        for (int i = 0; i < names.Length; i++)
+        {
+            var parent = RecipeFile.Load(names[i]);
+            for (int generation = 0; generation < 8; generation++)
+            {
+                var child = Variation.Reform(parent, new Dice(3, 100 * i + generation));
+                Assert.That(Variation.Reform(parent, new Dice(3, 100 * i + generation)).Growth, Is.EqualTo(child.Growth), "the same dice give the same formula");
+                Assert.That(child.Growth.Count(g => g.Value != parent.Growth[g.Key]), Is.LessThanOrEqualTo(1), "one channel changes");
+                Assert.That(child.Params.Keys, Is.All.Matches<string>(p => child.Growth.Values.Any(g => g.Contains(p))), "no param is left over");
+                Assert.DoesNotThrow(() => _ = new SimulationModel(RecipeFile.Parse(RecipeFile.ToJson(child))), $"{child.Name}: {string.Join("; ", child.Growth.Values)}");
+                formulas.UnionWith(child.Growth.Values);
+                parent = child;
+            }
+        }
+        foreach (string piece in new[] { "skewbump(", "plateau(", "mix(", "max(", "min(", "gauss(", "sigmoid(", "*(1 - " })
+            Assert.That(formulas.Any(f => f.Contains(piece)), piece);
+    }
+
+    [Test]
+    public void FormulasWithoutParamsStayAsTheyAre()
+    {
+        var recipe = RecipeFile.Load(Path.Combine(TestRecipes.Folder(), "found", "glider-1726.json"));
+        recipe.Growth = new() { ["a"] = "bump(u_a, 0.1, 0.02)", ["b"] = "-1" };
+        Assert.That(Variation.Reform(recipe, new Dice(1, 1)).Growth, Is.EqualTo(recipe.Growth));
+    }
+
+    [Test]
     public void FlatRecipesAreCarriedIntoVolumes()
     {
         var flat = Directory.GetFiles(TestRecipes.Folder(), "*.json", SearchOption.AllDirectories).Select(f => RecipeFile.Load(f)).Where(Variation.CanBeCarried).ToArray();

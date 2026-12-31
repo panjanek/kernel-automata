@@ -183,7 +183,7 @@ public static partial class Variation
     }
 
     /// <summary>bump(x, center, width), also gauss and skewbump; x may contain one level of brackets.</summary>
-    [GeneratedRegex(@"\b(?:bump|gauss|skewbump)\((?:[^,()]|\([^()]*\))*,\s*(?<center>\w+)\s*,\s*(?<width>\w+)\s*(?:,\s*(?<other>\w+)\s*)?\)")]
+    [GeneratedRegex(@"\b(?:bump|gauss|skewbump)\((?<x>(?:[^,()]|\([^()]*\))*),\s*(?<center>\w+)\s*,\s*(?<width>\w+)\s*(?:,\s*(?<other>\w+)\s*)?\)")]
     private static partial Regex Bump();
 
     private static int[] Sides(bool volume) => volume ? [VolumeSize, VolumeSize, VolumeSize] : [WorldSize, WorldSize];

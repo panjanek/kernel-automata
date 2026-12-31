@@ -10,10 +10,11 @@ namespace KernelAutomata.Core.Search;
 /// <param name="Volume">Searches in worlds with three dimensions. Flat recipes are carried over, see <see cref="Variation.Carry"/>.</param>
 /// <param name="Amount">Largest change of a number, see <see cref="Variation.Mutate"/>.</param>
 /// <param name="Distance">How different a creature must be from all others, see <see cref="Traits.DistanceTo"/>.</param>
+/// <param name="Formulas">Share of the new recipes in which a formula is changed too, see <see cref="Variation.Reform"/>.</param>
 /// <param name="Watched">Channels that make up the creatures, the same numbers in all recipes. Default: all.</param>
 public sealed record SearchPlan(
     IReadOnlyList<Recipe> Given, IReadOnlyList<int> RandomChannels, long Seed = 1, double Amount = 0.25, double Distance = 1, int Trials = 6, bool Flow = false, bool Volume = false,
-    IReadOnlyList<int>? Watched = null);
+    double Formulas = 0, IReadOnlyList<int>? Watched = null);
 
 /// <param name="From">What it was made from: a recipe, another creature or "random".</param>
 /// <param name="Known">Comes from an unchanged recipe the search was given.</param>
@@ -88,6 +89,12 @@ public sealed class CreatureSearch
     private Trial Make(int number)
     {
         var dice = new Dice(plan.Seed, number);
+        var trial = Make(number, dice);
+        return plan.Formulas > 0 && dice.Chance(plan.Formulas) ? trial with { Recipe = Variation.Reform(trial.Recipe, dice) } : trial;
+    }
+
+    private Trial Make(int number, Dice dice)
+    {
         string name = $"experiment-{number}";
         if (archive.Count > 0 && dice.Chance(ShareFromCreatures))
         {
