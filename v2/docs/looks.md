@@ -121,3 +121,7 @@ they have nothing in common, and below 0 matter goes back and forth. Three diffe
 A smaller step is the clean solution, but it is a slightly different rule. `balls`, `centipede` and `five-in-a-circle` look the same with it.
 `bells` multiply sooner. **`berries` have their berries only with dt 0.1**: with steps half as long the balls grow together into folds, and the
 creature multiplies early. So its recipe stays as it is, and its pictures are means of three states.
+
+`berries` also has a skin of its first channel around the balls, thinner than a cell, which `solid` draws as torn green shreds. A run with
+twice as many cells to a side makes the skins larger, not whole. What helped was a colour close to that of the balls:
+`--colors "#000000,#ff6fa8,#ff5233,#4d73ff"`. The shreds are still there but no longer catch the eye.

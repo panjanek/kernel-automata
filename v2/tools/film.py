@@ -42,7 +42,7 @@ TAKES = {
     # the title, then a slow beginning
     "medusas": ("meetings/medusas", 8, 4, 20, 0.2, f"{RELIEF} --palette abyss --at 117,81:128,99:142,115:160,135:186,164:204,210:207,243:206,257:206,269:207,280:205,290:203,298:200,305 --turn 0:0:0:15:45:70 --tilt 90:90:90:62:46:40 --bar-height 0.3:0.3:0.3:7:11:11 --zoom 2.4:2.4:2.3:1.5:0.95:0.6"),
     # drums: single creatures on the move
-    "berries": ("tired/berries", 2, 2, 20, 0.1, f"fade=1 blend=3 keep=1 --look solid --palette neon {ALONE} --turn 0:110 --tilt 25:10 --zoom 3:3.4"),
+    "berries": ("tired/berries", 2, 2, 20, 0.1, f"fade=1 blend=3 keep=1 --look solid --colors #000000,#ff6fa8,#ff5233,#4d73ff {ALONE} --turn 0:110 --tilt 25:10 --zoom 3:3.4"),
     "beetles": ("meetings/beetles", 2, 4, 40, 0.2, "--palette lava --at 302,217:285,234:258,246:250,250 --zoom 4.6:3.6:1.8:1.15"),
     "glider-meets-spinner": ("collisions/glider-meets-spinner", 2, 4, 34, 0.2, "--palette neon --at 138,99:154,147 --zoom 1.3:1.65"),
     "dividers-that-stopped": ("meetings/dividers-that-stopped", 2, 4, 40, 0.1, f"{RELIEF} --palette dusk --at 284,210:250,212:252,238:256,262 --turn 0:0:20:45 --tilt 90:86:54:40 --bar-height 0.3:1:9:11 --zoom 4.6:3.8:1.8:1.05"),
@@ -70,7 +70,7 @@ TAKES = {
     # all instruments again
     "stingrays": ("meetings/stingrays", 2, 4, 8, 0.1, f"fade=0.2 {RELIEF} --palette dusk --at 150,200:200,222:256,250 --turn 0:40 --tilt 62:40 --bar-height 13 --zoom 2.2:1.4:0.75"),
     "divider-3d": ("volume/divider", 2, 2, 97, 0.2, "--look solid --palette lava --endless --fog 45 --samples 2 --at 24,40.2,15.7 --turn 0:60 --tilt 20:25 --zoom 2.4:1.6"),
-    "two-mouths": ("meetings/two-mouths", 1, 2, 6, 0.1, "--look solid --palette aurora --no-frame --samples 2 --turn 0:50 --tilt 10:25 --zoom 2.4"),
+    "two-mouths": ("meetings/two-mouths", 1, 2, 6, 0.1, "--look solid --palette aurora --no-frame --samples 2 --turn 0:50 --tilt 10:25 --zoom 2.3:1.8"),
     "snail": ("tired/snail", 1, 2, 30, 0.1, f"--look solid --palette abyss {ALONE} --turn 10:60 --tilt 12:25 --zoom 2.4"),
     "brain": ("volume-found/worm-1203", 1, 2, 20, 0.1, f"blend=2 --look solid --palette dusk {ALONE} --turn 0:60 --tilt 25:10 --zoom 3.4"),
     "bowls": ("tired/bowls", 1, 2, 60, 0.2, "--look solid --palette aurora --endless --samples 2 --turn 0:30 --tilt 20:30 --zoom 1.3:1.5"),
