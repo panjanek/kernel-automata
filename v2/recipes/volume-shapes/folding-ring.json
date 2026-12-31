@@ -1,0 +1,298 @@
+{
+ "schema": 1,
+ "name": "folding-ring",
+ "notes": "One ring of living tube. It grows longer, folds like brain coral and never touches itself. params.m and params.s scale the centres and widths of growth: at 1.2 and 0.7 it hardly changes. Rule: glider-0514 carried into a volume. See docs/studies/7-only-in-3d.md.",
+ "world": {
+  "size": [
+   128,
+   128,
+   64
+  ],
+  "dt": 0.1
+ },
+ "channels": [
+  "a",
+  "b",
+  "c"
+ ],
+ "kernels": {
+  "a_from_a": {
+   "rings": [
+    {
+     "r": 9.6431,
+     "width": 2.6741,
+     "weight": -1,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 15.0
+    },
+    {
+     "r": 2.62,
+     "width": 2.2054,
+     "weight": 0.093393,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 10.339
+    }
+   ],
+   "angular": 0
+  },
+  "c_from_a": {
+   "rings": [
+    {
+     "r": 12.3609,
+     "width": 1.5223,
+     "weight": 0.15177,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 17.689
+    },
+    {
+     "r": 16.875,
+     "width": 3.75,
+     "weight": 0.35,
+     "innerSlope": 1,
+     "outerSlope": 0.88407,
+     "cutoff": 30.0
+    }
+   ],
+   "angular": 0
+  },
+  "b_from_a": {
+   "rings": [
+    {
+     "r": 4.0312,
+     "width": 1.875,
+     "weight": -1,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 10.594
+    },
+    {
+     "r": 9.8447,
+     "width": 3.2812,
+     "weight": 1.1833,
+     "innerSlope": 1.2258,
+     "outerSlope": 1,
+     "cutoff": 13.126
+    }
+   ],
+   "angular": 0
+  },
+  "b_from_b": {
+   "rings": [
+    {
+     "r": 2.1586,
+     "width": 1.0,
+     "weight": 1,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 5.44
+    },
+    {
+     "r": 6.7364,
+     "width": 3.0737,
+     "weight": -1.3222,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 16.668
+    }
+   ],
+   "angular": 0
+  },
+  "a_from_b": {
+   "rings": [
+    {
+     "r": 4.0312,
+     "width": 1.875,
+     "weight": 1,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 10.594
+    },
+    {
+     "r": 11.25,
+     "width": 3.2812,
+     "weight": -1.1833,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 15.0
+    }
+   ],
+   "angular": 0
+  },
+  "c_from_b": {
+   "rings": [
+    {
+     "r": 4.8764,
+     "width": 1.5223,
+     "weight": -0.051975,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 10.204
+    },
+    {
+     "r": 16.6697,
+     "width": 3.75,
+     "weight": 0.35,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 29.795
+    }
+   ],
+   "angular": 0
+  },
+  "c_from_c": {
+   "rings": [
+    {
+     "r": 4.4985,
+     "width": 1.8058,
+     "weight": 0.12682,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 10.819
+    },
+    {
+     "r": 10.853,
+     "width": 5.0995,
+     "weight": -0.48748,
+     "innerSlope": 2.3054,
+     "outerSlope": 1.7108,
+     "cutoff": 22.89
+    }
+   ],
+   "angular": 0
+  },
+  "b_from_c": {
+   "rings": [
+    {
+     "r": 6.3736,
+     "width": 1.5223,
+     "weight": -0.051975,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 11.702
+    },
+    {
+     "r": 17.6236,
+     "width": 3.75,
+     "weight": 0.35,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 30.0
+    }
+   ],
+   "angular": 0
+  },
+  "a_from_c": {
+   "rings": [
+    {
+     "r": 5.6105,
+     "width": 1.5223,
+     "weight": -0.051975,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 10.939
+    },
+    {
+     "r": 16.875,
+     "width": 3.75,
+     "weight": 0.35,
+     "innerSlope": 1,
+     "outerSlope": 1,
+     "cutoff": 30.0
+    }
+   ],
+   "angular": 0
+  }
+ },
+ "potentials": {
+  "u_a": [
+   {
+    "kernel": "a_from_a",
+    "from": "a",
+    "weight": 0.93844
+   },
+   {
+    "kernel": "a_from_b",
+    "from": "b",
+    "weight": 0.79894
+   },
+   {
+    "kernel": "a_from_c",
+    "from": "c",
+    "weight": -0.44444
+   }
+  ],
+  "u_b": [
+   {
+    "kernel": "b_from_a",
+    "from": "a",
+    "weight": -0.2923
+   },
+   {
+    "kernel": "b_from_b",
+    "from": "b",
+    "weight": 0.67667
+   },
+   {
+    "kernel": "b_from_c",
+    "from": "c",
+    "weight": 1.2963
+   }
+  ],
+  "u_c": [
+   {
+    "kernel": "c_from_a",
+    "from": "a",
+    "weight": -1
+   },
+   {
+    "kernel": "c_from_b",
+    "from": "b",
+    "weight": 0.88889
+   },
+   {
+    "kernel": "c_from_c",
+    "from": "c",
+    "weight": 0.67667
+   }
+  ]
+ },
+ "params": {
+  "mu_a": 0.066605,
+  "sigma_a": 0.031095,
+  "mu_b": 0.10462,
+  "sigma_b": 0.023467,
+  "mu_c": 0.060769,
+  "sigma_c": 0.01901,
+  "m": 1.0,
+  "s": 0.85
+ },
+ "growth": {
+  "a": "bump(u_a, m*(mu_a), m*s*(sigma_a))",
+  "b": "bump(u_b, m*(mu_b), m*s*(sigma_b))",
+  "c": "bump(u_c, m*(mu_c), m*s*(sigma_c))"
+ },
+ "init": {
+  "type": "creature",
+  "seed": 1,
+  "noise": 0.2,
+  "patch": {
+   "size": [
+    62,
+    62,
+    10
+   ],
+   "scale": 1,
+   "data": "7d3RetsgEIRR3v+l6W2+1JJghxjZOv9lyjRtLNgZZ720BgAAAAAAAAAAAADArek/CKSTf0E/INEO6V+sHZYfLhvRny25lF/8+fkfX//XTlaM/1yK4sNVow/EyUsy/DRVxa+WTm2E/xZH6slN/Gt5rp49PKrf+pdg/uhapu41dV+lrpz21J+r3vWs7dxj4emQnUxbz9SdtSSsgmEFDqt/5jxC1xM6rtDthU4zdLmhw07dfZgs0lQTJyrkMbY9K8VOy/slo+LLL1+fDOMnxPmCC/nlv+1swciP9XDN3GtSEh+t63M1tNfEr5ZO7aOjh6mmntzCrwtVpJ49eWrf+peg1zzyfnWv5pJOTf3nD9u99lj1dMhOpq1n6s5aElbBsAKH1T9zHqHrCR1X6PZCpxm63NBhh+7+KxJ0E6Df+pvc5NXelYGjLZbs0NcrB/Una67lffRU7KUtdbJi7udSeuOw/0UG7rMVuC9TV/bB52fgFSl2pzoKFgV1v4dakny/+hOflq0pdqf6CzJwsRLtrKHLMnDJeYSuJ3NcodsLnWbocvMMnAXo/Rk4ys9+iywDy8AysAwsA8vAMrAMLAPLwDKwDCwDy8DQC60XWi+0Xmi90HqhJUlqvdB6ofVC64XWC60XGmZimYnVzMQyE8tMLDOxTJZqZmKZiWUmVjMTy0wsM7HMxAIAAAAAAAAAAAAAAC3phm7vn8fVphvoo4+PnveYFLUj+pHemrL4dMVoT1FZfLhq5hV9+dXhh6kufrV0tvttoXq+62+ZutLteAt1rT+VulItvkHtaXnHJrvL6bD1TN1aS8IqGFbgsPpnziN0PaHjCt1e6DRDl5s67NDdL5lLlX2eFz7R+61zoQ+2xpi8j00quNtc6JHPgPQbzsRaMtOyJaNEHjYX+qEzsUx2pm4PmCptJtZj50IXf69wj7nQ4Uyskuu50VzoSlJIXK650D5NbLLzR91uNKXvPZAfrhqRny+4kF/+284WZOl+9jWZFx8tqzyLi9Qz2+jkcZjagxXxf8vXqGfPnsq3/iXoVY+8W93r6l751j811J+qrj0tn7tLwtMhO5m2nqlZNQgr0c4aGlb/0HmEridzXKHbC51m6HJDhy1BP3eqdPDfTn7kyct9j/uJZuXbMvDBwkH92YpL9dxf3qYvlDteMv378V54N+xykH+bnWHYamfmEudR3YOV46+/torzp8dCdWLua5+kWKSOUuxT1Z+XJB+v3rDHFr1DtuNcy07ksBqseje2VAWzChxW/8x5hK4ndFyh2wud5u4MnAXo3fcyRYkqTXNpklwZZWXg22bgtb/JnZH3Hsj7zKl4fiBfH5p3zMCj7xveLAMX1DKwDPwWdU/Unbr0vrwMLANvycBvr2MrM/B89d+bgTPHlbm90GmGLjdO0DLw/gychWcZWAaWgWVgGVgGloGpZWAZWAaWgWVgGfgpGbg1vdB6ofVC64XWCy0D66zVC930QsvAeqH1Qje90Hqhn9ALbSaWmVhmYpmJZSaWmVhmYlGbiWUmlplYZmI1M7HMxDITy91I7kZyN5K7kdyN5G4kdyNRuxvJ3UjuRnI3kruRpFh3I31R/I4uog56pWodR610g3dye3h0c3l0a3p0Y3t0W3x0U/3MK/ryq8MPU138aums41qonneay9QVd38Lde3NVupKtfgGtaflHZvsLqfD1jN1ay0Jq2BYgcPqnzmP0PWEjit0e6HTDF1u6rDjjyOkAxyyVAMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA+Hr+AQ=="
+  },
+  "places": [
+   {
+    "x": 64,
+    "y": 64,
+    "z": 32
+   }
+  ]
+ }
+}

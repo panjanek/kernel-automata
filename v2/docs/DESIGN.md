@@ -308,7 +308,7 @@ differ from the 22 known ones: 12 dividers, 10 spinners, 8 gliders, 4 wobblers a
 | **M3 Search** (done) | Batching, isolation test, archive, `isolate` | An unattended run yields 20 or more distinct verified specimens (reached: 36 in 15 minutes, 35 confirmed by further tests) |
 | **M4 Research** (done) | The studies below | Each has a short written result, including negative ones (reached) |
 | **M5 New physics** (done) | Mass conservation, rules carried by matter: [study 6](studies/6-species.md) | A stable world with two or more competing species (reached: three species, 8 of 8 worlds, 2000 units of time) |
-| **M6 Smooth life in 3D** | Building and exploring it, in the steps below | Each step has its own goal |
+| **M6 Smooth life in 3D** (done) | Building and exploring it, in the steps below | Each step has its own goal (all reached) |
 | **M7 Gallery and video** | Palettes, high-resolution masters, published recipes and specimens | Someone else replays a specimen from the repository |
 
 **Studies in M4** and what they gave:
@@ -345,7 +345,7 @@ worlds of 256² with a ring of radius 6, made to see that the engine can do it, 
 | **M6b Seeing it** (done) | Slices, and a lit volume seen from a moving camera; sheets and videos from saved states | One saved state gives a picture in which the shape of a creature is clear (reached) |
 | **M6c First life** (done) | Carry 2D recipes over. The same radii weigh distances differently in a volume, so growth centres must be found again with sweeps. Tracking, cutting out and the survival test in 3D | One 3D creature survives alone, turned and disturbed (reached: five do in every copy, see below) |
 | **M6d Search** (done) | `ka search` for volumes | An unattended run yields 10 or more distinct verified creatures (reached: 27 in 51 minutes, 21 of them steady in every further copy, see below) |
-| **M6e Only in 3D** | Closed shells, tubes, knots and links, corkscrew paths | A short written result, including negative ones |
+| **M6e Only in 3D** (done) | Closed shells, tubes, knots and links, corkscrew paths | A short written result, including negative ones (reached: [study 7](studies/7-only-in-3d.md)) |
 
 **Speed of M6a**, `ka bench --volume`, two channels, in ms per step. While this was measured another program kept half of the
 processor busy, which slows this GPU because the two share power and memory: flat worlds took 2.5 times longer than in
@@ -426,6 +426,20 @@ kept [27 creatures](../recipes/volume-found/README.md):
   and 15% are too much like a creature that is known.
 - *Speed:* finding the bodies held the search back at first, not the GPU. It now takes a third of the time and gives
   the same numbers. The copy at double resolution is made only for creatures that passed everything else.
+
+**Only in 3D (M6e).** [Study 7](studies/7-only-in-3d.md) in short: tubes tied into knots stay tied, also while they grow;
+hollow balls of membrane hold but do not heal; the corkscrew changes hands now and then unless a term fixes its hand.
+
+**A wrong first step, found in M6e.** A ring that lived in a world of 64³ died in one of 128³. The first step after the start
+of the program was wrong there, by up to a seventh of the full range, and every later step was right. The cause is Intel's
+driver (32.0.101.9028): when a pass that needs more private memory than any before it runs for the first time, it spoils the
+pass that is still running. Now every shader waits until the queue is empty before it runs for the first time.
+
+- *Affected:* volumes with 3 or 4 channels and a height of 128 or 512, if they came first in a process. Flat worlds of six
+  sizes with 1 to 6 channels were tried one by one, each in a new process, and all were right.
+- *Why the self-test missed it:* it always began with a small world, and only the first world of a process can go wrong. It
+  now begins with a case that failed 3 of 3 times before the change.
+- *Earlier results:* the three finds of M6d with three channels were tested again in 13 copies each, and all lived.
 
 ## 9. First implementation steps (M1, done)
 

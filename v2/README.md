@@ -312,6 +312,8 @@ creature is the safest thing to share: it starts alone, and it has already survi
   world of tubes that close into rings ([results](docs/DESIGN.md#8-roadmap)).
 - `recipes/volume-found/`: 27 creatures with three dimensions found by `ka search --volume`, with
   [an overview](recipes/volume-found/README.md). Among them the first that fly straight, in circles and along a corkscrew.
+- `recipes/volume-shapes/`: knots, linked rings and hollow balls of living matter, and a corkscrew that keeps its hand, from
+  [study 7](docs/studies/7-only-in-3d.md).
 - `recipes/smoothlife.json`: SmoothLife gliders that turn into a net.
 - `recipes/from-v1/`: 63 patterns converted from v1 by `tools/convert_v1.py`, as starting points for search.
 - `recipes/found/`: 35 creatures found by `ka search`, with [an overview](recipes/found/README.md). Each file holds the
@@ -326,15 +328,17 @@ creature is the safest thing to share: it starts alone, and it has already survi
 | **M3 Search** (done) | Many small worlds per batch, random and mutated recipes, an isolation test that checks whether a creature survives alone, an archive that collects variety, `ka search` and `ka isolate` | An unattended run yields 20 or more distinct verified creatures (reached: 36 in 15 minutes, 35 of them confirmed by further tests) |
 | **M4 Research** (done) | The studies below, each with a short written result, including negative ones | All five studies are written up (reached) |
 | **M5 New physics** (done) | Matter that moves and keeps its amount, rules carried by matter, several species in one world | A stable world with two or more competing species (reached: [study 6](docs/studies/6-species.md)) |
-| **M6 Smooth life in 3D** (in progress) | Done: the engine, lit pictures and videos, creatures cut out and tested in volumes, a search among volumes. Open: shapes that only exist in 3D | A creature survives alone, turned and disturbed (reached: five). Then 10 different ones from a search (reached: 27 in 51 minutes), and a written study |
+| **M6 Smooth life in 3D** (done) | The engine, lit pictures and videos, creatures cut out and tested in volumes, a search among volumes, shapes that only exist in 3D | A creature survives alone, turned and disturbed (reached: five). Then 10 different ones from a search (reached: 27 in 51 minutes), and a written study (reached: [study 7](docs/studies/7-only-in-3d.md)) |
 
-Studies in M4, each with its results:
+Studies, each with its results:
 
 1. **[Chirality](docs/studies/1-chirality.md):** rules that tell left from right.
 2. **[Do more colours matter?](docs/studies/2-colours.md)** A second one does, a third one did not.
 3. **[Slow channels](docs/studies/3-trails.md):** a channel that remembers where a creature has been.
 4. **[Growth and ring shapes](docs/studies/4-shapes.md):** what switches division on and off, and a compass.
 5. **[Collisions](docs/studies/5-collisions.md):** what creatures do when they meet. Some multiply.
+6. **[Species](docs/studies/6-species.md):** matter that moves, and three species that keep each other alive.
+7. **[Only in 3D](docs/studies/7-only-in-3d.md):** living knots stay tied, hollow balls hold, a corkscrew changes hands.
 
 The steps of M6 and the later milestone M7 (gallery and videos) are in [docs/DESIGN.md](docs/DESIGN.md#8-roadmap).
 
