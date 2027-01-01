@@ -6,13 +6,11 @@ fly, divide and meet each other. This repository holds a program that runs these
 and 292 recipes to start from. The rules are relatives of [SmoothLife](https://arxiv.org/abs/1111.1567) and
 [Lenia](https://arxiv.org/abs/1812.05433).
 
-![Title of the film: Claude Re-invents Smooth Life. Conway's Game of Life generalized to real numbers and 3D](docs/img/film-title.jpg)
+[![Title of the film: Claude Re-invents Smooth Life. Conway's Game of Life generalized to real numbers and 3D](docs/img/film-title.jpg)](https://www.youtube.com/watch?v=qNDCrqow01w)
 
 ## The film
 
-<!-- FILM LINK: when the film is online, replace the next line with
-**[Watch "Claude Re-invents Smooth Life"](https://www.youtube.com/watch?v=...)** (3:49, 4K) -->
-**"Claude Re-invents Smooth Life"** (3:49, 4K): *the link follows as soon as the film is online.*
+**[Watch "Claude Re-invents Smooth Life"](https://www.youtube.com/watch?v=qNDCrqow01w)** (3:49, 4K)
 
 The film shows 34 worlds, each calculated from one recipe in this repository. No creature in it is drawn or animated by hand: the
 recipe gives the rule and the start, and the program does the rest. Version 2 of the program, the recipes and the film were made with Claude.
