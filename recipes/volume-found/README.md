@@ -18,7 +18,7 @@ changed copies of creatures that were known by then gave 21. Afterwards every fi
 - *Without the GPU*: all 27 also live in `tools/replay.py`, which needs only NumPy.
 
 New means different from the creatures in `recipes/volume` and from each other, by the measure described in the
-[README](../../README.md#searching-for-creatures). Nobody has compared them with the literature yet.
+[manual](../../docs/manual.md#searching-for-creatures). Nobody has compared them with the literature yet.
 
 | Creature | Channels | What it does | Same in 13 copies | Made from |
 |---|---|---|---|---|

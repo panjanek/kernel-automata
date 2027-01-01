@@ -1,7 +1,7 @@
 # Kernel Automata v2: review, design and roadmap
 
-Status: M1, M2 and M3 are built (see [the README](../README.md) for how they work today); the rest is planned. Written 2026-12-30.
-Numbers marked *measured* come from the prototype in `v2/prototype`, run on this
+Status: M1, M2 and M3 are built (see [the manual](manual.md) for how they work today); the rest is planned. Written 2026-12-30.
+Numbers marked *measured* come from the prototype in `tools/prototype`, run on this
 machine (Intel Arc 140T integrated GPU, Core Ultra 7 265H, 64 GB). Compatibility with v1 is not a goal.
 
 ## 1. Summary
@@ -210,7 +210,7 @@ million gives an unrelated picture within 500 steps. Another GPU's rounding will
 
 ## 7. The command-line application
 
-Working name `ka`. Available today: everything below. The README and `ka help` have the
+Working name `ka`. Available today: everything below. The manual and `ka help` have the
 exact options; this section is the original sketch.
 
 | Command | Purpose |
@@ -447,7 +447,7 @@ pass that is still running. Now every shader waits until the queue is empty befo
 
 ## 9. First implementation steps (M1, done)
 
-1. Create `v2/src` with a core library, a CLI project and a test project, on .NET 10.
+1. Create `src` with a core library, a CLI project and a test project, on .NET 10.
 2. Move the prototype's `Engine.cs` over: split FFT code generation from the pipeline, add device-limit checks.
 3. Port the correctness test (FFT against direct convolution, all channel and kernel types) as `ka selftest`. Add a
    mirror-symmetry test and a repeatability test.

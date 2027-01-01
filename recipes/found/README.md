@@ -11,7 +11,7 @@ time step, for 1000 units of time, and on the CPU with `tools/replay.py`. `wobbl
 and was left out. `glider-1480` dies when the time step is halved, so it belongs to its `dt` of 0.1.
 
 New means different from the creatures of the recipes in this repository, by the measure described in the
-[README](../../README.md#searching-for-creatures). Nobody has compared them with the literature yet. All of them descend
+[manual](../../docs/manual.md#searching-for-creatures). Nobody has compared them with the literature yet. All of them descend
 from v1 patterns or from `chiral-hoppers`; the 409 random recipes of the run gave none.
 
 | Creature | Channels | What it does | Made from |

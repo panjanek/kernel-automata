@@ -57,3 +57,7 @@ nunit-*.xml
 *.user
 
 .idea
+
+# Runs of ka, and Python
+runs/
+__pycache__/

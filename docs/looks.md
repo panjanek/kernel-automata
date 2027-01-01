@@ -1,7 +1,7 @@
 # Looks: palettes, materials and views
 
 How the same states look with the options of `ka render`. What each option does is in the
-[README](../README.md#pictures-and-videos).
+[manual](manual.md#pictures-and-videos).
 
 ## Palettes
 

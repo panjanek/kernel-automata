@@ -1,12 +1,12 @@
-# Kernel Automata v2
+# Manual
 
 A command-line lab for continuous cellular automata (SmoothLife, Lenia and relatives): describe a world in a JSON
 recipe, run it fast on the GPU, get metrics, states and frames as files. Background, measurements and roadmap are in
-[docs/DESIGN.md](docs/DESIGN.md).
+[docs/DESIGN.md](DESIGN.md).
 
 ## Getting started
 
-Needs the .NET 10 SDK and a GPU with OpenGL 4.5. From this folder:
+Needs the .NET 10 SDK and a GPU with OpenGL 4.5. From the root of the repository:
 
 ```powershell
 dotnet build src/Cli -c Release
@@ -105,7 +105,7 @@ can be given to continue from there. The same `--seed` repeats a search exactly.
 
 With `--formulas 0.7`, seven of ten new recipes also get a changed formula of growth: another shape of the bump, or a
 second condition that adds to it, damps, limits or switches it. Changes add up over generations. In equal tests it gave
-about as many finds as changing numbers alone, but more unusual shapes ([study 8](docs/studies/8-three-ideas.md)).
+about as many finds as changing numbers alone, but more unusual shapes ([study 8](studies/8-three-ideas.md)).
 
 A creature is kept when it passes two tests:
 
@@ -288,7 +288,7 @@ How volumes are drawn is described in [Pictures and videos](#pictures-and-videos
 
 ## Pictures and videos
 
-[docs/looks.md](docs/looks.md) shows all palettes, materials and views side by side.
+[docs/looks.md](looks.md) shows all palettes, materials and views side by side.
 
 **Colours.** `--palette NAME` gives every channel a colour of its own: `neon` (default), `ember`, `ocean`, `mono`, and `paper`
 on light ground. In the others a channel runs through several colours from faint to strong matter: `lava`, `aurora`, `abyss`,
@@ -364,7 +364,7 @@ out when the run is made: `ka run recipes/tired/stingray.json --watch a,b`.
 **When a video shakes.** Usually the world is not shown often enough: save a state for every picture, with little time between them
 (`--states-every 1` or 2, from `--states-from` on). Some matter really flips between two states from one step to the next, however small
 the steps are; `--blend 2` shows its mean. A smaller step, `ka run --set world.dt=0.05` with twice the steps, is the third remedy, but it
-can change the creature: [looks.md](docs/looks.md#why-some-clips-shook) lists examples.
+can change the creature: [looks.md](looks.md#why-some-clips-shook) lists examples.
 
 **One glider without copies.** `--follow --no-frame` moves the box along with the creature, so that it is never cut in half.
 
@@ -386,33 +386,33 @@ creature is the safest thing to share: it starts alone, and it has already survi
 
 ## Recipes
 
-**[docs/catalog.html](docs/catalog.html) shows all of them** as pictures with a short description: open it from a copy of this
+**[docs/catalog.html](catalog.html) shows all of them** as pictures with a short description: open it from a copy of this
 repository in a browser. One can search and filter, look at every pattern from near and at six moments, and tick favourites.
 `tools/catalog.py` draws it; the texts are in `tools/catalog.json` and in the overviews below.
 
 - `recipes/chiral-hoppers.json`: gliders that all circle the same way.
-- `recipes/colours/`: creatures that changed when they got a second colour, from [study 2](docs/studies/2-colours.md).
-- `recipes/chiral/`: what a rule that tells left from right does to creatures, from [study 1](docs/studies/1-chirality.md).
-- `recipes/trails/`: creatures that sense where they have been, from [study 3](docs/studies/3-trails.md).
-- `recipes/shapes/`: creatures that live by other forms of growth and rings, from [study 4](docs/studies/4-shapes.md).
-- `recipes/collisions/`: pairs that multiply, stop, fuse or vanish, and a flock, from [study 5](docs/studies/5-collisions.md).
-- `recipes/meetings/`: several copies of one creature that meet or live side by side, from [study 8](docs/studies/8-three-ideas.md#6-when-several-meet),
+- `recipes/colours/`: creatures that changed when they got a second colour, from [study 2](studies/2-colours.md).
+- `recipes/chiral/`: what a rule that tells left from right does to creatures, from [study 1](studies/1-chirality.md).
+- `recipes/trails/`: creatures that sense where they have been, from [study 3](studies/3-trails.md).
+- `recipes/shapes/`: creatures that live by other forms of growth and rings, from [study 4](studies/4-shapes.md).
+- `recipes/collisions/`: pairs that multiply, stop, fuse or vanish, and a flock, from [study 5](studies/5-collisions.md).
+- `recipes/meetings/`: several copies of one creature that meet or live side by side, from [study 8](studies/8-three-ideas.md#6-when-several-meet),
   and `gliders-and-spinners`, a pair of study 5 in four places. They are not in the catalog.
 - `recipes/species/`: species that compete for the same matter, and `recipes/flow/`: creatures of matter that is never made or
-  lost, from [study 6](docs/studies/6-species.md).
+  lost, from [study 6](studies/6-species.md).
 - `recipes/volume/`: the first creatures of worlds with three dimensions, among them two cells that divide, and `tubes`, a
-  world of tubes that close into rings ([results](docs/DESIGN.md#8-roadmap)).
+  world of tubes that close into rings ([results](DESIGN.md#8-roadmap)).
 - `recipes/volume-found/`: 27 creatures with three dimensions found by `ka search --volume`, with
-  [an overview](recipes/volume-found/README.md). Among them the first that fly straight, in circles and along a corkscrew.
+  [an overview](../recipes/volume-found/README.md). Among them the first that fly straight, in circles and along a corkscrew.
 - `recipes/volume-shapes/`: knots, linked rings and hollow balls of living matter, and a corkscrew that keeps its hand, from
-  [study 7](docs/studies/7-only-in-3d.md).
+  [study 7](studies/7-only-in-3d.md).
 - `recipes/tired/`: creatures of matter that gets tired, and crowds that agree on a direction (`flock`, `column`, `comets`,
-  `herd` and, in three dimensions, `balls`), with [an overview](recipes/tired/README.md), from
-  [study 8](docs/studies/8-three-ideas.md).
+  `herd` and, in three dimensions, `balls`), with [an overview](../recipes/tired/README.md), from
+  [study 8](studies/8-three-ideas.md).
 - `recipes/formulas/`: seven creatures with other formulas of growth, also from study 8.
 - `recipes/smoothlife.json`: SmoothLife gliders that turn into a net.
 - `recipes/from-v1/`: 63 patterns converted from v1 by `tools/convert_v1.py`, as starting points for search.
-- `recipes/found/`: 35 creatures found by `ka search`, with [an overview](recipes/found/README.md). Each file holds the
+- `recipes/found/`: 35 creatures found by `ka search`, with [an overview](../recipes/found/README.md). Each file holds the
   recipe and the creature, so `ka run` shows it at once.
 
 ## Roadmap
@@ -423,21 +423,21 @@ repository in a browser. One can search and filter, look at every pattern from n
 | **M2 Observation** (done) | Tracking single creatures: speed, turning, division, death. Contact sheets, `ka render` for pictures and videos, `ka sweep` for two-parameter maps | The metrics file alone tells hoppers, dividing cells and worms apart (reached: on seeds not used for tuning, every living test world got the label that fits its picture) |
 | **M3 Search** (done) | Many small worlds per batch, random and mutated recipes, an isolation test that checks whether a creature survives alone, an archive that collects variety, `ka search` and `ka isolate` | An unattended run yields 20 or more distinct verified creatures (reached: 36 in 15 minutes, 35 of them confirmed by further tests) |
 | **M4 Research** (done) | The studies below, each with a short written result, including negative ones | All five studies are written up (reached) |
-| **M5 New physics** (done) | Matter that moves and keeps its amount, rules carried by matter, several species in one world | A stable world with two or more competing species (reached: [study 6](docs/studies/6-species.md)) |
-| **M6 Smooth life in 3D** (done) | The engine, lit pictures and videos, creatures cut out and tested in volumes, a search among volumes, shapes that only exist in 3D | A creature survives alone, turned and disturbed (reached: five). Then 10 different ones from a search (reached: 27 in 51 minutes), and a written study (reached: [study 7](docs/studies/7-only-in-3d.md)) |
+| **M5 New physics** (done) | Matter that moves and keeps its amount, rules carried by matter, several species in one world | A stable world with two or more competing species (reached: [study 6](studies/6-species.md)) |
+| **M6 Smooth life in 3D** (done) | The engine, lit pictures and videos, creatures cut out and tested in volumes, a search among volumes, shapes that only exist in 3D | A creature survives alone, turned and disturbed (reached: five). Then 10 different ones from a search (reached: 27 in 51 minutes), and a written study (reached: [study 7](studies/7-only-in-3d.md)) |
 
 Studies, each with its results:
 
-1. **[Chirality](docs/studies/1-chirality.md):** rules that tell left from right.
-2. **[Do more colours matter?](docs/studies/2-colours.md)** A second one does, a third one did not.
-3. **[Slow channels](docs/studies/3-trails.md):** a channel that remembers where a creature has been.
-4. **[Growth and ring shapes](docs/studies/4-shapes.md):** what switches division on and off, and a compass.
-5. **[Collisions](docs/studies/5-collisions.md):** what creatures do when they meet. Some multiply.
-6. **[Species](docs/studies/6-species.md):** matter that moves, and three species that keep each other alive.
-7. **[Only in 3D](docs/studies/7-only-in-3d.md):** living knots stay tied, hollow balls hold, a corkscrew changes hands.
-8. **[Three ideas](docs/studies/8-three-ideas.md):** matter that gets tired starts to fly, and crowds of it form flocks.
+1. **[Chirality](studies/1-chirality.md):** rules that tell left from right.
+2. **[Do more colours matter?](studies/2-colours.md)** A second one does, a third one did not.
+3. **[Slow channels](studies/3-trails.md):** a channel that remembers where a creature has been.
+4. **[Growth and ring shapes](studies/4-shapes.md):** what switches division on and off, and a compass.
+5. **[Collisions](studies/5-collisions.md):** what creatures do when they meet. Some multiply.
+6. **[Species](studies/6-species.md):** matter that moves, and three species that keep each other alive.
+7. **[Only in 3D](studies/7-only-in-3d.md):** living knots stay tied, hollow balls hold, a corkscrew changes hands.
+8. **[Three ideas](studies/8-three-ideas.md):** matter that gets tired starts to fly, and crowds of it form flocks.
 
-The steps of M6 and the milestone M7 (gallery and videos, in progress) are in [docs/DESIGN.md](docs/DESIGN.md#8-roadmap).
+The steps of M6 and the milestone M7 (gallery and videos, in progress) are in [docs/DESIGN.md](DESIGN.md#8-roadmap).
 
 ## Development
 
@@ -447,4 +447,4 @@ The steps of M6 and the milestone M7 (gallery and videos, in progress) are in [d
 dotnet test src/KernelAutomata.slnx -c Release
 ```
 
-`prototype` is the throwaway code behind the measurements in the design document.
+`tools/prototype` is the throwaway code behind the measurements in the design document.
