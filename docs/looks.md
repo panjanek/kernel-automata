@@ -183,6 +183,18 @@ python tools/short.py cut WORK MUSIC mix short.mp4
   short repeats without a seam.
 - **Phones cover the edges** with buttons and captions: all words stay within about 900 x 1400 pixels in the middle.
 
+### Thumbnails and covers
+
+`tools/covers.py` makes the thumbnails of the film, the upright covers of the short and the title picture of the readme. `sources` first runs six
+recipes finer than usual and draws the creatures large. The volume creatures are drawn twice, on black and on dark green. Where the two pictures
+differ there is no creature, and so it can be cut out and placed in front of anything.
+
+```powershell
+python tools/covers.py sources WORK
+python tools/covers.py thumbnail WORK 2d-3d thumbnail.png
+python tools/covers.py cover WORK 2d-3d cover.jpg
+```
+
 ## Why some clips shook
 
 `berries`, `centipede` and a few others looked as if pictures were missing. In a steady motion the change from one picture to the next is

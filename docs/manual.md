@@ -370,6 +370,7 @@ can change the creature: [looks.md](looks.md#why-some-clips-shook) lists example
 
 **The film.** `tools/film.py` holds the 34 takes of the film and joins them on the bars of the music.
 `tools/short.py` cuts [upright shorts](looks.md#upright-for-phones) out of them.
+`tools/covers.py` makes the [thumbnails and covers](looks.md#thumbnails-and-covers).
 
 **The clips.** `tools/clips.py` holds a list of finished shots, each a recipe with its length, camera and colours, and draws them:
 
