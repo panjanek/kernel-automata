@@ -253,7 +253,7 @@ def cut(work, music, version, out):
     length = BEATS * BEAT
     done = subprocess.run([FFMPEG, "-v", "error", "-y", "-f", "concat", "-i", str(names), "-i", str(music), "-filter_complex",
         f"[0:v]setpts=N/({FPS}*TB),scale=out_color_matrix=bt709:out_range=tv,format=yuv420p[v];[1:a]atrim={FIRST_BEAT + START_BEAT * BEAT}:{FIRST_BEAT + START_BEAT * BEAT + length},asetpts=PTS-STARTPTS,volume={QUIETER}dB,afade=t=in:d=0.005,afade=t=out:st={length - 0.005}:d=0.005[a]",
-        "-map", "[v]", "-map", "[a]", "-r", str(FPS), "-frames:v", str(picture(BEATS)), "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-maxrate", "24M", "-bufsize", "24M",
+        "-map", "[v]", "-map", "[a]", "-r", str(FPS), "-frames:v", str(picture(BEATS)), "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-c:v", "libx264", "-preset", "slow", "-crf", "13", "-maxrate", "24M", "-bufsize", "24M",
         "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", str(out)])
     if done.returncode: raise SystemExit("the short could not be joined")
 
