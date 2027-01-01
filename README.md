@@ -6,7 +6,7 @@ fly, divide and meet each other. This repository holds a program that runs these
 and 292 recipes to start from. The rules are relatives of [SmoothLife](https://arxiv.org/abs/1111.1567) and
 [Lenia](https://arxiv.org/abs/1812.05433).
 
-[![Title of the film: Claude Re-invents Smooth Life. Conway's Game of Life generalized to real numbers and 3D](docs/img/film-title.jpg)](https://www.youtube.com/watch?v=qNDCrqow01w)
+[![A ball wrapped in layers of bright knobs, the creature "beehive", with the title of the film below: Claude Re-invents Smooth Life. Conway's Game of Life generalized to real numbers and 3D](docs/img/film-title.jpg)](https://www.youtube.com/watch?v=qNDCrqow01w)
 
 ## The film
 
