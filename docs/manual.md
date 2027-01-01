@@ -369,6 +369,7 @@ can change the creature: [looks.md](looks.md#why-some-clips-shook) lists example
 **One glider without copies.** `--follow --no-frame` moves the box along with the creature, so that it is never cut in half.
 
 **The film.** `tools/film.py` holds the 34 takes of the film and joins them on the bars of the music.
+`tools/short.py` cuts [upright shorts](looks.md#upright-for-phones) out of them.
 
 **The clips.** `tools/clips.py` holds a list of finished shots, each a recipe with its length, camera and colours, and draws them:
 

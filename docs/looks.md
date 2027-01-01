@@ -165,6 +165,24 @@ units, so every pattern keeps its size in the picture.
 - **Time**: the 34 takes took two hours, simulations included, with three at a time; in a short test that was three times as fast as one after another.
   Flights with an open shutter are the slowest, about two seconds a picture. The cut took 25 minutes, and the film has 876 MB.
 
+### Upright, for phones
+
+`tools/short.py` cuts shorts of 40 seconds, 1080 x 1920 with 60 pictures a second, out of the finished 4K takes. Nothing is drawn anew: an upright
+window of a 4K picture is 1215 x 2160, so only the close-ups are enlarged, by less than a half. There are three versions: `mix`, `3d`, and `story`
+with a few words in it.
+
+```powershell
+python tools/short.py sheet WORK mix sheet.png
+python tools/short.py cut WORK MUSIC mix short.mp4
+```
+
+- **Every cut is on a beat**, or halfway in one quick run. The song has 130 beats a minute. Most shots last two beats (0.9 seconds), and the two pauses of the song each get one calm
+  shot, with a flash and a jump of the camera on the drop after them.
+- **Round creatures in the same place and size** seem to turn into each other, even with one cut a beat. Their centres were read off a grid.
+- **The end is the beginning.** The last shot ends one picture before the first one starts, with the same window, and 88 beats are 22 whole bars. So the
+  short repeats without a seam.
+- **Phones cover the edges** with buttons and captions: all words stay within about 900 x 1400 pixels in the middle.
+
 ## Why some clips shook
 
 `berries`, `centipede` and a few others looked as if pictures were missing. In a steady motion the change from one picture to the next is
