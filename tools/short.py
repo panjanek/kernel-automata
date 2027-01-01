@@ -41,7 +41,7 @@ def title(start, end, *rows, **more):
 
 # The same place and size for round creatures, so that they seem to turn into each other.
 def flat_rounds(beats, names, **more):
-    places = {"medusas": (3, .492, .48, 1), "wreaths": (.9, .506, .5, 1), "flowers": (.5, .495, .5, 1.02), "crowns": (8.5, .508, .49, 1.06), "holed-worms": (5.2, .49, .51, 1.25),
+    places = {"medusas": (3, .492, .48, 1), "wreaths": (.9, .506, .5, 1), "flowers": (.5, .495, .5, 1.02), "crowns": (8.5, .508, .49, 1.06), "holed-worms": (4.8, .49, .51, 1.25),
               "spinner": (.05, .523, .52, 1.06), "beetles": (9.4, .511, .595, 1.26), "dividers": (.5, .425, .6, 1.24), "stingrays": (2.3, .469, .465, 1.4)}
     takes = {"spinner": "glider-meets-spinner", "dividers": "dividers-that-stopped"}
     return [shot(beats, takes.get(n, n), places[n][0], x=places[n][1], y=places[n][2], z=(places[n][3], places[n][3] * 1.05), **more) for n in names]
@@ -59,10 +59,10 @@ VERSIONS = {
     "mix": dict(shots=[
         shot(2, "brain", 1.0, x=.51, y=.505, z=(1.5, .84), punch=0),
         shot(2, "berries", 2.0, 2, y=.40, x=.485, z=(.84, .88)), shot(2, "beehive", 2.6, 2, y=.39, z=(.84, .88)), shot(2, "snail", .5, 2, x=.53, y=.37, z=(.98, 1.02)),
-        shot(2, "hexagon-cells", .6, 2, x=(.30, .36)), shot(2, "beetles", 7.0, 1, x=(.5, .54)), shot(2, "divider-3d", 2.0, 2, x=.5, z=(1.05, 1)), shot(2, "five-species", .5, 2, x=(.6, .5)),
-        shot(2, "centipedes", .2, 2, x=.5, z=(1.05, 1.15)), shot(2, "bells", .1, 2, x=(.42, .5)), shot(2, "ragged-cells", 3.9, 1, x=(.4, .5)), shot(2, "snakes", 1.0, 2, x=(.35, .5)),
-        shot(2, "two-make-many", 2.9, 2, x=.5, z=(1.3, 1)),
-        *flat_rounds(1, ["medusas", "wreaths", "crowns", "flowers", "holed-worms", "spinner", "dividers", "beetles"]),
+        shot(2, "hexagon-cells", .6, 2, x=(.30, .36)),
+        shot(4, "divider-3d", 1.3, 2, x=.5, z=(1.08, 1)), shot(2, "beetles", 7.0, 1, x=(.5, .54)), shot(2, "five-species", .5, 2, x=(.6, .5)),
+        shot(4, "bells", .05, 2, x=(.42, .55)), shot(2, "ragged-cells", 3.9, 1, x=(.4, .5)), shot(2, "centipedes", .2, 2, x=.5, z=(1.05, 1.15)),
+        *flat_rounds(2, ["medusas", "wreaths", "holed-worms"]), *flat_rounds(1, ["crowns", "flowers"]),
         shot(2, "tubes", 3.4, 2, x=(.46, .54), z=(1.05, 1.15)), shot(2, "crowns-multiply", 3.5, 2, x=.5), shot(2, "formation", 1.0, 2, x=(.56, .5)), shot(2, "divider-0474", 2.5, 2, x=(.42, .40), z=(1, 1.05)),
         shot(2, "wakes", 1.0, 2, x=(.4, .5)),
         shot(2, "mitosis", 3.2, 2, x=(.5, .45)),
